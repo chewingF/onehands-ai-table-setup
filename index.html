@@ -1734,14 +1734,12 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   box-shadow: none;
 }
 .hm-hand[data-face-style="closeup"] .oh-index {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  top: 4%;
-  left: 6%;
+  inset: 4% 0;
+  grid-template-rows: 1fr 1fr;
+  place-items: center;
 }
-.hm-hand[data-face-style="closeup"] .oh-index b { font-size: calc(var(--card-width) * .48); }
-.hm-hand[data-face-style="closeup"] .oh-index i { font-size: calc(var(--card-width) * .28); }
+.hm-hand[data-face-style="closeup"] .oh-index b { font-size: calc(var(--card-width) * .68); line-height: 1; letter-spacing: -.04em; }
+.hm-hand[data-face-style="closeup"] .oh-index i { font-size: calc(var(--card-width) * .69); font-variant-emoji: text; }
 .hm-hand[data-face-style="closeup"] .oh-card > :not(.oh-index) { display: none; }
 .hm-back {
   position: absolute;
@@ -4452,17 +4450,14 @@ window.OneHandsEnglish = Object.freeze({
 
   function closeupIndices(ctx, {rank, suit: type}) {
     ctx.save();
-    const x = 24;
-    ctx.textAlign = 'left';
-    ctx.font = 'bold ' + (rank.length > 1 ? 128 : 142) + 'px Georgia, "Times New Roman", serif';
-    const suitX = x + ctx.measureText(rank).actualBoundingBoxRight + 54;
+    const x = width / 2;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 340px Georgia, "Times New Roman", serif';
     ctx.fillStyle = redSuit(type) ? red : ink;
-    for (let i = 0; i < 2; i++) {
-      ctx.fillText(rank, x, 118);
-      suit(ctx, type, suitX, 69, 80);
-      ctx.translate(width, height);
-      ctx.rotate(Math.PI);
-    }
+    const {actualBoundingBoxAscent, actualBoundingBoxDescent} = ctx.measureText(rank);
+    const baseline = height * .275 + (actualBoundingBoxAscent - actualBoundingBoxDescent) / 2;
+    ctx.fillText(rank, x, baseline, width * .82);
+    suit(ctx, type, x, height * .71, width * .55);
     ctx.restore();
   }
 
