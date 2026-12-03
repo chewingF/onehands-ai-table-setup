@@ -1355,8 +1355,16 @@ button {touch-action:manipulation;}
   line-height: 1.5;
 }
 .profiles-adjustment-help {
-  grid-column: 1 / -1;
-  padding: 0 8px 8px 0;
+  position: fixed;
+  z-index: 2;
+  width: 248px;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid #84967e;
+  border-radius: 7px;
+  background: #192c22;
+  color: #f1ecd7;
+  box-shadow: 0 4px 15px #07140c70;
 }
 .profiles-adjustments-status:not(:empty) {
   padding: 6px 6px 8px 0;
@@ -11244,29 +11252,40 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     <span class="profiles-count" hidden></span>
     <button type="button" class="profiles-dismiss" aria-label="关闭">×</button>
   </header>
-  <div class="profiles-dialog-body"></div>`;
+  <div class="profiles-dialog-body"></div>
+  <p id="profile-adjustment-help" class="profiles-adjustment-help" role="tooltip" hidden></p>`;
   document.body.append(dialog);
 
   const heading = dialog.querySelector('h2');
   const count = dialog.querySelector('.profiles-count');
   const dismiss = dialog.querySelector('.profiles-dismiss');
   const body = dialog.querySelector('.profiles-dialog-body');
+  const helpPopover = dialog.querySelector('#profile-adjustment-help');
   let opener;
   let pending = false;
+  let activeHelp;
 
   function close() {
     if (pending) return;
+    closeHelp();
     dialog.close();
     opener?.focus({ preventScroll: true });
   }
 
   dismiss.onclick = close;
+  dialog.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || (!activeHelp && !pending && !event.repeat)) return;
+    event.preventDefault();
+    closeHelp();
+  });
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    close();
+    if (activeHelp) closeHelp();
+    else close();
   });
 
   function show(view, title, markup) {
+    closeHelp();
     dialog.dataset.view = view;
     heading.textContent = title;
     count.hidden = view !== 'list';
@@ -11280,6 +11299,65 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     render();
     dialog.showModal();
   }
+
+  function closeHelp() {
+    if (!activeHelp) return;
+    const {toggle, input} = activeHelp;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.removeAttribute('aria-describedby');
+    input.removeAttribute('aria-describedby');
+    helpPopover.hidden = true;
+    activeHelp = null;
+  }
+
+  function positionHelp() {
+    if (!activeHelp) return;
+    const anchor = activeHelp.toggle.getBoundingClientRect();
+    const bounds = dialog.getBoundingClientRect();
+    const header = heading.parentElement.getBoundingClientRect();
+    const footer = body.querySelector('.profiles-form > .profiles-actions').getBoundingClientRect();
+    const gap = 6;
+    const inset = 8;
+    const left = Math.max(bounds.left, 0) + inset;
+    const visibleTop = Math.max(bounds.top, header.bottom, 0);
+    const visibleBottom = Math.min(bounds.bottom, footer.top, innerHeight);
+    const top = visibleTop + inset;
+    const bottom = visibleBottom - inset;
+    const center = (anchor.top + anchor.bottom) / 2;
+    const availableWidth = anchor.left - gap - left;
+    if (anchor.bottom <= visibleTop || anchor.top >= visibleBottom || bottom <= top || availableWidth <= 0) {
+      closeHelp();
+      return;
+    }
+    helpPopover.style.maxWidth = availableWidth + 'px';
+    helpPopover.style.maxHeight = bottom - top + 'px';
+    const {width, height} = helpPopover.getBoundingClientRect();
+    helpPopover.style.left = anchor.left - gap - width + 'px';
+    helpPopover.style.top = Math.max(top, Math.min(center - height / 2, bottom - height)) + 'px';
+  }
+
+  function toggleHelp(toggle, input, text) {
+    const wasOpen = activeHelp?.toggle === toggle;
+    closeHelp();
+    if (wasOpen) return;
+    activeHelp = {toggle, input};
+    helpPopover.textContent = text;
+    helpPopover.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-describedby', helpPopover.id);
+    input.setAttribute('aria-describedby', helpPopover.id);
+    positionHelp();
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (activeHelp && !activeHelp.toggle.contains(event.target) && !helpPopover.contains(event.target)) closeHelp();
+  });
+  dialog.addEventListener('focusin', event => {
+    if (activeHelp && event.target !== activeHelp.toggle && event.target !== activeHelp.input) closeHelp();
+  });
+  dialog.addEventListener('scroll', positionHelp, {passive:true});
+  dialog.addEventListener('close', closeHelp);
+  window.addEventListener('resize', closeHelp);
 
   function announceChange() {
     document.dispatchEvent(new Event('profileschange'));
@@ -11300,6 +11378,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   async function submit(action, onSuccess) {
     if (pending) return;
+    closeHelp();
     pending = true;
     const previous = document.activeElement;
     const controls = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled)')];
@@ -11378,24 +11457,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         <input id="${id}" name="${key}" type="range" min="0" max="100" step="1">
         <output for="${id}" aria-hidden="true"></output>
         <button type="button" class="profiles-adjustment-help-button" aria-label="${label}说明" aria-expanded="false"
-          aria-controls="${id}-hint"><span aria-hidden="true">?</span></button>
-        <p id="${id}-hint" class="profiles-adjustment-help" hidden></p>`;
+          aria-controls="${helpPopover.id}"><span aria-hidden="true">?</span></button>`;
       const input = row.querySelector('input');
       const output = row.querySelector('output');
       const toggle = row.querySelector('button');
-      const hint = row.querySelector('p');
       input.value = values[key];
       output.value = input.value;
-      hint.textContent = help + (legacyGto ? ' 四项保持 50 时沿用 GTO。调整后保存会切换至均衡牌风。' : '');
-      toggle.onclick = () => {
-        const expanded = hint.hidden;
-        hint.hidden = !expanded;
-        toggle.setAttribute('aria-expanded', String(expanded));
-        if (expanded) {
-          input.setAttribute('aria-describedby', hint.id);
-          hint.scrollIntoView({block:'nearest'});
-        } else input.removeAttribute('aria-describedby');
-      };
+      const text = help + (legacyGto ? ' 四项保持 50 时沿用 GTO。调整后保存会切换至均衡牌风。' : '');
+      toggle.onclick = () => toggleHelp(toggle, input, text);
       input.oninput = () => {
         output.value = input.value;
         if (status) {
@@ -11465,6 +11534,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (opponent) {
       remove.hidden = false;
       remove.onclick = () => {
+        closeHelp();
         const confirmation = body.querySelector('.profiles-confirm');
         confirmation.hidden = false;
         confirmation.querySelector('.profiles-keep').focus();
