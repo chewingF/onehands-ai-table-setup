@@ -1251,9 +1251,11 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   gap: 12px;
   overflow-wrap: anywhere;
 }
+.profiles-dialog[data-view="editor"] {
+  scroll-padding-block: 58px 68px;
+}
 .profiles-dialog button,
-.profiles-dialog input,
-.profiles-dialog select {
+.profiles-dialog input {
   border: 1px solid #718972;
   border-radius: 7px;
   font-family: var(--sans);
@@ -1357,7 +1359,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   font-size: 13px;
   font-weight: 650;
 }
-.profiles-field :is(input, select) {
+.profiles-field input {
   grid-column: 1 / -1;
   width: 100%;
   min-width: 0;
@@ -1366,10 +1368,6 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   background: #172a21;
   color: #f6ecd4;
   font-size: 16px;
-}
-.profiles-field select:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
 }
 .profiles-field input[aria-invalid="true"] {
   border-color: #edaf97;
@@ -1441,6 +1439,87 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   outline: 2px solid var(--gold);
   outline-offset: 1px;
 }
+.profiles-adjustments {
+  padding-inline: 10px 4px;
+  border: 1px solid #657c67;
+  border-radius: 8px;
+  background: #263c2f;
+}
+.profiles-adjustment-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 32px 44px;
+  align-items: center;
+  gap: 0 7px;
+}
+.profiles-adjustment-row + .profiles-adjustment-row {
+  border-top: 1px solid #71897280;
+}
+.profiles-adjustment-row label {
+  color: #e0e5d4;
+  font-size: 13px;
+  font-weight: 700;
+}
+.profiles-adjustment-row output {
+  color: #f8deab;
+  font: 650 17px/1 var(--figure);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.profiles-adjustment-row input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  accent-color: #e6d3a5;
+  cursor: pointer;
+}
+.profiles-dialog .profiles-adjustment-help-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: #c6d2bd;
+}
+.profiles-adjustment-help-button span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #899884;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+}
+.profiles-adjustment-help-button:is(:hover, [aria-expanded="true"]) span {
+  border-color: var(--gold);
+  color: #f8deab;
+}
+.profiles-adjustment-help,
+.profiles-adjustments-status {
+  color: #c6d2bd;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.profiles-adjustment-help {
+  position: fixed;
+  z-index: 2;
+  width: 248px;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid #84967e;
+  border-radius: 7px;
+  background: #192c22;
+  color: #f1ecd7;
+  box-shadow: 0 4px 15px #07140c70;
+}
+.profiles-adjustments-status:not(:empty) {
+  padding: 6px 6px 8px 0;
+  border-top: 1px solid #71897280;
+  color: #f8deab;
+}
 .profiles-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1448,6 +1527,18 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 .profiles-actions button {
   flex: 1;
+}
+.profiles-dialog-body:has(.profiles-adjustments):not(:has(.profiles-confirm:not([hidden]))) {
+  padding-bottom: 0;
+}
+.profiles-form:has(.profiles-adjustments) > .profiles-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: -18px;
+  padding: 8px 18px max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid #4c6152;
+  background: #203228;
 }
 .profiles-dialog .profiles-cancel {
   background: #293f31;
@@ -1661,6 +1752,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 .hm-hand[data-face-style="closeup"] .oh-index b { font-size: calc(var(--card-width) * .48); }
 .hm-hand[data-face-style="closeup"] .oh-index i { font-size: calc(var(--card-width) * .28); }
+.hm-hand[data-face-style="closeup"] .oh-card > :not(.oh-index) { display: none; }
 .hm-back {
   position: absolute;
   inset: 0;
@@ -2064,6 +2156,70 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   });
 
   const labels = Object.freeze({ 岩羊: '紧凶', 灰鸮: '均衡', 青鹤: '松跟', 赤狐: '半诈唬', 灰狼: '松凶', GTO: 'GTO（单街近似）' });
+  const adjustmentDefaults = Object.freeze({width:50, stickiness:50, aggression:50, escalation:50});
+  const adjustmentKeys = Object.keys(adjustmentDefaults);
+  const policyBounds = {
+    openOffset: [-2.5, 2.5],
+    defendOffset: [-2, 2],
+    callPriceOffset: [-0.12, 0.12],
+    aggression: [0.25, 2.25],
+    semiBluff: [0.25, 2],
+    raiseAggression: [0.25, 2.25],
+    escalation: [0, 1]
+  };
+
+  function isParameterObject(value) {
+    if (!value || typeof value !== 'object') return false;
+    const prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+  }
+
+  function normalizeAdjustments(input) {
+    if (input === undefined) return adjustmentDefaults;
+    if (!isParameterObject(input) || !Reflect.ownKeys(input).every(key => Object.hasOwn(adjustmentDefaults, key)))
+      throw new RangeError('牌风调整格式错误。');
+    const entries = adjustmentKeys.map(key => {
+      const value = Object.hasOwn(input, key) ? input[key] : adjustmentDefaults[key];
+      if (!Number.isInteger(value) || value < 0 || value > 100)
+        throw new RangeError('牌风调整值须为 0 至 100 的整数。');
+      return [key, value === 0 ? 0 : value];
+    });
+    return Object.freeze(Object.fromEntries(entries));
+  }
+
+  function normalizePolicy(profile) {
+    if (!isParameterObject(profile) || Reflect.ownKeys(profile).length !== Object.keys(policyBounds).length)
+      throw new RangeError('牌风参数格式错误。');
+    const entries = Object.entries(policyBounds).map(([key, [min, max]]) => {
+      const value = profile[key];
+      if (!Object.hasOwn(profile, key) || !Number.isFinite(value) || value < min || value > max)
+        throw new RangeError('牌风参数格式错误。');
+      return [key, value === 0 ? 0 : value];
+    });
+    return Object.freeze(Object.fromEntries(entries));
+  }
+
+  function resolve(style, adjustments) {
+    if (style === 'GTO') return null;
+    if (typeof style !== 'string' || !Object.hasOwn(byName, style)) throw new RangeError('请选择已有的牌风。');
+    const base = byName[style];
+    const values = normalizeAdjustments(adjustments);
+    const shift = key => (values[key] - adjustmentDefaults[key]) / 50;
+    const width = shift('width');
+    const escalation = shift('escalation');
+    // Neutral sliders leave the existing template intact. Only positive
+    // escalation activates the additional lines at the table.
+    return normalizePolicy({
+      openOffset: base.openOffset + 1.5 * width,
+      defendOffset: base.defendOffset + 0.8 * width,
+      callPriceOffset: base.callPriceOffset + 0.05 * shift('stickiness'),
+      aggression: base.aggression * (1 + 0.5 * shift('aggression')),
+      semiBluff: base.semiBluff,
+      raiseAggression: base.aggression * (1 + 0.5 * escalation),
+      escalation: Math.max(0, escalation)
+    });
+  }
+
   // Take the first N opponents, then shuffle their styles into the physical seats.
   const presets = Object.freeze({
     beginner: Object.freeze({ label: '新手局', description: '以均衡和松跟为主，练习跟注和价值下注。',
@@ -2073,7 +2229,9 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     advanced: Object.freeze({ label: '高玩局', description: '加入 GTO、紧凶与松凶，练习面对加注。',
       styles: Object.freeze(['GTO', '岩羊', 'GTO', '灰狼', '赤狐', 'GTO', '岩羊', '灰狼']) })
   });
-  globalThis.OpponentStyles = Object.freeze({ byName, labels, presets, neutral: byName.灰鸮 });
+  globalThis.OpponentStyles = Object.freeze({
+    byName, labels, presets, neutral: byName.灰鸮, adjustmentDefaults, normalizeAdjustments, normalizePolicy, resolve
+  });
   if (typeof module === 'object' && module.exports) module.exports = globalThis.OpponentStyles;
 })();
 </script>
@@ -2112,7 +2270,13 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     const identity = normalizeIdentity(raw);
     if (typeof raw.style !== 'string' || !Object.hasOwn(opponentStyles.labels, raw.style))
       throw new Error('请选择已有的牌风。');
-    return {...identity, style:raw.style};
+    const opponent = {...identity, style:raw.style};
+    if (raw.style !== 'GTO') {
+      const defaults = opponentStyles.adjustmentDefaults;
+      const adjustments = opponentStyles.normalizeAdjustments(raw.adjustments);
+      if (Object.keys(defaults).some(key => adjustments[key] !== defaults[key])) opponent.adjustments = adjustments;
+    }
+    return opponent;
   }
 
   function nameKey(name) {
@@ -2873,6 +3037,25 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   const cache = new Map();
   let nextId = 0;
 
+  function estimateCached(hole, board, ranges, pots) {
+    const keys = ranges.map(range => {
+      if (!rangeIds.has(range)) rangeIds.set(range, ++nextId);
+      return rangeIds.get(range);
+    });
+    const key = JSON.stringify([hole, board, keys, pots]);
+    if (cache.has(key)) return cache.get(key);
+    const equity = estimate(hole, board, ranges, pots);
+    if (cache.size >= 128) cache.delete(cache.keys().next().value);
+    cache.set(key, equity);
+    return equity;
+  }
+
+  function againstOpponent(state, opponentId) {
+    const hero = state.seats[state.actor];
+    const board = state.street === 'preflop' ? [] : state.board;
+    return estimateCached(hero.cards, board, [rangeModel.infer(state, opponentId)]);
+  }
+
   function forCall(state, callAmount) {
     const hero = state.seats[state.actor];
     const board = state.street === 'preflop' ? [] : state.board;
@@ -2893,19 +3076,10 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       pots.push({ amount, opponents: eligible });
       last = level;
     }
-    const keys = ranges.map(range => {
-      if (!rangeIds.has(range)) rangeIds.set(range, ++nextId);
-      return rangeIds.get(range);
-    });
-    const key = JSON.stringify([hero.cards, board, keys, pots]);
-    if (cache.has(key)) return cache.get(key);
-    const equity = estimate(hero.cards, board, ranges, pots);
-    if (cache.size >= 128) cache.delete(cache.keys().next().value);
-    cache.set(key, equity);
-    return equity;
+    return estimateCached(hero.cards, board, ranges, pots);
   }
 
-  globalThis.RangeEquity = Object.freeze({ estimate, forCall });
+  globalThis.RangeEquity = Object.freeze({ estimate, againstOpponent, forCall });
   if (typeof module === 'object' && module.exports) module.exports = globalThis.RangeEquity;
 })();
 </script>
@@ -2987,8 +3161,9 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     let raiseChance = hand.tier === 1 ? 1 : rangeChance(hand.tier, raiseLimit, 0.7);
     if (hand.tier > 2) {
       // An aggressive player sometimes reraises from the next tier outside the value range.
-      raiseChance = hand.tier === raiseLimit + 1 ? 0.3 * Math.max(0, profile.aggression - 1)
-        : Math.min(1, raiseChance * profile.aggression);
+      const raiseAggression = profile.raiseAggression ?? profile.aggression;
+      raiseChance = hand.tier === raiseLimit + 1 ? 0.3 * Math.max(0, raiseAggression - 1)
+        : Math.min(1, raiseChance * raiseAggression);
     }
     const playChance = hand.tier <= raiseLimit ? 1 : Math.max(raiseChance, rangeChance(hand.tier, callLimit, 0.75));
     const multiplier = raises === 1 ? (inPosition ? 3 : 4) : (inPosition ? 2.25 : 2.5);
@@ -3039,6 +3214,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   const rangeEquity = typeof module === 'object' && module.exports ? require('./range-equity.js') : globalThis.RangeEquity;
   const styles = typeof module === 'object' && module.exports ? require('./opponent-styles.js') : globalThis.OpponentStyles;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const overbetFraction = 1.25;
 
   // Heuristic scores for bet frequency and sizing. Calls use showdown equity.
   const madeHands = {
@@ -3093,6 +3269,48 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     return credit;
   }
 
+  function situation(s, player, opponents, callAmount, potAfterCall) {
+    const funded = opponents.filter(seat => seat.stack > 0);
+    const afterDealer = id => (id - s.dealer + s.seats.length - 1) % s.seats.length;
+    const inPosition = funded.every(seat => afterDealer(seat.id) < afterDealer(player.id));
+    const pending = funded.filter(seat => seat.actedAt === null || seat.inStreet < s.currentBet).length;
+    const matched = player.inStreet + callAmount;
+    // Each opponent has their own stack behind after matching. Folded and all-in
+    // seats can add to the pot, but cannot put more money into it.
+    const room = Math.max(0, ...funded.map(seat =>
+      Math.min(player.stack - callAmount, seat.stack - Math.max(0, matched - seat.inStreet))));
+    const spr = room / potAfterCall;
+    return {inPosition, pending, spr, leverage:clamp((spr - 1) / 3, 0, 1),
+      liveOpponent:opponents.length === 1 ? funded[0] : undefined};
+  }
+
+  function riverBluffCandidate(hole, board, hand) {
+    if (board.length !== 5 || (hand.made !== 'highCard' && (!hand.playsBoard || hand.boardCategory !== 0))) return false;
+    const missed = handReader.analyze(hole, board.slice(0, 4));
+    if (missed.drawOuts >= 8) return true;
+    return hole.some(card => board.filter(publicCard => publicCard[1] === card[1]).length >= 3 &&
+      [...'AKQ'].find(rank => !board.includes(rank + card[1])) === card[0]);
+  }
+
+  function polarHand(s, player, hand, made, context, equity) {
+    // Split-pot pressure and light multiway raises need different range estimates.
+    if (!context.liveOpponent || context.spr < overbetFraction) return null;
+    const value = made >= 0.42;
+    const bluff = riverBluffCandidate(player.cards, s.board, hand);
+    if (!value && !bluff) return null;
+    const share = equity ?? rangeEquity.againstOpponent(s, context.liveOpponent.id);
+    if (value && share >= 0.80) return 'value';
+    return bluff && share <= 0.28 ? 'bluff' : null;
+  }
+
+  function wager(s, options, player, opponents, potAfterCall, fraction) {
+    const target = s.currentBet + fraction * potAfterCall;
+    const coveredTo = Math.max(...opponents.map(seat => seat.inStreet + seat.stack));
+    const cap = Math.min(options.maxTo, Math.max(options.minTo, coveredTo));
+    const total = clamp(Math.round(target * 2) / 2, options.minTo, cap);
+    return { seat: player.id, kind: options.bet ? 'bet' : 'raise', total };
+  }
+
   function choose(s, options, roll, profile = styles.neutral) {
     const player = s.seats[s.actor];
     const hand = handReader.analyze(player.cards, s.board);
@@ -3105,34 +3323,58 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     // pot above a short stack cannot subsidize its call.
     const callLevel = player.totalIn + options.callAmount;
     const pot = s.seats.reduce((sum, seat) => sum + Math.min(callLevel, seat.totalIn), 0);
+    const potAfterCall = pot + options.callAmount;
+    const context = profile.escalation === undefined ? null : situation(s, player, opponents, options.callAmount, potAfterCall);
     const extraOpponents = opponents.length - 1;
     const raisePressure = Math.min(2, Math.max(0, s.raises - 1));
     let continueRate = 1;
+    let equity;
     if (options.call && !hand.nutQuadKicker) {
-      const equity = rangeEquity.forCall(s, options.callAmount);
-      const price = options.callAmount / (pot + options.callAmount);
+      equity = rangeEquity.forCall(s, options.callAmount);
+      const price = options.callAmount / potAfterCall;
       // A live flop or turn call may face another bet before showdown. Apply a
-      // street-based realization discount only while further investment is possible.
-      const realization = guaranteedRunout ? 1 : 1 - (5 - s.board.length) * 0.12;
+      // realization discount only while further investment is possible.
+      const discount = context ? clamp((context.inPosition ? 0.09 : 0.13) + Math.min(context.pending, 2) * 0.025 +
+        context.leverage * 0.025 - (context.spr < 1 ? 0.025 : 0), 0.05, 0.20) : 0.12;
+      const realization = guaranteedRunout ? 1 : 1 - (5 - s.board.length) * discount;
       const margin = equity * realization + profile.callPriceOffset - price;
       continueRate = clamp(0.5 + margin / 0.15, 0, 1);
-      if (roll >= continueRate) return { seat: player.id, kind: 'fold' };
     }
+    const polar = context && profile.escalation > 0 && (options.bet || options.raise)
+      ? polarHand(s, player, hand, made, context, equity) : null;
+    if (polar && options.check && !context.inPosition && context.pending) {
+      // Seeded sampling lets a strong out-of-position hand take the first leg
+      // of a check-raise while keeping its ordinary betting strategy available.
+      const trap = profile.escalation * (polar === 'value' ? 0.30 : 0.15);
+      if (roll < trap) return { seat: player.id, kind: 'check' };
+      roll = (roll - trap) / (1 - trap);
+    }
+    if (polar && options.raise && !context.inPosition && s.raises === 1 &&
+        (s.events ?? []).findLast(event => event.street === s.street && event.seat === player.id)?.action === 'check') {
+      const pressure = options.callAmount / potAfterCall;
+      const checkRaise = profile.escalation * (polar === 'value' ? 0.40 : pressure <= 0.27 ? 0.10 : 0);
+      if (roll < checkRaise) return wager(s, options, player, opponents, potAfterCall, overbetFraction);
+      roll = (roll - checkRaise) / (1 - checkRaise);
+    }
+    if (options.call && !hand.nutQuadKicker && roll >= continueRate) return { seat: player.id, kind: 'fold' };
+
     const valueBet = clamp(madeHands[hand.made].bet + (made - madeHands[hand.made].strength), 0, 1);
     const valueRaise = Math.max(0, (made - 0.31) * 1.6);
     const semiBluff = draw * (options.check ? 1.1 : 0.6);
-    let aggression = (options.check ? valueBet : valueRaise) * profile.aggression + semiBluff * profile.semiBluff;
+    const multiplier = options.check ? profile.aggression : profile.raiseAggression ?? profile.aggression;
+    let aggression = (options.check ? valueBet : valueRaise) * multiplier + semiBluff * profile.semiBluff;
     aggression /= 1 + 0.30 * extraOpponents + 0.65 * raisePressure;
     if (options.raise) aggression *= continueRate;
     // Players already all-in cannot be bluffed out of the main pot.
     if (opponents.some(seat => seat.stack === 0) && made < 0.25) aggression *= 0.35;
+    const potControl = context && s.board.length < 5 && made >= 0.14 && made < 0.42 && hand.drawOuts < 8
+      ? context.leverage * (context.inPosition ? 0.23 : 0.38) : 0;
+    aggression *= 1 - potControl;
     if ((options.bet || options.raise) && roll < aggression) {
-      const fraction = made >= 0.42 ? 0.75 : made >= 0.25 || hand.drawOuts >= 8 ? 0.55 : 0.35;
-      const target = s.currentBet + fraction * (pot + options.callAmount);
-      const coveredTo = Math.max(...opponents.map(seat => seat.inStreet + seat.stack));
-      const cap = Math.min(options.maxTo, Math.max(options.minTo, coveredTo));
-      const total = clamp(Math.round(target * 2) / 2, options.minTo, cap);
-      return { seat: player.id, kind: options.bet ? 'bet' : 'raise', total };
+      const oversize = polar && roll < Math.min(aggression, 1) * profile.escalation * (polar === 'value' ? 0.50 : 0.35);
+      const fraction = oversize ? overbetFraction : made >= 0.42 ? 0.75 :
+        potControl < 0.18 && (made >= 0.25 || hand.drawOuts >= 8) ? 0.55 : 0.35;
+      return wager(s, options, player, opponents, potAfterCall, fraction);
     }
     return { seat: player.id, kind: options.check ? 'check' : 'call' };
   }
@@ -3511,27 +3753,35 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       if (!openSeats.length)
         throw new RangeError(opponentStyles.labels[opponent.style] + '的自定义牌手已超出人数配额');
       const seat = openSeats[Math.floor(random(rng) * openSeats.length)];
-      assigned[seat] = {...identity, id:opponent.id, style:opponent.style};
+      assigned[seat] = {...identity, id:opponent.id, style:opponent.style, adjustments:opponent.adjustments};
       customIds.add(opponent.id);
     }
     return assigned;
   }
 
-  function restoreLineup(lineup, styles) {
+  function prepareLineup(lineup, styles, version, restoring = false) {
     if (!Array.isArray(lineup) || lineup.length !== styles.length + 1)
       throw new RangeError('牌手阵容格式错误');
     const customIds = new Set();
     return Array.from(lineup, (seat, id) => {
       const identity = playerProfiles.normalizeIdentity(seat);
       const style = id === 0 ? null : seat.style;
-      if (seat.customId === undefined) {
+      const {customId} = seat;
+      if (customId === undefined) {
         if (id > 0 && style !== styles[id - 1]) throw new RangeError('牌手牌风与开桌设置不符');
-        return { ...identity, style };
+      } else {
+        if (id === 0 || !playerProfiles.isOpponentId(customId) || customIds.has(customId) || !styleIds.includes(style))
+          throw new RangeError('自定义牌手格式错误');
+        customIds.add(customId);
       }
-      if (id === 0 || !playerProfiles.isOpponentId(seat.customId) || customIds.has(seat.customId) || !styleIds.includes(style))
-        throw new RangeError('自定义牌手格式错误');
-      customIds.add(seat.customId);
-      return { ...identity, style, customId: seat.customId };
+      const prepared = {...identity, style};
+      if (customId !== undefined) prepared.customId = customId;
+      if (version === 7 && id > 0 && style !== 'GTO') {
+        if (restoring && Object.hasOwn(seat, 'policy')) prepared.policy = opponentStyles.normalizePolicy(seat.policy);
+        else if (!restoring && customId !== undefined && seat.adjustments)
+          prepared.policy = opponentStyles.resolve(style, seat.adjustments);
+      }
+      return prepared;
     });
   }
 
@@ -3567,22 +3817,27 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       styles = shuffle(styleIds.flatMap(id => Array(table.counts[id]).fill(id)), lineupRng);
     }
     let lineup;
-    if (options.lineup !== undefined) lineup = restoreLineup(options.lineup, styles);
-    else {
+    let version = 5;
+    if (options.lineup !== undefined) {
+      version = options.lineupVersion ?? 6;
+      if (version !== 6 && version !== 7) throw new RangeError('牌手阵容版本不可恢复');
+      lineup = prepareLineup(options.lineup, styles, version, true);
+    } else {
       const assigned = assignCustomOpponents(styles, options.customOpponents, lineupRng);
       if (assigned && options.customSeats?.some(Boolean))
         throw new RangeError('请选择一种方式安排自定义牌手');
-      if (options.player !== undefined || assigned) {
+      if (options.player !== undefined || assigned || options.customSeats?.some(Boolean)) {
         const identityRng = {rng: (seed ^ 0x85ebca6b) >>> 0};
         const identities = playerProfiles.lineup(styles, options.player, assigned ?? options.customSeats, () => random(identityRng));
-        lineup = restoreLineup(identities, styles);
+        version = identities.some(seat => seat.adjustments) ? 7 : 6;
+        lineup = prepareLineup(identities, styles, version);
       }
     }
     const identities = lineup ?? seatNames.slice(0, seatCount).map((name, id) => ({
       name, style: id === 0 ? null : styles[id - 1]
     }));
     const s = {
-      version: lineup ? 6 : 5, config: table, seed, rng: seed, handNumber, handId: handNumber + '-' + seed.toString(16).padStart(8, '0'),
+      version, config: table, seed, rng: seed, handNumber, handId: handNumber + '-' + seed.toString(16).padStart(8, '0'),
       dealer, hero: 0, actor: null, phase: 'deal', street: 'preflop', currentBet: 1,
       increment: 1, raises: 0, pot: 0, board: [], deckIndex: 0, outcome: null, events: [],
       seats: identities.map((identity, id) => ({
@@ -3677,11 +3932,19 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 
   function computerChoice(s, options) {
     const variation = random(s);
-    const id = s.seats[s.actor].style;
-    if (id === 'GTO') return gtoPolicy.choose(s, options, variation);
-    const style = opponentStyles.byName[id];
-    if (s.street === 'preflop') return preflop.choose(s, options, variation, style);
-    return postflop.choose(s, options, variation, style);
+    const {actor, board, currentBet, dealer, events, pot, raises, seats, street} = s;
+    const player = seats[actor];
+    if (player.style === 'GTO') return gtoPolicy.choose(s, options, variation);
+    const decision = player.policy ? {
+      actor, board, currentBet, dealer, events, pot, raises, street,
+      seats: seats.map(({id, position, stack, startStack, inStreet, totalIn, folded, actedAt}) => ({
+        id, position, stack, startStack, inStreet, totalIn, folded, actedAt,
+        ...(id === actor ? {cards:player.cards} : {})
+      }))
+    } : s;
+    const style = player.policy ?? opponentStyles.byName[player.style];
+    if (street === 'preflop') return preflop.choose(decision, options, variation, style);
+    return postflop.choose(decision, options, variation, style);
   }
 
   function settle(s, showdown) {
@@ -3784,7 +4047,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     // When a table becomes heads-up the big blind advances first; the other seat is the button/SB.
     const dealer = funded.length === 2 ? after(after(s.seats.find(p => p.position === 'BB').id)) : after(s.dealer);
     return create({config: s.config, seed: options.seed, lineupSeed: s.lineupSeed, dealer, handNumber: s.handNumber + 1, stacks, topUps,
-      lineup: s.version === 6 ? s.seats : undefined});
+      lineup: s.version >= 6 ? s.seats : undefined, lineupVersion: s.version});
   }
 
   // The display only receives the hero's cards and the cards exposed at showdown.
@@ -3795,7 +4058,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       outcome: s.outcome ? structuredClone(s.outcome) : null,
       lastEvent: last ? { ...last, cards: last.cards.slice() } : null,
       seats: s.seats.map(p => ({
-        id: p.id, name: p.name, ...(s.version === 6 ? {avatar: p.avatar} : {}),
+        id: p.id, name: p.name, ...(s.version >= 6 ? {avatar: p.avatar} : {}),
         style: p.style, position: p.position, stack: p.stack, inStreet: p.inStreet,
         totalIn: p.totalIn, folded: p.folded, sittingOut: p.startStack === 0, allIn: phase !== 'result' && !p.folded && p.stack === 0,
         cards: p.id === s.hero || (s.outcome?.showdown && !p.folded) ? p.cards.slice() : [],
@@ -3813,8 +4076,9 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       actor: s.actor, board: s.board.slice(), pot: s.pot,
       seats: s.seats.map(p => ({
         id: p.id, name: p.name, position: p.position, startStack: p.startStack, topUp: p.topUp,
-        ...(s.version === 6 ? {avatar: p.avatar, style: p.style} : table.counts ? {style: p.style} : {}),
+        ...(s.version >= 6 ? {avatar: p.avatar, style: p.style} : table.counts ? {style: p.style} : {}),
         ...(p.customId === undefined ? {} : {customId: p.customId}),
+        ...(p.policy === undefined ? {} : {policy: {...p.policy}}),
         holeCards: p.cards.slice(), stack: p.stack, totalIn: p.totalIn, folded: p.folded
       })),
       events: s.events.map(e => ({ ...e, cards: e.cards.slice() })), outcome: s.outcome ? structuredClone(s.outcome) : null
@@ -3822,7 +4086,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   }
 
   function restore(saved) {
-    if (![2, 3, 4, 5, 6].includes(saved?.version) || !Array.isArray(saved.seats) || !Array.isArray(saved.events))
+    if (![2, 3, 4, 5, 6, 7].includes(saved?.version) || !Array.isArray(saved.seats) || !Array.isArray(saved.events))
       throw new RangeError('此记录版本或格式不可恢复');
     // All version-2 hands were six-handed with the original blinds and five profiles.
     if (saved.version === 2) {
@@ -3836,7 +4100,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     }
     let s = create({ config: saved.config, seed: saved.seed, lineupSeed: saved.lineupSeed, dealer: saved.dealer, handNumber: saved.handNumber,
       stacks: saved.seats.map(p => p.startStack), topUps: saved.seats.map(p => p.topUp),
-      lineup: saved.version === 6 ? saved.seats : undefined });
+      lineup: saved.version >= 6 ? saved.seats : undefined, lineupVersion: saved.version });
     while (s.events.length < saved.events.length) {
       if (s.phase === 'result') throw new RangeError('结算后存在额外操作');
       const e = saved.events[s.events.length];
@@ -4188,22 +4452,14 @@ window.OneHandsEnglish = Object.freeze({
     }
   }
 
-  function closeupArtwork(ctx, face) {
-    // Leave both short edges clear for the enlarged corner print.
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(.73, .73);
-    ctx.translate(-width / 2, -height / 2);
-    faceArtwork(ctx, face);
-  }
-
   function closeupIndices(ctx, {rank, suit: type}) {
     ctx.save();
     const x = 24;
     ctx.textAlign = 'left';
     ctx.font = 'bold ' + (rank.length > 1 ? 128 : 142) + 'px Georgia, "Times New Roman", serif';
     const suitX = x + ctx.measureText(rank).actualBoundingBoxRight + 54;
+    ctx.fillStyle = redSuit(type) ? red : ink;
     for (let i = 0; i < 2; i++) {
-      ctx.fillStyle = redSuit(type) ? red : ink;
       ctx.fillText(rank, x, 118);
       suit(ctx, type, suitX, 69, 80);
       ctx.translate(width, height);
@@ -4316,7 +4572,7 @@ window.OneHandsEnglish = Object.freeze({
   }
 
   const classic = Object.freeze({paper, drawBack: back, drawFace: faceArtwork, drawIndices: indices});
-  const closeup = Object.freeze({drawFace: closeupArtwork, drawIndices: closeupIndices});
+  const closeup = Object.freeze({drawFace() {}, drawIndices: closeupIndices});
 
   function createArtwork(cards, overrides = classic) {
     const skin = {...classic, ...overrides};
@@ -5665,6 +5921,7 @@ window.OneHandsEnglish = Object.freeze({
       let active = 0, grouped = true, slide = 1, slideTween;
       let keyboardPeek = false, mucked = false, deals = null, folding = null;
       let contextLost = false, disposed = false;
+      const showOpenStack = () => preferences.keepOpenStack && preferences.faceStyle !== 'closeup';
 
       function canCover(index) {
         return preferences.allowClose && poses[index].flip === 1 && !poses[index].turn;
@@ -5678,7 +5935,7 @@ window.OneHandsEnglish = Object.freeze({
         button.dataset.open = String(Boolean(hand.open));
         button.dataset.peeking = String(peeking);
         button.dataset.canCover = String(coverable);
-        button.dataset.spreadOpen = String(hand.open && (!grouped || !preferences.keepOpenStack));
+        button.dataset.spreadOpen = String(hand.open && (!grouped || !showOpenStack()));
         button.setAttribute('aria-disabled',String(Boolean(hand.open && !coverable)));
         button.setAttribute('aria-label', '你的底牌。' + (names.length ? names.join('、') + '。' : '') +
           (hand.open ? '' : '轻点或按回车翻开，按住向上方向键捻看。') +
@@ -5801,7 +6058,7 @@ window.OneHandsEnglish = Object.freeze({
         if (frame && !contextLost && (!mucked || folding)) {
           const flight = flightsAt(time);
           renderer.render(poses,0,pinned,Math.min(1,slide),active,1,Math.max(0,slide-1),
-            {fixedCamera:true,tablePitch,keepOpenStack:preferences.keepOpenStack,frame,flight});
+            {fixedCamera:true,tablePitch,keepOpenStack:showOpenStack(),frame,flight});
           if (onCardsMove && hole.parentElement.dataset.speaking === 'true') {
             onCardsMove(cardBounds());
           }
@@ -6123,6 +6380,7 @@ window.OneHandsEnglish = Object.freeze({
         preferences = next;
         if (next.faceStyle !== previous.faceStyle) {
           button.dataset.faceStyle = next.faceStyle;
+          syncButton();
           try {
             art = cardArtwork(cards, next.faceStyle);
             if (!contextLost) renderer.setArtwork(art);
@@ -6231,7 +6489,6 @@ window.OneHandsEnglish = Object.freeze({
     const button = document.createElement('button');
     button.className = 'hm-hand';
     button.type = 'button';
-    button.dataset.faceStyle = HandPreferences.current().faceStyle;
     for (const card of cards) {
       const unit = span('hm-unit');
       const sheet = span('hm-sheet');
@@ -6248,12 +6505,18 @@ window.OneHandsEnglish = Object.freeze({
     let peeking = false;
     let keyboardPeek = false;
 
+    function syncOpenLayout({faceStyle, keepOpenStack}) {
+      button.dataset.faceStyle = faceStyle;
+      button.dataset.spreadOpen = String(hand.open && (!keepOpenStack || faceStyle === 'closeup'));
+    }
+
     function resting() {
-      const {allowClose, keepOpenStack} = HandPreferences.current();
+      const preferences = HandPreferences.current();
+      const {allowClose} = preferences;
       button.dataset.open = String(hand.open);
       button.dataset.peeking = 'false';
       button.dataset.canCover = String(hand.open && allowClose);
-      button.dataset.spreadOpen = String(hand.open && !keepOpenStack);
+      syncOpenLayout(preferences);
       button.setAttribute('aria-disabled', String(hand.open && !allowClose));
       button.setAttribute('aria-label', hand.open ? '你的底牌：' + names +
         (allowClose ? '。轻点、下滑或按向下方向键盖回。' : '') :
@@ -6399,7 +6662,7 @@ window.OneHandsEnglish = Object.freeze({
     button.addEventListener('keyup', event => { if (event.key === 'ArrowUp') endKeyboardPeek(); });
     button.addEventListener('blur', endKeyboardPeek);
     const unsubscribe = HandPreferences.subscribe((next, previous) => {
-      if (next.faceStyle !== previous.faceStyle) button.dataset.faceStyle = next.faceStyle;
+      if (next.faceStyle !== previous.faceStyle) syncOpenLayout(next);
       if (next.allowSplit !== previous.allowSplit || next.keepOpenStack !== previous.keepOpenStack ||
           next.allowClose !== previous.allowClose) cancel();
     });
@@ -14544,7 +14807,13 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const playerButton = document.getElementById('player-profile');
   const opponentsButton = document.getElementById('custom-opponents');
   const { AVATARS, MAX_CUSTOM, NAME_MAX, DEFAULT_PLAYER } = PlayerProfiles;
-  const styles = OpponentStyles.labels;
+  const {labels: styles, adjustmentDefaults, normalizeAdjustments} = OpponentStyles;
+  const adjustmentLabels = {
+    width: {label: '宽度', help: '数值越高，翻前入池和防守的起手牌范围越宽。'},
+    stickiness: {label: '黏度', help: '数值越高，边缘手牌面对下注时越容易跟注。'},
+    aggression: {label: '进攻', help: '数值越高，越常在翻前主动开池加注或在翻后主动下注。'},
+    escalation: {label: '激化', help: '数值越高，越倾向再加注。高值还会在合适牌局中增加超池下注和过牌反加。'}
+  };
 
   function avatar(id) {
     const portrait = document.createElement('span');
@@ -14572,29 +14841,40 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     <span class="profiles-count" hidden></span>
     <button type="button" class="profiles-dismiss" aria-label="关闭">×</button>
   </header>
-  <div class="profiles-dialog-body"></div>`;
+  <div class="profiles-dialog-body"></div>
+  <p id="profile-adjustment-help" class="profiles-adjustment-help" role="tooltip" hidden></p>`;
   document.body.append(dialog);
 
   const heading = dialog.querySelector('h2');
   const count = dialog.querySelector('.profiles-count');
   const dismiss = dialog.querySelector('.profiles-dismiss');
   const body = dialog.querySelector('.profiles-dialog-body');
+  const helpPopover = dialog.querySelector('#profile-adjustment-help');
   let opener;
   let pending = false;
+  let activeHelp;
 
   function close() {
     if (pending) return;
+    closeHelp();
     dialog.close();
     opener?.focus({ preventScroll: true });
   }
 
   dismiss.onclick = close;
+  dialog.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || (!activeHelp && !pending && !event.repeat)) return;
+    event.preventDefault();
+    closeHelp();
+  });
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    close();
+    if (activeHelp) closeHelp();
+    else close();
   });
 
   function show(view, title, markup) {
+    closeHelp();
     dialog.dataset.view = view;
     heading.textContent = title;
     count.hidden = view !== 'list';
@@ -14608,6 +14888,65 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     render();
     dialog.showModal();
   }
+
+  function closeHelp() {
+    if (!activeHelp) return;
+    const {toggle, input} = activeHelp;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.removeAttribute('aria-describedby');
+    input.removeAttribute('aria-describedby');
+    helpPopover.hidden = true;
+    activeHelp = null;
+  }
+
+  function positionHelp() {
+    if (!activeHelp) return;
+    const anchor = activeHelp.toggle.getBoundingClientRect();
+    const bounds = dialog.getBoundingClientRect();
+    const header = heading.parentElement.getBoundingClientRect();
+    const footer = body.querySelector('.profiles-form > .profiles-actions').getBoundingClientRect();
+    const gap = 6;
+    const inset = 8;
+    const left = Math.max(bounds.left, 0) + inset;
+    const visibleTop = Math.max(bounds.top, header.bottom, 0);
+    const visibleBottom = Math.min(bounds.bottom, footer.top, innerHeight);
+    const top = visibleTop + inset;
+    const bottom = visibleBottom - inset;
+    const center = (anchor.top + anchor.bottom) / 2;
+    const availableWidth = anchor.left - gap - left;
+    if (anchor.bottom <= visibleTop || anchor.top >= visibleBottom || bottom <= top || availableWidth <= 0) {
+      closeHelp();
+      return;
+    }
+    helpPopover.style.maxWidth = availableWidth + 'px';
+    helpPopover.style.maxHeight = bottom - top + 'px';
+    const {width, height} = helpPopover.getBoundingClientRect();
+    helpPopover.style.left = anchor.left - gap - width + 'px';
+    helpPopover.style.top = Math.max(top, Math.min(center - height / 2, bottom - height)) + 'px';
+  }
+
+  function toggleHelp(toggle, input, text) {
+    const wasOpen = activeHelp?.toggle === toggle;
+    closeHelp();
+    if (wasOpen) return;
+    activeHelp = {toggle, input};
+    helpPopover.textContent = text;
+    helpPopover.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-describedby', helpPopover.id);
+    input.setAttribute('aria-describedby', helpPopover.id);
+    positionHelp();
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (activeHelp && !activeHelp.toggle.contains(event.target) && !helpPopover.contains(event.target)) closeHelp();
+  });
+  dialog.addEventListener('focusin', event => {
+    if (activeHelp && event.target !== activeHelp.toggle && event.target !== activeHelp.input) closeHelp();
+  });
+  dialog.addEventListener('scroll', positionHelp, {passive:true});
+  dialog.addEventListener('close', closeHelp);
+  window.addEventListener('resize', closeHelp);
 
   function announceChange() {
     document.dispatchEvent(new Event('profileschange'));
@@ -14628,9 +14967,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   async function submit(action, onSuccess) {
     if (pending) return;
+    closeHelp();
     pending = true;
     const previous = document.activeElement;
-    const controls = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')];
+    const controls = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled)')];
     const error = body.querySelector('.profiles-error');
     error.hidden = true;
     dialog.setAttribute('aria-busy', 'true');
@@ -14682,7 +15022,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         <span class="profiles-list-edit" aria-hidden="true">编辑</span>`;
       edit.prepend(avatar(opponent.avatar));
       edit.querySelector('strong').textContent = opponent.name;
-      edit.querySelector('small').textContent = styles[opponent.style];
+      edit.querySelector('small').textContent = styles[opponent.style] + (opponent.adjustments ? ' · 已调整' : '');
       edit.setAttribute('aria-label', '编辑牌手「' + opponent.name + '」');
       edit.onclick = () => showEditor(opponent);
       if (opponent.id === returnId) returnButton = edit;
@@ -14690,6 +15030,52 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       list.append(item);
     }
     if (dialog.open && restoreFocus) (returnButton || (create.disabled ? heading : create)).focus();
+  }
+
+  function bindAdjustments(opponent) {
+    const panel = body.querySelector('#profile-adjustments');
+    const baseline = opponent?.style ?? '灰鸮';
+    const legacyGto = baseline === 'GTO';
+    const values = normalizeAdjustments(opponent?.adjustments);
+    const status = panel.querySelector('.profiles-adjustments-status');
+    const rows = Object.entries(adjustmentLabels).map(([key, {label, help}]) => {
+      const id = 'profile-adjustment-' + key;
+      const row = document.createElement('div');
+      row.className = 'profiles-adjustment-row';
+      row.innerHTML = `<label for="${id}">${label}</label>
+        <input id="${id}" name="${key}" type="range" min="0" max="100" step="1">
+        <output for="${id}" aria-hidden="true"></output>
+        <button type="button" class="profiles-adjustment-help-button" aria-label="${label}说明" aria-expanded="false"
+          aria-controls="${helpPopover.id}"><span aria-hidden="true">?</span></button>`;
+      const input = row.querySelector('input');
+      const output = row.querySelector('output');
+      const toggle = row.querySelector('button');
+      input.value = values[key];
+      output.value = input.value;
+      const text = help + (legacyGto ? ' 四项保持 50 时沿用 GTO。调整后保存会切换至均衡牌风。' : '');
+      toggle.onclick = () => toggleHelp(toggle, input, text);
+      input.oninput = () => {
+        output.value = input.value;
+        if (status) {
+          const message = hasAdjustments() ? '保存后将从 GTO 切换为均衡牌风，并应用当前数值。' : '';
+          if (status.textContent !== message) status.textContent = message;
+        }
+      };
+      return {key, input, row};
+    });
+    for (const {row} of rows) panel.insertBefore(row, status);
+
+    function hasAdjustments() {
+      return rows.some(({key, input}) => input.valueAsNumber !== adjustmentDefaults[key]);
+    }
+
+    return () => {
+      const style = legacyGto && hasAdjustments() ? '灰鸮' : baseline;
+      const adjustments = style === 'GTO' ? undefined : normalizeAdjustments(
+        Object.fromEntries(rows.map(({key, input}) => [key, input.valueAsNumber]))
+      );
+      return {style, adjustments};
+    };
   }
 
   function showEditor(opponent, editingPlayer = false) {
@@ -14706,10 +15092,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         <legend>头像</legend>
         <div class="profiles-avatar-options"></div>
       </fieldset>
-      <div class="profiles-field profiles-style">
-        <label for="profile-style">牌风</label>
-        <select id="profile-style" name="style"></select>
-      </div>
+      ${editingPlayer ? '' : `<div id="profile-adjustments" class="profiles-adjustments" role="group" aria-label="牌风参数">
+        ${opponent?.style === 'GTO' ? '<p class="profiles-adjustments-status" role="status"></p>' : ''}
+      </div>`}
       <p class="profiles-error" role="alert" hidden></p>
       <div class="profiles-actions">
         <button type="button" class="profiles-delete" hidden>删除牌手</button>
@@ -14733,18 +15118,12 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       label.append(radio, avatar(entry.id), caption);
       options.append(label);
     }
-    const style = body.querySelector('#profile-style');
-    if (editingPlayer) {
-      style.closest('.profiles-field').hidden = true;
-      style.disabled = true;
-    } else {
-      for (const [id, label] of Object.entries(styles)) style.add(new Option(label, id));
-      style.value = opponent?.style || '灰鸮';
-    }
+    const readStrategy = editingPlayer ? null : bindAdjustments(opponent);
     const remove = body.querySelector('.profiles-delete');
     if (opponent) {
       remove.hidden = false;
       remove.onclick = () => {
+        closeHelp();
         const confirmation = body.querySelector('.profiles-confirm');
         confirmation.hidden = false;
         confirmation.querySelector('.profiles-keep').focus();
@@ -14771,7 +15150,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         void submit(() => PlayerProfiles.savePlayer({name, avatar: selected}), close);
       } else {
         void submit(
-          () => PlayerProfiles.saveOpponent({id: opponent?.id, name, avatar: selected, style: style.value}),
+          () => PlayerProfiles.saveOpponent({
+            id: opponent?.id, name, avatar: selected, ...readStrategy()
+          }),
           saved => showList(saved.id, '已保存「' + saved.name + '」。')
         );
       }
@@ -15183,6 +15564,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     container.replaceChildren(avatar, name);
   }
 
+  function customStyleLabel(opponent, label = labels[opponent.style]) {
+    return label + (opponent.adjustments ? ' · 已调整' : '');
+  }
+
   function renderCountRoster(opponents, selectedOpponents, allocation, reserved) {
     const selectedIds = new Set(selectedOpponents.map(item => item.id));
     const removed = countCustomIds.size - selectedIds.size;
@@ -15217,7 +15602,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         update();
       };
       const style = document.createElement('small');
-      style.textContent = shortName(opponent.style) + (checkbox.disabled ? ' · 无剩余名额' : '');
+      style.textContent = customStyleLabel(opponent, shortName(opponent.style)) + (checkbox.disabled ? ' · 无剩余名额' : '');
       row.append(checkbox, identity, style);
       if (focusId === opponent.id && !checkbox.disabled) focusCheckbox = checkbox;
       return row;
@@ -15398,7 +15783,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         showIdentity(b.firstElementChild, opponent);
         b.dataset.custom = opponent.id;
         b.setAttribute('aria-label', '从我顺时针第 ' + (i + 1) + ' 个对手座位，' + opponent.name + '，' +
-          labels[opponent.style] + '，选择对手');
+          customStyleLabel(opponent) + '，选择对手');
         return;
       }
       const id = currentLineup[i];
@@ -15497,7 +15882,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       const pick = button('');
       showIdentity(pick, opponent);
       const style = document.createElement('small');
-      style.textContent = labels[opponent.style];
+      style.textContent = customStyleLabel(opponent);
       pick.append(style);
       pick.dataset.customId = opponent.id;
       pick.tabIndex = -1;
