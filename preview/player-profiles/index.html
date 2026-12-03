@@ -1106,8 +1106,7 @@ button {touch-action:manipulation;}
   scroll-padding-block: 58px 68px;
 }
 .profiles-dialog button,
-.profiles-dialog input,
-.profiles-dialog select {
+.profiles-dialog input {
   border: 1px solid #718972;
   border-radius: 7px;
   font-family: var(--sans);
@@ -1211,7 +1210,7 @@ button {touch-action:manipulation;}
   font-size: 13px;
   font-weight: 650;
 }
-.profiles-field :is(input, select) {
+.profiles-field input {
   grid-column: 1 / -1;
   width: 100%;
   min-width: 0;
@@ -1220,10 +1219,6 @@ button {touch-action:manipulation;}
   background: #172a21;
   color: #f6ecd4;
   font-size: 16px;
-}
-.profiles-field select:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
 }
 .profiles-field input[aria-invalid="true"] {
   border-color: #edaf97;
@@ -1296,60 +1291,18 @@ button {touch-action:manipulation;}
   outline-offset: 1px;
 }
 .profiles-adjustments {
+  padding-inline: 10px 4px;
   border: 1px solid #657c67;
   border-radius: 8px;
   background: #263c2f;
 }
-.profiles-adjustments summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 5px 10px;
-  border-radius: 7px;
-  color: #f4eedb;
-  font-weight: 650;
-  list-style: none;
-  cursor: pointer;
-}
-.profiles-adjustments summary::-webkit-details-marker { display: none; }
-.profiles-adjustments summary::after {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin: -3px 2px 0 1px;
-  transform: rotate(45deg);
-  border: solid var(--gold);
-  border-width: 0 1.5px 1.5px 0;
-}
-.profiles-adjustments[open] summary::after {
-  margin-top: 3px;
-  transform: rotate(225deg);
-}
-.profiles-adjustments summary:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-.profiles-adjustments-status {
-  margin-inline-start: auto;
-  color: #dfd0a8;
-  font-size: 12px;
-}
-.profiles-adjustments-body {
-  display: grid;
-  gap: 8px;
-  padding: 0 10px 10px;
-}
-.profiles-adjustments-controls {
-  display: grid;
-  gap: 10px;
-}
 .profiles-adjustment-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: max-content minmax(0, 1fr) 32px 44px;
   align-items: center;
-  padding-block-start: 5px;
+  gap: 0 7px;
+}
+.profiles-adjustment-row + .profiles-adjustment-row {
   border-top: 1px solid #71897280;
 }
 .profiles-adjustment-row label {
@@ -1361,29 +1314,54 @@ button {touch-action:manipulation;}
   color: #f8deab;
   font: 650 17px/1 var(--figure);
   font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
 }
 .profiles-adjustment-row input {
-  grid-column: 1 / -1;
   width: 100%;
+  min-width: 0;
   min-height: 44px;
   margin: 0;
   accent-color: #e6d3a5;
   cursor: pointer;
 }
-.profiles-adjustment-row small {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+.profiles-dialog .profiles-adjustment-help-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: #c6d2bd;
+}
+.profiles-adjustment-help-button span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #899884;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+}
+.profiles-adjustment-help-button:is(:hover, [aria-expanded="true"]) span {
+  border-color: var(--gold);
+  color: #f8deab;
+}
+.profiles-adjustment-help,
+.profiles-adjustments-status {
   color: #c6d2bd;
   font-size: 12px;
+  line-height: 1.5;
 }
-.profiles-dialog .profiles-adjustments-reset {
-  justify-self: end;
-  width: max-content;
-  background: #293f31;
-  color: #f4eedb;
-  white-space: nowrap;
+.profiles-adjustment-help {
+  grid-column: 1 / -1;
+  padding: 0 8px 8px 0;
+}
+.profiles-adjustments-status:not(:empty) {
+  padding: 6px 6px 8px 0;
+  border-top: 1px solid #71897280;
+  color: #f8deab;
 }
 .profiles-actions {
   display: flex;
@@ -11234,10 +11212,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const { AVATARS, MAX_CUSTOM, NAME_MAX, DEFAULT_PLAYER } = PlayerProfiles;
   const {labels: styles, adjustmentDefaults, normalizeAdjustments} = OpponentStyles;
   const adjustmentLabels = {
-    width: {label: '宽度', low: '翻前范围更紧', high: '翻前范围更松'},
-    stickiness: {label: '黏度', low: '更易弃牌', high: '更易跟注'},
-    aggression: {label: '进攻', low: '较少主动下注', high: '更多主动下注'},
-    escalation: {label: '激化', low: '较少超池与反加', high: '更多超池与过牌反加'}
+    width: {label: '宽度', help: '数值越高，翻前入池和防守的起手牌范围越宽。'},
+    stickiness: {label: '黏度', help: '数值越高，边缘手牌面对下注时越容易跟注。'},
+    aggression: {label: '进攻', help: '数值越高，越常在翻前主动开池加注或在翻后主动下注。'},
+    escalation: {label: '激化', help: '数值越高，越倾向再加注。高值还会在合适牌局中增加超池下注和过牌反加。'}
   };
 
   function avatar(id) {
@@ -11324,7 +11302,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (pending) return;
     pending = true;
     const previous = document.activeElement;
-    const controls = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')];
+    const controls = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled)')];
     const error = body.querySelector('.profiles-error');
     error.hidden = true;
     dialog.setAttribute('aria-busy', 'true');
@@ -11386,54 +11364,60 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (dialog.open && restoreFocus) (returnButton || (create.disabled ? heading : create)).focus();
   }
 
-  function bindAdjustments(style, initial) {
+  function bindAdjustments(opponent) {
     const panel = body.querySelector('#profile-adjustments');
+    const baseline = opponent?.style ?? '灰鸮';
+    const legacyGto = baseline === 'GTO';
+    const values = normalizeAdjustments(opponent?.adjustments);
     const status = panel.querySelector('.profiles-adjustments-status');
-    const values = normalizeAdjustments(initial);
-    const rows = Object.entries(adjustmentLabels).map(([key, {label, low, high}]) => {
+    const rows = Object.entries(adjustmentLabels).map(([key, {label, help}]) => {
       const id = 'profile-adjustment-' + key;
       const row = document.createElement('div');
       row.className = 'profiles-adjustment-row';
       row.innerHTML = `<label for="${id}">${label}</label>
+        <input id="${id}" name="${key}" type="range" min="0" max="100" step="1">
         <output for="${id}" aria-hidden="true"></output>
-        <input id="${id}" name="${key}" type="range" min="0" max="100" step="1" aria-describedby="${id}-hint">
-        <small id="${id}-hint"><span>${low}</span><span>${high}</span></small>`;
+        <button type="button" class="profiles-adjustment-help-button" aria-label="${label}说明" aria-expanded="false"
+          aria-controls="${id}-hint"><span aria-hidden="true">?</span></button>
+        <p id="${id}-hint" class="profiles-adjustment-help" hidden></p>`;
       const input = row.querySelector('input');
       const output = row.querySelector('output');
+      const toggle = row.querySelector('button');
+      const hint = row.querySelector('p');
       input.value = values[key];
       output.value = input.value;
+      hint.textContent = help + (legacyGto ? ' 四项保持 50 时沿用 GTO。调整后保存会切换至均衡牌风。' : '');
+      toggle.onclick = () => {
+        const expanded = hint.hidden;
+        hint.hidden = !expanded;
+        toggle.setAttribute('aria-expanded', String(expanded));
+        if (expanded) {
+          input.setAttribute('aria-describedby', hint.id);
+          hint.scrollIntoView({block:'nearest'});
+        } else input.removeAttribute('aria-describedby');
+      };
       input.oninput = () => {
         output.value = input.value;
-        updateSummary();
+        if (status) {
+          const message = hasAdjustments() ? '保存后将从 GTO 切换为均衡牌风，并应用当前数值。' : '';
+          if (status.textContent !== message) status.textContent = message;
+        }
       };
-      panel.querySelector('.profiles-adjustments-controls').append(row);
-      return {key, input, output};
+      return {key, input, row};
     });
+    for (const {row} of rows) panel.insertBefore(row, status);
 
-    function updateSummary() {
-      const edited = rows.some(({key, input}) => input.valueAsNumber !== adjustmentDefaults[key]);
-      status.textContent = edited ? '已调整' : '沿用模板';
+    function hasAdjustments() {
+      return rows.some(({key, input}) => input.valueAsNumber !== adjustmentDefaults[key]);
     }
 
-    panel.querySelector('.profiles-adjustments-reset').onclick = () => {
-      for (const {key, input, output} of rows) {
-        input.value = adjustmentDefaults[key];
-        output.value = input.value;
-      }
-      updateSummary();
+    return () => {
+      const style = legacyGto && hasAdjustments() ? '灰鸮' : baseline;
+      const adjustments = style === 'GTO' ? undefined : normalizeAdjustments(
+        Object.fromEntries(rows.map(({key, input}) => [key, input.valueAsNumber]))
+      );
+      return {style, adjustments};
     };
-
-    function updateAvailability() {
-      panel.hidden = style.value === 'GTO';
-      for (const {input} of rows) input.disabled = panel.hidden;
-    }
-    style.onchange = updateAvailability;
-    updateAvailability();
-    updateSummary();
-
-    return () => style.value === 'GTO' ? undefined : normalizeAdjustments(
-      Object.fromEntries(rows.map(({key, input}) => [key, input.valueAsNumber]))
-    );
   }
 
   function showEditor(opponent, editingPlayer = false) {
@@ -11450,18 +11434,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         <legend>头像</legend>
         <div class="profiles-avatar-options"></div>
       </fieldset>
-      ${editingPlayer ? '' : `<div class="profiles-field profiles-style">
-        <label for="profile-style">牌风</label>
-        <select id="profile-style" name="style"></select>
-      </div>
-      <details id="profile-adjustments" class="profiles-adjustments">
-        <summary><span>调整牌风</span><small class="profiles-adjustments-status"></small></summary>
-        <div class="profiles-adjustments-body">
-          <p class="profiles-hint">50 沿用当前模板。切换可调整的模板时，保留相对调整值。</p>
-          <div class="profiles-adjustments-controls"></div>
-          <button type="button" class="profiles-adjustments-reset">恢复模板值</button>
-        </div>
-      </details>`}
+      ${editingPlayer ? '' : `<div id="profile-adjustments" class="profiles-adjustments" role="group" aria-label="牌风参数">
+        ${opponent?.style === 'GTO' ? '<p class="profiles-adjustments-status" role="status"></p>' : ''}
+      </div>`}
       <p class="profiles-error" role="alert" hidden></p>
       <div class="profiles-actions">
         <button type="button" class="profiles-delete" hidden>删除牌手</button>
@@ -11485,13 +11460,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       label.append(radio, avatar(entry.id), caption);
       options.append(label);
     }
-    const style = body.querySelector('#profile-style');
-    let readAdjustments;
-    if (style) {
-      for (const [id, label] of Object.entries(styles)) style.add(new Option(label, id));
-      style.value = opponent?.style || '灰鸮';
-      readAdjustments = bindAdjustments(style, opponent?.adjustments);
-    }
+    const readStrategy = editingPlayer ? null : bindAdjustments(opponent);
     const remove = body.querySelector('.profiles-delete');
     if (opponent) {
       remove.hidden = false;
@@ -11523,7 +11492,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       } else {
         void submit(
           () => PlayerProfiles.saveOpponent({
-            id: opponent?.id, name, avatar: selected, style: style.value, adjustments: readAdjustments()
+            id: opponent?.id, name, avatar: selected, ...readStrategy()
           }),
           saved => showList(saved.id, '已保存「' + saved.name + '」。')
         );
