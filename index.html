@@ -4646,14 +4646,14 @@ window.OneHandsEnglish = Object.freeze({
     return {flat, vertices, indices:new Uint16Array(indices), border};
   }
 
-  function turnFrame(grip, flip, yaw) {
+  function turnFrame(grip, flip, yaw, lean) {
     // The loose sheet rises about the far short edge. A side grip gives the
     // first half of the lift a slight roll before both hands would square it.
     const dx = grip.x / (width / 2), dz = .64 + .34 * grip.z / (height / 2);
     const norm = Math.hypot(dx, dz), x = dx / norm, z = dz / norm;
     const extent = Math.abs(x) * width / 2 + z * height / 2;
     const eased = flip*flip*(3-2*flip);
-    const pitch = .5*Math.PI*flip, roll = .23*dx*Math.sin(Math.PI*flip)*(1-flip);
+    const pitch = .5*Math.PI*flip + lean, roll = .23*dx*Math.sin(Math.PI*flip)*(1-flip);
     const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
     const cy = Math.cos(yaw*(1-eased)), sy = Math.sin(yaw*(1-eased));
     const travel = height/2 * (cp - 1);
@@ -4787,8 +4787,8 @@ window.OneHandsEnglish = Object.freeze({
     return cut;
   }
 
-  function shape(mesh, peel, flip, grip, pinned, hardness, yaw) {
-    const pose = turnFrame(grip, flip, yaw), {x:dx,z:dz,extent} = pose;
+  function shape(mesh, peel, flip, grip, pinned, hardness, yaw, lean) {
+    const pose = turnFrame(grip, flip, yaw, lean), {x:dx,z:dz,extent} = pose;
     const gripS = dx * grip.x + dz * grip.z, gripT = -dz * grip.x + dx * grip.z;
     const sideExtent = dz * width / 2 + Math.abs(dx) * height / 2;
     const overhang = Math.min(Math.abs(dx) < .0001 ? Infinity :
@@ -5116,23 +5116,23 @@ window.OneHandsEnglish = Object.freeze({
       measure:makeLiftMeasure(world)};
   }
 
-  function bendSheet(sheet, index, {peel, flip, grip = defaultGrip}, pinned, hardness) {
+  function bendSheet(sheet, index, {peel, flip, grip = defaultGrip}, pinned, hardness, lean = 0) {
     peel = clamp(peel); flip = clamp(flip);
     const old = sheet.input;
     if (old && peel === old.peel && flip === old.flip && grip.x === old.grip.x &&
-        grip.z === old.grip.z && pinned === old.pinned && hardness === old.hardness) return false;
+        grip.z === old.grip.z && pinned === old.pinned && hardness === old.hardness && lean === old.lean) return false;
     // The lower card slides out of the overlap on the felt before its edge rises.
     const motion = Math.max(peel,flip);
     sheet.release = index === 1 ? smooth(motion/.105) : 0;
     const free = index === 1 ? smooth((motion-.105)/.14) : 1;
-    shape(sheet.local, peel*free, flip*free, grip, pinned, hardness, index ? -fan : fan);
+    shape(sheet.local, peel*free, flip*free, grip, pinned, hardness, index ? -fan : fan, lean);
     sheet.minX = Infinity; sheet.maxX = -Infinity;
     const vertices = sheet.local.vertices;
     for (let k = 0; k < vertices.length; k += stride) {
       sheet.minX = Math.min(sheet.minX,vertices[k]);
       sheet.maxX = Math.max(sheet.maxX,vertices[k]);
     }
-    sheet.input = {peel,flip,grip,pinned,hardness};
+    sheet.input = {peel,flip,grip,pinned,hardness,lean};
     return true;
   }
 
@@ -5185,7 +5185,7 @@ window.OneHandsEnglish = Object.freeze({
   // and spring away from it between the pressure line and the pinched edge.
   const packetSteps = 224, packetMin = -3, packetStep = 6/packetSteps;
   function bendPacket(sheets, peel, flip, grip, pinned, hardness, gather, layout, profile,
-      hardnessDifference = 0, layerLag = 0) {
+      hardnessDifference = 0, layerLag = 0, lean = 0) {
     const {min,max} = window.PeekCards.hardnessRange;
     const rigid = clamp((hardness-min)/(max-min));
     const dx = (.36+.14*grip.z/(height/2))*grip.x/(width/2), dz = Math.sqrt(1-dx*dx);
@@ -5222,7 +5222,7 @@ window.OneHandsEnglish = Object.freeze({
       profile[k+2] = c; profile[k+3] = n;
       previousCos = c; previousSin = n;
     }
-    const pitch = .5*Math.PI*flip, cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const pitch = .5*Math.PI*flip + lean, cp = Math.cos(pitch), sp = Math.sin(pitch);
     let lowest = Infinity;
     for (let i = 0; i < sheets.length; i++) {
       const sheet = sheets[i];
@@ -5440,7 +5440,7 @@ window.OneHandsEnglish = Object.freeze({
     let projectionDirty = true, lastX = NaN, lastY = NaN, lastPoint = null;
     const cardAt = index => lastPoses?.[index].card || cards[index];
     function render(poses, side, pinned, gather = 0, fromIndex = 0, dealProgress = 1, crossing = 0,
-        {fixedCamera = false, frame, flight, keepOpenStack = false, tablePitch} = {}) {
+        {fixedCamera = false, frame, flight, keepOpenStack = false, openLean = 0, tablePitch} = {}) {
       lastPoses = poses;
       flying = Boolean(flight);
       fixedGather = fixedCamera ? 1 : undefined;
@@ -5467,7 +5467,9 @@ window.OneHandsEnglish = Object.freeze({
       const offsetX = frame ? 2*frame.x / canvasWidth + scaleX - 1 : 0;
       const offsetY = frame ? 1 - 2*frame.y / canvasHeight - scaleY : 0;
       const openBottom = frame?.openBottom;
-      const standing = openBottom === undefined ? 0 : smooth(Math.min(poses[0].flip,poses[1].flip));
+      const opening = smooth(Math.min(poses[0].flip,poses[1].flip));
+      const standing = openBottom === undefined ? 0 : opening;
+      const lean = openLean*opening;
       if (aspect !== lastAspect || side !== lastSide || left !== lastLeft || right !== lastRight ||
           cameraGather !== lastGather || elevation !== lastElevation || scaleX !== lastScaleX || scaleY !== lastScaleY ||
           offsetX !== lastOffsetX || offsetY !== lastOffsetY || standing !== lastStanding || openBottom !== lastOpenBottom) {
@@ -5505,15 +5507,15 @@ window.OneHandsEnglish = Object.freeze({
         const {peel,flip,grip} = poses[fromIndex];
         const hardness = (cardAt(0).hardness+cardAt(1).hardness)/2;
         const difference = cardAt(0).hardness-cardAt(1).hardness, lag = poses[0].layerLag || 0;
-        const inputs = [peel,flip,grip.x,grip.z,pinned,hardness,difference,lag,gather,crossing,keepOpenStack];
+        const inputs = [peel,flip,grip.x,grip.z,pinned,hardness,difference,lag,gather,crossing,keepOpenStack,lean];
         if (!lastPacket || inputs.some((value,i) => value !== lastPacket[i])) {
-          bendPacket(sheets,peel,flip,grip,pinned,hardness,gather,layers,profile,difference,lag);
+          bendPacket(sheets,peel,flip,grip,pinned,hardness,gather,layers,profile,difference,lag,lean);
           sheets.forEach(upload);
           lastPacket = inputs;
         }
         lastLayout = null;
       } else {
-        const changed = sheets.map((sheet,i) => bendSheet(sheet,i,poses[i],pinned,cardAt(i).hardness));
+        const changed = sheets.map((sheet,i) => bendSheet(sheet,i,poses[i],pinned,cardAt(i).hardness,lean));
         const layout = handLayout(sheets);
         const lowerMoved = !lastLayout || layout.rx !== lastLayout.rx || layout.rz !== lastLayout.rz;
         const contactChanged = !lastLayout || layout.contact !== lastLayout.contact || (lowerMoved && layout.contact > 0);
@@ -5850,6 +5852,7 @@ window.OneHandsEnglish = Object.freeze({
 
   const pinned = .10;
   const coverThreshold = 24; // CSS pixels
+  const openLean = Math.PI / 15; // 12 degrees toward the camera
   const holdDelay = 315;
   const clamp = n => Math.max(0, Math.min(1, n));
   const smooth = n => n*n*(3-2*n);
@@ -6081,7 +6084,7 @@ window.OneHandsEnglish = Object.freeze({
         if (frame && !contextLost && (!mucked || folding)) {
           const flight = flightsAt(time);
           renderer.render(poses,0,pinned,Math.min(1,slide),active,1,Math.max(0,slide-1),
-            {fixedCamera:true,tablePitch,keepOpenStack:showOpenStack(),frame,flight});
+            {fixedCamera:true,tablePitch,keepOpenStack:showOpenStack(),frame,flight,openLean});
           const standing = poses.every(pose => pose.flip === 1 && !pose.turn);
           const bounds = standing || hole.parentElement.dataset.speaking === 'true' ? cardBounds() : undefined;
           syncFocusBounds(standing ? bounds : undefined);
@@ -6514,7 +6517,7 @@ window.OneHandsEnglish = Object.freeze({
 
   function openBottom(hole) {
     const player = hole.parentElement.querySelector('.oh-player');
-    const bottom = player.getBoundingClientRect().top - 6;
+    const bottom = player.getBoundingClientRect().top - 17;
     const drop = Math.max(0, bottom - hole.getBoundingClientRect().bottom - 1);
     hole.style.setProperty('--hm-open-drop', drop + 'px');
     return bottom;
