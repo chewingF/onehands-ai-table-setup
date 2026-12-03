@@ -1811,6 +1811,12 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .hm-hand[data-peeking="true"] .hm-curl { opacity: 1; }
 .hm-hand[data-dragging="true"] :is(.hm-sheet,.hm-back,.hm-curl) { transition: none; }
 .hm-hand[data-open="true"] :is(.hm-back,.hm-curl) { display: none; }
+.hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback)[data-open="true"] {
+  translate: 0 var(--hm-open-drop, 0px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback) { transition: translate .24s ease-out; }
+}
 .hm-hole[data-mucked="true"], .hm-opponent-rack[data-mucked="true"] { visibility: hidden; pointer-events: none; }
 .hm-opponent-rack {
   --card-width: clamp(10px,min(3.5cqw,3.4cqh),21px);
@@ -1901,6 +1907,15 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .hm-hand[data-can-cover="true"] { cursor: grab; }
 .oh-stage:has(.hm-hero-input[data-can-cover="true"]) { touch-action: none; }
 .hm-hero-input:focus-visible:not([data-pointer-focus]) { outline: 2px solid #f2d39d; outline-offset: 4px; }
+.hm-hero-input[data-standing-focus]:focus-visible:not([data-pointer-focus],.hm-hero-fallback) { outline: none; }
+.hm-hero-input[data-standing-focus]:focus-visible:not([data-pointer-focus],.hm-hero-fallback)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hm-focus-inset);
+  border: 2px solid #f2d39d;
+  border-radius: 7px;
+  pointer-events: none;
+}
 .hm-hero-input[data-pointer-focus] { outline: none; }
 
 @media (orientation: landscape) {
@@ -2106,10 +2121,10 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   <dialog id="hand-preference-dialog" aria-labelledby="hand-preference-title">
     <header>
       <h2 id="hand-preference-title">对局设置</h2>
-      <form method="dialog"><button type="submit" aria-label="关闭对局设置">×</button></form>
+      <form method="dialog"><button type="submit" aria-label="关闭对局设置" autofocus>×</button></form>
     </header>
     <div class="hand-preference-options">
-      <label><span>金额显示</span><select name="amountUnit" autofocus><option value="bb">BB</option><option value="chips">筹码值</option></select></label>
+      <label><span>金额显示</span><select name="amountUnit"><option value="bb">BB</option><option value="chips">筹码值</option></select></label>
       <label><span>牌面样式</span><select name="faceStyle"><option value="real">普通牌面</option><option value="closeup">特写牌面</option></select></label>
       <label><span>显示 AI 牌风</span><input type="checkbox" name="showAiStyle"></label>
       <label><span>允许分牌和单独看牌</span><input type="checkbox" name="allowSplit"></label>
@@ -5443,7 +5458,7 @@ window.OneHandsEnglish = Object.freeze({
     const stencil = gl.getContextAttributes().stencil;
     const profile = new Float64Array((packetSteps+1)*4);
     let matrix, lastLayout, lastPacket, lastAspect, lastSide, lastLeft, lastRight, lastGather, lastPoses;
-    let lastScaleX, lastScaleY, lastOffsetX, lastOffsetY, lastElevation, flying, fixedGather;
+    let lastScaleX, lastScaleY, lastOffsetX, lastOffsetY, lastElevation, lastStanding, lastOpenBottom, flying, fixedGather;
     let projectionDirty = true, lastX = NaN, lastY = NaN, lastPoint = null;
     const cardAt = index => lastPoses?.[index].card || cards[index];
     function render(poses, side, pinned, gather = 0, fromIndex = 0, dealProgress = 1, crossing = 0,
@@ -5473,17 +5488,30 @@ window.OneHandsEnglish = Object.freeze({
       const scaleX = frame ? frame.width / canvasWidth : 1, scaleY = frame ? frame.height / canvasHeight : 1;
       const offsetX = frame ? 2*frame.x / canvasWidth + scaleX - 1 : 0;
       const offsetY = frame ? 1 - 2*frame.y / canvasHeight - scaleY : 0;
+      const openBottom = frame?.openBottom;
+      const standing = openBottom === undefined ? 0 : smooth(Math.min(poses[0].flip,poses[1].flip));
       if (aspect !== lastAspect || side !== lastSide || left !== lastLeft || right !== lastRight ||
           cameraGather !== lastGather || elevation !== lastElevation || scaleX !== lastScaleX || scaleY !== lastScaleY ||
-          offsetX !== lastOffsetX || offsetY !== lastOffsetY) {
+          offsetX !== lastOffsetX || offsetY !== lastOffsetY || standing !== lastStanding || openBottom !== lastOpenBottom) {
         const view = cameraMatrix(aspect,left,right,side,cameraGather,elevation);
-        if (frame) frameProjection(view.mat,scaleX,scaleY,offsetX,offsetY);
+        let verticalOffset = offsetY;
+        if (standing) {
+          // Project the standing packet's contact edge, then ease it down to
+          // the player's information pill without changing the covered pose.
+          const z = -height / 2;
+          const mat = view.mat;
+          const edge = (mat[9]*z + mat[13]) / (mat[11]*z + mat[15]);
+          const target = 1 - 2*openBottom / canvasHeight;
+          verticalOffset += standing * Math.min(0, target - (edge*scaleY + offsetY));
+        }
+        if (frame) frameProjection(view.mat,scaleX,scaleY,offsetX,verticalOffset);
         matrix = view.mat;
         gl.uniformMatrix4fv(camera, false, matrix);
         gl.uniform3fv(eye, view.eye);
         lastAspect = aspect; lastSide = side; lastLeft = left; lastRight = right; lastGather = cameraGather;
         lastElevation = elevation;
         lastScaleX = scaleX; lastScaleY = scaleY; lastOffsetX = offsetX; lastOffsetY = offsetY;
+        lastStanding = standing; lastOpenBottom = openBottom;
         projectionDirty = true;
       }
       function upload(sheet) {
@@ -5875,7 +5903,7 @@ window.OneHandsEnglish = Object.freeze({
     return PeekTextures.createArtwork(cards, faceStyle === 'closeup' ? PeekTextures.closeup : undefined);
   }
 
-  function attach(hole, hand, {remember, onCardsMove}) {
+  function attach(hole, hand, {remember, measureOpenBottom, onCardsMove}) {
     const faces = [...hole.querySelectorAll('.oh-card')];
     const stage = hole.closest('.oh-stage');
     if (!stage || faces.length !== 2 || !window.CardPeekRenderer) return null;
@@ -5945,13 +5973,15 @@ window.OneHandsEnglish = Object.freeze({
       function measure() {
         const rect = canvas.getBoundingClientRect();
         const handRect = button.getBoundingClientRect();
+        const home = hole.getBoundingClientRect();
+        const openBottom = measureOpenBottom();
         if (!rect.width || !rect.height || !handRect.width) return false;
         const width = handRect.width*.94;
         const height = handRect.height*(handRect.height <= 56 ? 1.65 : 1.8);
         frame = {
           x:handRect.left-rect.left+(handRect.width-width)/2,
-          y:handRect.top-rect.top+handRect.height*.52-height*.67,
-          width,height
+          y:home.top-rect.top+handRect.height*.52-height*.67,
+          width,height,openBottom: openBottom-rect.top
         };
         tablePitch = parseFloat(getComputedStyle(stage).getPropertyValue('--table-pitch'));
         dirtySize = false;
@@ -6024,8 +6054,26 @@ window.OneHandsEnglish = Object.freeze({
       }
 
       function cardBounds() {
-        if (!frame || contextLost || mucked || deals) return;
+        if (mucked || deals) return;
+        if (contextLost) return [...button.querySelectorAll('.hm-sheet')].map(sheet => sheet.getBoundingClientRect());
+        if (!frame) return;
         return [renderer.bounds(0), renderer.bounds(1)].filter(Boolean);
+      }
+
+      function syncFocusBounds(bounds) {
+        button.toggleAttribute('data-standing-focus', Boolean(bounds?.length));
+        if (!bounds?.length) return;
+        const {top, right, bottom, left} = button.getBoundingClientRect();
+        const gap = 4;
+        const inset = [Math.min(...bounds.map(box => box.top)) - top,
+          right - Math.max(...bounds.map(box => box.right)),
+          bottom - Math.max(...bounds.map(box => box.bottom)),
+          Math.min(...bounds.map(box => box.left)) - left];
+        button.style.setProperty('--hm-focus-inset', inset.map(value => (value - gap) + 'px').join(' '));
+      }
+
+      function notifyCardsMove(bounds) {
+        if (hole.parentElement.dataset.speaking === 'true') onCardsMove?.(bounds);
       }
 
       function draw(time) {
@@ -6059,11 +6107,13 @@ window.OneHandsEnglish = Object.freeze({
           const flight = flightsAt(time);
           renderer.render(poses,0,pinned,Math.min(1,slide),active,1,Math.max(0,slide-1),
             {fixedCamera:true,tablePitch,keepOpenStack:showOpenStack(),frame,flight});
-          if (onCardsMove && hole.parentElement.dataset.speaking === 'true') {
-            onCardsMove(cardBounds());
-          }
+          const standing = poses.every(pose => pose.flip === 1 && !pose.turn);
+          const bounds = standing || hole.parentElement.dataset.speaking === 'true' ? cardBounds() : undefined;
+          syncFocusBounds(standing ? bounds : undefined);
+          notifyCardsMove(bounds);
         } else {
           flightsAt(time);
+          if (contextLost) notifyCardsMove(cardBounds());
         }
         canvas.hidden = contextLost || (mucked && !folding);
         if (!moving || turning) syncButton();
@@ -6277,6 +6327,9 @@ window.OneHandsEnglish = Object.freeze({
         on(button,type,event => { if (event.pointerId === press?.id) cancel(); });
       }
       on(button,'contextmenu', event => event.preventDefault());
+      on(button,'transitionend', event => {
+        if (contextLost && event.target === button && event.propertyName === 'translate') notifyCardsMove(cardBounds());
+      });
       on(button,'click', event => {
         if (event.detail !== 0) return;
         if (canCover(active)) cover(active);
@@ -6369,13 +6422,14 @@ window.OneHandsEnglish = Object.freeze({
         repaint();
       }
 
-      const observer = new ResizeObserver(() => {
+      const observer = new ResizeObserver(entries => {
         dirtySize = true;
-        if (press) cancel();
+        if (press && entries.some(({target}) => target === stage || target === button)) cancel();
         repaint();
       });
       observer.observe(stage);
       observer.observe(button);
+      observer.observe(hole.parentElement);
       const unsubscribe = HandPreferences.subscribe((next, previous) => {
         preferences = next;
         if (next.faceStyle !== previous.faceStyle) {
@@ -6483,7 +6537,15 @@ window.OneHandsEnglish = Object.freeze({
     catch { return false; }
   }
 
-  function setUpHero(hole, hand) {
+  function openBottom(hole) {
+    const player = hole.parentElement.querySelector('.oh-player');
+    const bottom = player.getBoundingClientRect().top - 6;
+    const drop = Math.max(0, bottom - hole.getBoundingClientRect().bottom - 1);
+    hole.style.setProperty('--hm-open-drop', drop + 'px');
+    return bottom;
+  }
+
+  function setUpHero(hole, hand, {measureOpenBottom, onCardsMove}) {
     const cards = [...hole.querySelectorAll('.oh-card')];
     const names = cards.map(card => card.getAttribute('aria-label')).join('、');
     const button = document.createElement('button');
@@ -6504,6 +6566,15 @@ window.OneHandsEnglish = Object.freeze({
     let holdTimer;
     let peeking = false;
     let keyboardPeek = false;
+
+    function cardBounds() {
+      if (button.disabled || hole.dataset.mucked === 'true') return;
+      return [...button.querySelectorAll('.hm-sheet')].map(sheet => sheet.getBoundingClientRect());
+    }
+
+    function notifyCardsMove() {
+      if (hole.isConnected && hole.parentElement.dataset.speaking === 'true') onCardsMove(cardBounds());
+    }
 
     function syncOpenLayout({faceStyle, keepOpenStack}) {
       button.dataset.faceStyle = faceStyle;
@@ -6526,6 +6597,8 @@ window.OneHandsEnglish = Object.freeze({
       button.style.setProperty('--lift', '0px');
       button.style.setProperty('--bend', '0deg');
       peeking = false;
+      if (hand.open) measureOpenBottom();
+      requestAnimationFrame(notifyCardsMove);
     }
 
     function peel(amount) {
@@ -6666,8 +6739,19 @@ window.OneHandsEnglish = Object.freeze({
       if (next.allowSplit !== previous.allowSplit || next.keepOpenStack !== previous.keepOpenStack ||
           next.allowClose !== previous.allowClose) cancel();
     });
+    button.addEventListener('transitionend', event => {
+      if (event.target === button && event.propertyName === 'translate') notifyCardsMove();
+    });
+    const observer = new ResizeObserver(() => {
+      if (hand.open) measureOpenBottom();
+    });
+    observer.observe(hole.closest('.oh-stage'));
+    observer.observe(hole.parentElement);
     resting();
-    return {button, resting, cancel, destroy:unsubscribe};
+    return {button, resting, cancel, cardBounds, destroy() {
+      observer.disconnect();
+      unsubscribe();
+    }};
   }
 
   function opponentCards(seat) {
@@ -6814,11 +6898,12 @@ window.OneHandsEnglish = Object.freeze({
         if (!hand.hero || !hole.contains(hand.hero.button)) {
           hand.hero?.cancel();
           hand.hero?.destroy?.();
-          hand.hero = window.HeroHand3D?.attach(hole, hand, {
-            remember: open => remember(hand, open),
+          const view = {
+            measureOpenBottom: () => openBottom(hole),
             onCardsMove: bounds => options.onHeroCardsMove?.(seat, bounds)
-          }) ??
-            setUpHero(hole, hand);
+          };
+          hand.hero = window.HeroHand3D?.attach(hole, hand, {...view, remember: open => remember(hand, open)}) ??
+            setUpHero(hole, hand, view);
         }
         if (state.outcome?.showdown && !player.folded && !hand.open) {
           remember(hand);
