@@ -1013,6 +1013,9 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 #plan-save { flex: 1; }
 #editor-manage { background: transparent; color: #cfd9c7; }
 .plan-save-row button:disabled { background: transparent; border: 1px dashed #526958; color: #a0b0a0; cursor: default; }
+.plan-share-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-bottom: 8px; }
+.plan-share-actions button { min-height: 44px; padding: 5px 6px; border: 1px solid #657c67; border-radius: 7px; color: #f0e7c9; background: #2b4233; font: 600 13px/1.2 var(--sans); }
+.plan-share-actions button:disabled { background: transparent; border-style: dashed; color: #a0b0a0; cursor: default; }
 .plan-feedback { color: #bcdfbf; font: 550 13px/1.45 var(--sans); overflow-wrap: anywhere; }
 .setup-opponents:has(#plan-controls:not([hidden])) { padding-bottom: 7px; }
 
@@ -1028,8 +1031,12 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .plan-dialog-body, .plan-save-form { display: grid; gap: 13px; overflow-wrap: anywhere; }
 .plan-dialog-summary, .plan-save-form label { color: #bfcdbb; font-size: 13px; }
 .plan-save-form label { display: grid; gap: 6px; }
-.plan-save-form input { width: 100%; min-width: 0; min-height: 46px; padding: 9px 12px; border: 1px solid #d8ca96; border-radius: 7px; background: #16281e; color: #ffedbe; font-size: 17px; }
-.plan-save-form input[aria-invalid=true] { border-color: #edaf97; }
+.plan-save-form input, .plan-dialog textarea { width: 100%; min-width: 0; min-height: 46px; padding: 9px 12px; border: 1px solid #d8ca96; border-radius: 7px; background: #16281e; color: #ffedbe; font-size: 17px; }
+.plan-dialog :is(input,textarea)[aria-invalid=true] { border-color: #edaf97; }
+.plan-dialog textarea { resize: vertical; font: 400 16px/1.3 ui-monospace, monospace; }
+.plan-share-field { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 5px 8px; }
+.plan-share-field label { grid-column: 1 / -1; color: #bfcdbb; font-size: 13px; }
+.plan-share-field button { padding-inline: 9px; }
 .plan-name-help, #plan-name-count { color: #c6d2bd; font-size: 12px; line-height: 1.45; }
 .plan-name-help { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; }
 .plan-name-help small { font: inherit; }
@@ -13317,6 +13324,12 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   const LIMIT = 5;
   const NAME_LIMIT = 10;
+  const SHARE_PREFIX = 'OH1.';
+  const SHARE_FRAGMENT = '#plan=';
+  const SHARE_CODE_LIMIT = 2048;
+  const SHARE_INPUT_LIMIT = 4096;
+  const shareFields = new Set(['seatCount', 'smallBlind', 'bigBlind', 'startingStack', 'aiRebuyBelow',
+    'mode', 'styles', 'counts', 'preset']);
   const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity:'grapheme'}) : null;
   const eastAsian = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hangul}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Bopomofo}\p{Script=Yi}]/u;
   const fullwidthForm = /[\u3000-\u303f\ufe10-\ufe19\ufe30-\ufe6b\uff01-\uff60\uffe0-\uffe6]/u;
@@ -13349,6 +13362,54 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (mode === 'preset' && !allowPreset) throw new Error('请从「按配置随机」或「按座位指定」保存个人方案。');
     if (mode === 'seats' && !Array.isArray(raw.styles)) throw new Error('请为每个对手指定牌风。');
     return Hand.config(raw);
+  }
+
+  function base64url(bytes) {
+    return btoa(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function encodeShare(config) {
+    const json = JSON.stringify(snapshot(config, true));
+    const bytes = new TextEncoder().encode(json);
+    return SHARE_PREFIX + base64url(String.fromCharCode(...bytes));
+  }
+
+  function shareCode(input) {
+    let code = input.trim();
+    if (code.startsWith(SHARE_PREFIX)) return code;
+    if (!code.startsWith('#')) {
+      const {protocol, hash} = new URL(code);
+      if (!['http:', 'https:', 'file:'].includes(protocol)) throw new Error();
+      code = hash;
+    }
+    return code.startsWith(SHARE_FRAGMENT) ? code.slice(SHARE_FRAGMENT.length) : '';
+  }
+
+  function decodeShare(input) {
+    try {
+      if (typeof input !== 'string' || input.length > SHARE_INPUT_LIMIT) throw new Error();
+      const code = shareCode(input);
+      if (!/^OH1\.[A-Za-z0-9_-]+$/.test(code) || code.length > SHARE_CODE_LIMIT) throw new Error();
+      const encoded = code.slice(SHARE_PREFIX.length);
+      const bytes = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
+      if (base64url(bytes) !== encoded) throw new Error();
+      const json = new TextDecoder('utf-8', {fatal:true}).decode(Uint8Array.from(bytes, byte => byte.charCodeAt(0)));
+      const raw = JSON.parse(json);
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Object.keys(raw).every(key => shareFields.has(key)))
+        throw new Error();
+      const config = snapshot(raw, true);
+      // A preset's recipe is derived. Reject conflicting counts instead of silently ignoring them.
+      if (config.mode === 'preset' && Object.hasOwn(raw, 'counts')) {
+        const counts = raw.counts;
+        if (!counts || typeof counts !== 'object' || Array.isArray(counts) ||
+            !Object.keys(counts).every(id => Object.hasOwn(config.counts, id)) ||
+            !Object.entries(config.counts).every(([id, n]) => (Object.hasOwn(counts, id) ? counts[id] : 0) === n))
+          throw new Error();
+      }
+      return config;
+    } catch {
+      throw new Error('分享码无效或版本不受支持。');
+    }
   }
 
   function read(key, env) {
@@ -13433,7 +13494,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   function createStore(env) {
     return Object.freeze({
-      LIMIT, NAME_LIMIT, nameLength, isStorageKey, defaultChoice,
+      LIMIT, NAME_LIMIT, nameLength, isStorageKey, defaultChoice, encodeShare, decodeShare,
       getState() {
         let plans = [], last = null;
         try { plans = readPlans(env); } catch { /* Saved choices are optional for opening the lobby. */ }
@@ -13683,7 +13744,101 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     showList();
   }
 
-  window.PlanDialog = {openSave, openManage};
+  function openShare({code, link, config, describe, renderRecipe, trigger}) {
+    const sheet = openSheet(trigger);
+    if (!sheet) return;
+    const body = sheet.show('分享当前配置', `<p class="plan-dialog-summary"></p><ul class="plan-recipe"></ul>
+      <div class="plan-share-field">
+        <label for="plan-link">分享链接</label>
+        <textarea id="plan-link" rows="2" readonly spellcheck="false"></textarea>
+        <button type="button" class="plan-commit" data-copy="plan-link">复制链接</button>
+      </div>
+      <div class="plan-share-field">
+        <label for="plan-code">配置码</label>
+        <textarea id="plan-code" rows="2" readonly spellcheck="false"></textarea>
+        <button type="button" class="plan-cancel" data-copy="plan-code">复制配置码</button>
+      </div>
+      <p class="plan-manage-status" role="status"></p>`);
+    body.querySelector('.plan-dialog-summary').textContent = describe(config);
+    renderRecipe(body.querySelector('.plan-recipe'),config,true);
+    body.querySelector('#plan-link').value = link;
+    body.querySelector('#plan-code').value = code;
+    const status = body.querySelector('[role=status]');
+    for (const button of body.querySelectorAll('[data-copy]')) {
+      const field = document.getElementById(button.dataset.copy);
+      button.onclick = async () => {
+        let copied = false;
+        try {
+          if (navigator.clipboard) {
+            await navigator.clipboard.writeText(field.value);
+            copied = true;
+          }
+        } catch { /* The input can still be selected and copied manually. */ }
+        if (!copied) {
+          field.focus();
+          field.select();
+          try { copied = document.execCommand('copy'); }
+          catch { /* Keep the field selected for the device's copy command. */ }
+        }
+        status.textContent = copied ? '已复制' + field.labels[0].textContent + '。' : '已选中文字，请使用设备的复制功能。';
+      };
+    }
+    sheet.focus(body.querySelector('[data-copy]'));
+  }
+
+  function openImport({input, describe, renderRecipe, onApply, trigger}) {
+    const sheet = openSheet(trigger);
+    if (!sheet) return false;
+
+    function edit(value = '', message = '') {
+      const body = sheet.show('导入配置', `<form class="plan-save-form">
+        <label for="plan-import">分享链接或配置码</label>
+        <textarea id="plan-import" rows="3" spellcheck="false" autocapitalize="off" required aria-describedby="plan-import-error"></textarea>
+        <p id="plan-import-error" class="plan-dialog-error" role="alert" hidden></p>
+        <div class="plan-dialog-actions"><button type="button" class="plan-cancel">取消</button>
+        <button type="submit" class="plan-commit">预览配置</button></div></form>`);
+      const field = body.querySelector('textarea');
+      const error = body.querySelector('.plan-dialog-error');
+      const previewButton = body.querySelector('[type=submit]');
+      field.value = value;
+      error.hidden = !message;
+      error.textContent = message;
+      if (message) field.setAttribute('aria-invalid','true');
+      previewButton.disabled = !value.trim();
+      field.oninput = () => {
+        field.removeAttribute('aria-invalid');
+        error.hidden = true;
+        previewButton.disabled = !field.value.trim();
+      };
+      body.querySelector('.plan-cancel').onclick = sheet.close;
+      body.querySelector('form').onsubmit = e => { e.preventDefault(); preview(field.value); };
+      sheet.focus(field);
+    }
+
+    function preview(value) {
+      let config;
+      try { config = TablePlans.decodeShare(value); }
+      catch (error) { edit(value,error.message); return; }
+      const body = sheet.show('确认导入配置', `<form class="plan-save-form">
+        <p class="plan-dialog-summary"></p><ul class="plan-recipe"></ul>
+        <p class="plan-dialog-summary">应用后可以直接开桌，也可保存为个人方案。</p>
+        <p class="plan-dialog-error" role="alert" hidden></p>
+        <div class="plan-dialog-actions"><button type="button" class="plan-cancel">返回修改</button>
+        <button type="submit" class="plan-commit">应用配置</button></div></form>`);
+      body.querySelector('.plan-dialog-summary').textContent = describe(config);
+      renderRecipe(body.querySelector('.plan-recipe'),config,true);
+      const back = body.querySelector('.plan-cancel');
+      back.onclick = () => edit(value);
+      body.querySelector('form').onsubmit = e => { e.preventDefault(); sheet.submit(() => onApply(config)); };
+      sheet.focus(back);
+    }
+
+    if (input) preview(input);
+    else edit();
+    return true;
+  }
+
+  window.PlanDialog = {openSave, openManage, openShare, openImport};
 })();
 </script>
 <script>(() => {
@@ -13798,7 +13953,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   feedbackLine.className = 'plan-feedback';
   feedbackLine.setAttribute('role','status');
   feedbackLine.hidden = true;
-  lobby.querySelector('.lobby-actions').prepend(feedbackLine);
+  const shareActions = document.createElement('div');
+  shareActions.className = 'plan-share-actions';
+  shareActions.hidden = true;
+  const shareCurrent = button('分享当前配置');
+  const importConfig = button('导入配置');
+  for (const control of [shareCurrent, importConfig]) control.setAttribute('aria-haspopup','dialog');
+  shareActions.append(shareCurrent,importConfig);
+  lobby.querySelector('.lobby-actions').prepend(feedbackLine,shareActions);
 
   let count = 6;
   let mode = 'preset';
@@ -13998,12 +14160,15 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const rule = config.aiRebuyBelow === 0 ? 'AI 不可补码' : 'AI ' + rebuyLabel(config.aiRebuyBelow) + ' 补码';
     return label + ' · ' + config.seatCount + ' 人桌 · ' + config.smallBlind + ' / ' + config.bigBlind + ' · ' + config.startingStack + ' BB · ' + rule;
   }
-  function renderRecipe(container, config) {
+  function renderRecipe(container, config, showSeats = false) {
     const distribution = config.counts ?? styleCounts(config.styles);
-    const items = styleIds.filter(id => distribution[id]).map(id => {
+    const lineup = showSeats && config.styles
+      ? config.styles.map((id,i) => [id,'座位 ' + (i + 1) + ' · ' + shortName(id)])
+      : styleIds.filter(id => distribution[id]).map(id => [id,shortName(id) + ' × ' + distribution[id]]);
+    const items = lineup.map(([id,label]) => {
       const li = document.createElement('li');
       li.dataset.style = id;
-      setStyleLabel(li,id,shortName(id) + ' × ' + distribution[id]);
+      setStyleLabel(li,id,label);
       return li;
     });
     container.replaceChildren(...items);
@@ -14103,6 +14268,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const currentLineup = lineup();
     seats.value = String(count);
     const deal = dealMode();
+    shareCurrent.disabled = !read();
     const name = selected.kind !== 'builtin' || mode === 'preset' ? selected.name : modes[mode];
     byId('desk-summary').textContent = count + ' 人桌 · ' + name +
       ' · ' + stack.value + ' BB' + (deal === 'counts' && remaining ? ' · 还差 ' + remaining + ' 位' : '');
@@ -14266,6 +14432,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function expand(open) {
     closeMenu();
     details.hidden = !open;
+    shareActions.hidden = !open;
     lobby.dataset.expanded = String(open);
     summary.setAttribute('aria-expanded',String(open));
   }
@@ -14366,6 +14533,27 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (legacyConfig && !TablePlans.getState().last) entered(legacyConfig);
     home();
   }
+  function openSharedConfig(input = '', trigger) {
+    return PlanDialog.openImport({input,trigger,describe,renderRecipe,onApply:config => {
+      countDrafts.clear();
+      seatDrafts.clear();
+      loadStakes(config);
+      preset = config.preset ?? 'beginner';
+      mode = config.mode ?? 'seats';
+      selected = {kind:'draft',name:'导入配置',config,dealMode:mode};
+      feedback = '已应用导入的配置';
+      expand(true);
+      update();
+    }});
+  }
+  shareCurrent.onclick = e => {
+    const config = read();
+    if (!config) return;
+    const code = TablePlans.encodeShare(config);
+    const link = 'https://chewingf.github.io/onehands-ai-table-setup/#plan=' + encodeURIComponent(code);
+    PlanDialog.openShare({code,link,config,describe,renderRecipe,trigger:e.currentTarget});
+  };
+  importConfig.onclick = e => openSharedConfig('',e.currentTarget);
   byId('plan-save').onclick = e => {
     const config = savableConfig();
     if (!config) return;
@@ -14390,7 +14578,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
   byId('preset-manage').onclick = byId('editor-manage').onclick = openManage;
   window.addEventListener('storage',e => { if (e.key === null || TablePlans.isStorageKey(e.key)) syncLibrary(); });
-  globalThis.LobbySetup = Object.freeze({read,set,offerDepths,boot,home,entered,isLastGame:() => selected.kind === 'last'});
+  globalThis.LobbySetup = Object.freeze({read,set,offerDepths,boot,home,entered,openSharedConfig,isLastGame:() => selected.kind === 'last'});
 })();
 </script>
 <script>(() => {
@@ -14612,6 +14800,20 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     updateStartButton();
   }
   function route() {
+    const shared = location.hash;
+    if (shared.startsWith('#plan=')) {
+      const dialog = document.querySelector('.plan-dialog[open]');
+      if (dialog) {
+        dialog.addEventListener('close', () => {
+          if (location.hash === shared) route();
+        }, {once:true});
+        return;
+      }
+      go('#lobby', true);
+      showLobby();
+      LobbySetup.openSharedConfig(shared);
+      return;
+    }
     if (location.hash === '#gto') {
       leaveStandardTable();
       document.body.dataset.phase = 'gto';
@@ -14958,6 +15160,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     byId('turn').focus({preventScroll:true});
   });
   window.addEventListener('popstate', route);
+  window.addEventListener('hashchange', () => {
+    if (location.hash.startsWith('#plan=')) route();
+  });
   function pauseTable() {
     stopTimer();
     finishPresentation();
