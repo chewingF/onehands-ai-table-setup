@@ -703,6 +703,7 @@ button {touch-action:manipulation;}
 .setup-meter .filled { border: 1px solid var(--quota-accent); background: var(--quota-accent); }
 .setup-count-row { display: grid; grid-template-columns: minmax(0,1fr) 44px 28px 44px; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px solid #47624d; }
 .count-style-name { display: flex; align-items: center; gap: 9px; }
+.count-reserved { color: #e6d3a5; font-size: 11px; white-space: nowrap; }
 .style-mark { flex: none; width: 22px; height: 22px; color: var(--style-color); pointer-events: none; }
 .setup-count-row output { color: #fff1cd; text-align: center; font: 700 20px/1 var(--figure); font-variant-numeric: tabular-nums; }
 .setup-count-row output.unassigned { color: #a3b3a7; font-size: 16px; font-weight: 400; }
@@ -711,6 +712,40 @@ button {touch-action:manipulation;}
   .setup-count-row button:enabled:hover { background: #d4e5d4; }
 }
 .setup-count-row button:disabled { border: 1px dashed #51695b; background: transparent; color: #829588; cursor: default; }
+#count-roster { margin-block: 10px 6px; border: 1px solid var(--setup-edge); border-radius: 8px; background: #20372b; }
+#count-roster summary {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 10px;
+  border-radius: 7px; color: #f4eedb; font-size: 13px; font-weight: 650; list-style: none; cursor: pointer;
+}
+#count-roster summary::-webkit-details-marker { display: none; }
+#count-roster summary::after {
+  content: ''; flex: none; width: 6px; height: 6px; margin: -3px 2px 0 1px;
+  transform: rotate(45deg); border: solid var(--setup-focus); border-width: 0 1.5px 1.5px 0;
+}
+#count-roster[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
+#count-roster summary:focus-visible { outline: 2px solid var(--setup-focus); outline-offset: 1px; }
+#count-roster-total { margin-inline-start: auto; color: #dfd0a8; font-size: 12px; white-space: nowrap; }
+#count-roster-hint, #count-roster-empty, #count-roster-notice { color: #c6d2bd; font-size: 12px; line-height: 1.4; }
+#count-roster-hint, #count-roster-empty { margin: 0 10px 7px; }
+#count-roster-notice { margin: 0 0 4px; color: #f1d09b; }
+#count-roster-notice:empty { margin: 0; }
+#count-roster-list {
+  display: grid; max-height: min(28svh, 224px); margin-bottom: 4px; padding: 3px 9px;
+  overflow-y: auto; scrollbar-color: #82977c #20372a; scrollbar-width: thin;
+}
+#count-roster-list label {
+  display: grid; grid-template-columns: 17px minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  min-height: 44px; padding: 3px 2px; border-top: 1px solid #52675480; cursor: pointer;
+}
+#count-roster-list label:has(input:disabled) { cursor: default; }
+#count-roster-list label:has(input:focus-visible) { outline: 2px solid var(--setup-focus); outline-offset: -2px; }
+#count-roster-list input {
+  width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: #e6d3a5; cursor: inherit;
+}
+.count-roster-identity { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.count-roster-identity .profile-avatar { flex: none; width: 26px; border: 1px solid #8d987b; }
+#count-roster-list small { color: #c6d2bd; font-size: 11px; }
+#count-roster-list label:has(input:disabled) .count-roster-identity { color: #c6d2bd; }
 #lobby #start:disabled { opacity: .4; cursor: default; }
 #seat-styles { position: relative; container-type: inline-size; width: min(100%, 388px); height: 248px; margin: 4px auto; }
 #seat-styles::before { content: ''; position: absolute; inset: 10% 8% 13%; border: 1px solid #6f856c; border-radius: 50%; box-shadow: inset 0 0 0 7px #7e947117; }
@@ -2901,6 +2936,29 @@ button {touch-action:manipulation;}
     event(s, first.id, 'return', '退回 ' + excess + ' BB', excess);
   }
 
+  function assignCustomOpponents(styles, opponents, rng) {
+    if (opponents === undefined) return undefined;
+    if (!Array.isArray(opponents)) throw new RangeError('自定义牌手名单格式错误');
+    if (opponents.length === 0) return undefined;
+    if (!rng) throw new RangeError('请在按配置随机时选择自定义牌手');
+    const assigned = Array(styles.length).fill(null);
+    const customIds = new Set();
+    for (const opponent of opponents) {
+      if (!playerProfiles.isOpponentId(opponent?.id) || customIds.has(opponent.id) || !styleIds.includes(opponent.style))
+        throw new RangeError('自定义牌手格式错误或重复选择');
+      let identity;
+      try { identity = playerProfiles.normalizeIdentity(opponent); }
+      catch (error) { throw new RangeError(error.message); }
+      const openSeats = styles.flatMap((style, seat) => style === opponent.style && !assigned[seat] ? [seat] : []);
+      if (!openSeats.length)
+        throw new RangeError(opponentStyles.labels[opponent.style] + '的自定义牌手已超出人数配额');
+      const seat = openSeats[Math.floor(random(rng) * openSeats.length)];
+      assigned[seat] = {...identity, id:opponent.id, style:opponent.style};
+      customIds.add(opponent.id);
+    }
+    return assigned;
+  }
+
   function restoreLineup(lineup, styles) {
     if (!Array.isArray(lineup) || lineup.length !== styles.length + 1)
       throw new RangeError('牌手阵容格式错误');
@@ -2941,18 +2999,26 @@ button {touch-action:manipulation;}
     const headsUp = inHand.length === 2;
     let styles = table.styles;
     let lineupSeed;
+    let lineupRng;
     if (table.counts) {
       // Live tables draw an independent seating seed. Explicitly seeded simulations are reproducible.
       lineupSeed = options.lineupSeed;
       if (lineupSeed === undefined) lineupSeed = options.seed === undefined ? freshSeed() : (seed ^ 0x9e3779b9) >>> 0;
       if (!Number.isInteger(lineupSeed) || lineupSeed < 0 || lineupSeed > 0xffffffff) throw new RangeError('牌风分配种子格式错误');
-      styles = shuffle(styleIds.flatMap(id => Array(table.counts[id]).fill(id)), {rng: lineupSeed});
+      lineupRng = {rng: lineupSeed};
+      styles = shuffle(styleIds.flatMap(id => Array(table.counts[id]).fill(id)), lineupRng);
     }
     let lineup;
     if (options.lineup !== undefined) lineup = restoreLineup(options.lineup, styles);
-    else if (options.player !== undefined) {
-      const identityRng = {rng: (seed ^ 0x85ebca6b) >>> 0};
-      lineup = restoreLineup(playerProfiles.lineup(styles, options.player, options.customSeats, () => random(identityRng)), styles);
+    else {
+      const assigned = assignCustomOpponents(styles, options.customOpponents, lineupRng);
+      if (assigned && options.customSeats?.some(Boolean))
+        throw new RangeError('请选择一种方式安排自定义牌手');
+      if (options.player !== undefined || assigned) {
+        const identityRng = {rng: (seed ^ 0x85ebca6b) >>> 0};
+        const identities = playerProfiles.lineup(styles, options.player, assigned ?? options.customSeats, () => random(identityRng));
+        lineup = restoreLineup(identities, styles);
+      }
     }
     const identities = lineup ?? seatNames.slice(0, seatCount).map((name, id) => ({
       name, style: id === 0 ? null : styles[id - 1]
@@ -10989,7 +11055,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   function showList(returnId, message, restoreFocus = true) {
     const {opponents} = PlayerProfiles.read();
-    show('list', '自定义牌手', `<p class="profiles-hint">在开桌设置的「按座位指定」中选用。</p>
+    show('list', '自定义牌手', `<p class="profiles-hint">在开桌设置的「按配置随机」或「按座位指定」中选用。</p>
       <ul class="profiles-list" aria-label="已保存的牌手"></ul>
       <p class="profiles-empty" hidden>还没有自定义牌手。</p>
       <button type="button" class="profiles-primary profiles-add">新建牌手</button>
@@ -11227,6 +11293,13 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
             <span class="count-state"><i aria-hidden="true"></i><span id="count-message"></span></span>
           </p>
           <div class="setup-meter" aria-hidden="true"></div>
+          <details id="count-roster">
+            <summary><span>选择自定义牌手</span><span id="count-roster-total"></span></summary>
+            <p id="count-roster-hint">自定义牌手占用对应牌风的名额，其他对手随机生成。</p>
+            <p id="count-roster-empty" hidden>暂无自定义牌手，可从页面顶部新建。</p>
+            <div id="count-roster-list" role="group" aria-label="选择参与配置随机的自定义牌手" aria-describedby="count-roster-hint"></div>
+          </details>
+          <p id="count-roster-notice" role="status"></p>
           <div id="style-counts"></div>
         </div>
         <div id="seat-styles" role="group" aria-label="按座位选择对手" hidden>
@@ -11248,6 +11321,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const details = byId('setup-details');
   const arena = byId('seat-styles');
   const hero = byId('setup-hero');
+  const roster = byId('count-roster');
+  const rosterList = byId('count-roster-list');
+  const rosterNotice = byId('count-roster-notice');
   const menu = document.createElement('div');
   menu.id = 'seat-menu';
   menu.setAttribute('role', 'menu');
@@ -11279,6 +11355,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const countDrafts = new Map();
   const seatDrafts = new Map();
   const customIdsBySeat = new Map();
+  const countCustomIds = new Set();
 
   function styleCounts(styles) {
     return Object.fromEntries(styleIds.map(id => [id,styles.filter(style => style === id).length]));
@@ -11325,6 +11402,20 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function customSeats(opponents = PlayerProfiles.read().opponents) {
     if (dealMode() !== 'seats') return [];
     return Array.from({length:count - 1}, (_, i) => opponents.find(item => item.id === customIdsBySeat.get(i)));
+  }
+  function rosterSelection(opponents, allocation) {
+    const slots = {...allocation};
+    const selectedOpponents = [];
+    for (const id of countCustomIds) {
+      const profile = opponents.find(item => item.id === id);
+      if (!profile || slots[profile.style] === 0) continue;
+      slots[profile.style]--;
+      selectedOpponents.push(profile);
+    }
+    return selectedOpponents;
+  }
+  function customOpponents(opponents = PlayerProfiles.read().opponents) {
+    return dealMode() === 'counts' ? rosterSelection(opponents, counts()) : [];
   }
 
   // Opening an editor previews another representation. Only an edit changes
@@ -11405,6 +11496,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     name.className = 'count-style-name';
     setStyleLabel(name,id);
     if (id === 'GTO') name.title = labels[id];
+    const reserved = document.createElement('small');
+    reserved.className = 'count-reserved';
+    name.append(reserved);
     const value = document.createElement('output');
     value.setAttribute('aria-label', shortName(id) + '人数');
     const minus = button('−'), plus = button('+');
@@ -11421,7 +11515,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
     row.append(name,minus,value,plus);
     byId('style-counts').append(row);
-    return {id,value,minus,plus};
+    return {id,value,minus,plus,reserved};
   });
 
   const chairs = Array.from({length:8}, (_,i) => {
@@ -11480,6 +11574,49 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     container.replaceChildren(avatar, name);
   }
 
+  function renderCountRoster(opponents, selectedOpponents, allocation, reserved) {
+    const selectedIds = new Set(selectedOpponents.map(item => item.id));
+    const removed = countCustomIds.size - selectedIds.size;
+    if (removed) {
+      for (const id of countCustomIds) {
+        if (!selectedIds.has(id)) countCustomIds.delete(id);
+      }
+      rosterNotice.textContent = '已取消 ' + removed + ' 位牌手的选择，因牌手已删除或对应牌风名额不足。';
+    }
+    byId('count-roster-total').textContent = '已选 ' + selectedIds.size + ' 位';
+    byId('count-roster-empty').hidden = opponents.length > 0;
+    rosterList.hidden = opponents.length === 0;
+
+    const focusId = rosterList.contains(document.activeElement) ? document.activeElement.dataset.rosterId : null;
+    let focusCheckbox;
+    const entries = opponents.map(opponent => {
+      const row = document.createElement('label');
+      const identity = document.createElement('span');
+      identity.className = 'count-roster-identity';
+      showIdentity(identity, opponent);
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.rosterId = opponent.id;
+      checkbox.checked = selectedIds.has(opponent.id);
+      checkbox.disabled = !checkbox.checked && reserved[opponent.style] >= allocation[opponent.style];
+      checkbox.onchange = () => {
+        if (!countDrafts.has(count)) countDrafts.set(count, {...allocation});
+        if (checkbox.checked) countCustomIds.add(opponent.id);
+        else countCustomIds.delete(opponent.id);
+        rosterNotice.textContent = '';
+        markEdited('counts');
+        update();
+      };
+      const style = document.createElement('small');
+      style.textContent = shortName(opponent.style) + (checkbox.disabled ? ' · 无剩余名额' : '');
+      row.append(checkbox, identity, style);
+      if (focusId === opponent.id && !checkbox.disabled) focusCheckbox = checkbox;
+      return row;
+    });
+    rosterList.replaceChildren(...entries);
+    if (focusId) (focusCheckbox || roster.querySelector('summary')).focus({preventScroll:true});
+  }
+
   function describe(config) {
     const label = config.mode === 'preset' ? presets[config.preset].label : modes[config.mode ?? 'seats'];
     const rule = config.aiRebuyBelow === 0 ? 'AI 不可补码' : 'AI ' + rebuyLabel(config.aiRebuyBelow) + ' 补码';
@@ -11508,6 +11645,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       seatDrafts.clear();
     }
     customIdsBySeat.clear();
+    countCustomIds.clear();
+    roster.open = false;
+    rosterNotice.textContent = '';
     selected = {kind:choice.kind,id:choice.id,name,config:choice.config};
     preset = choice.kind === 'builtin' ? choice.id : choice.config.preset ?? 'beginner';
     mode = 'preset';
@@ -11587,14 +11727,16 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function render() {
     const {player, opponents} = PlayerProfiles.read();
     const assigned = customSeats(opponents);
-    const customCount = assigned.filter(Boolean).length;
     showIdentity(hero, player);
     const allocation = counts();
+    const selectedOpponents = rosterSelection(opponents, allocation);
+    const reserved = styleCounts(selectedOpponents.map(profile => profile.style));
     const total = Object.values(allocation).reduce((a,b) => a + b, 0);
     const remaining = count - 1 - total;
     const currentLineup = lineup();
     seats.value = String(count);
     const deal = dealMode();
+    const customCount = deal === 'counts' ? selectedOpponents.length : assigned.filter(Boolean).length;
     const name = selected.kind !== 'builtin' || mode === 'preset' ? selected.name : modes[mode];
     byId('desk-summary').textContent = count + ' 人桌 · ' + name +
       ' · ' + stack.value + ' BB' + (deal === 'counts' && remaining ? ' · 还差 ' + remaining + ' 位' : '') +
@@ -11619,11 +11761,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       return bar;
     });
     setup.querySelector('.setup-meter').replaceChildren(...bars);
-    for (const {id,value,minus,plus} of rows) {
+    renderCountRoster(opponents, selectedOpponents, allocation, reserved);
+    for (const {id,value,minus,plus,reserved:badge} of rows) {
       value.value = allocation[id];
       const empty = allocation[id] === 0;
       value.classList.toggle('unassigned', empty);
-      minus.disabled = empty;
+      badge.textContent = '已选 ' + reserved[id];
+      badge.hidden = reserved[id] === 0;
+      minus.disabled = allocation[id] === reserved[id];
       plus.disabled = remaining === 0;
     }
     chairs.forEach((b,i) => {
@@ -11924,7 +12069,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     update();
   });
   window.addEventListener('storage',e => { if (e.key === null || TablePlans.isStorageKey(e.key)) syncLibrary(); });
-  globalThis.LobbySetup = Object.freeze({read,set,offerDepths,boot,home,entered,customSeats,isLastGame:() => selected.kind === 'last'});
+  globalThis.LobbySetup = Object.freeze({read,set,offerDepths,boot,home,entered,customSeats,customOpponents,isLastGame:() => selected.kind === 'last'});
 })();
 </script>
 <script>(() => {
@@ -12358,6 +12503,30 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     updateAmount(Math.max(minTo, Math.min(maxTo, base + amount)));
   }
   byId('standard-format').addEventListener('setupchange', updateStartButton);
+  function restartRoster(previous, opponents) {
+    const roster = previous.seats.slice(1).map(seat => {
+      const profile = opponents.find(opponent => opponent.id === seat.customId);
+      return profile ? {profile, previousStyle:seat.style} : null;
+    });
+    if (!previous.config.counts) return {customSeats:roster.map(entry => entry?.profile)};
+    // Reserve the previous assignments first. A style edit can use an open quota
+    // without displacing a different custom opponent from the restarted table.
+    const remaining = {...previous.config.counts};
+    const reserved = roster.filter(entry => {
+      if (!entry || !remaining[entry.previousStyle]) return false;
+      remaining[entry.previousStyle]--;
+      return true;
+    });
+    const customOpponents = reserved.map(({profile, previousStyle}) => {
+      if (profile.style === previousStyle) return profile;
+      if (!remaining[profile.style]) return {...profile, style:previousStyle};
+      remaining[profile.style]--;
+      remaining[previousStyle]++;
+      return profile;
+    });
+    return {customOpponents};
+  }
+
   function startTable(action) {
     if (atTable) return;
     newerTable();
@@ -12365,11 +12534,15 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const lastGameAction = action === 'continue' || action === 'restart';
     if (!config || lastGameAction !== LobbySetup.isLastGame()) return;
     const previous = lastGameAction ? resumableTable(config) : null;
-    const {player, opponents} = PlayerProfiles.read();
-    const customSeats = action === 'restart' && previous
-      ? previous.seats.slice(1).map(seat => opponents.find(opponent => opponent.id === seat.customId))
-      : LobbySetup.customSeats();
-    const next = action === 'continue' ? previous : Hand.create({config, player, customSeats});
+    let next = previous;
+    if (action !== 'continue') {
+      const {player, opponents} = PlayerProfiles.read();
+      const roster = previous ? restartRoster(previous, opponents) : {
+        customSeats:LobbySetup.customSeats(opponents),
+        customOpponents:LobbySetup.customOpponents(opponents)
+      };
+      next = Hand.create({config, player, ...roster});
+    }
     if (!next) {
       updateStartButton();
       return;
