@@ -1891,6 +1891,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 
 .hm-hero-input:not(.hm-hero-fallback) .hm-unit { visibility: hidden; }
+.hm-hero-fallback .hm-unit:first-child { z-index: 1; }
 .hm-hand[data-spread-open="true"] .hm-unit + .hm-unit { margin-left: 3px; }
 .hm-hand[data-can-cover="true"] { cursor: grab; }
 .oh-stage:has(.hm-hero-input[data-can-cover="true"]) { touch-action: none; }
@@ -5889,7 +5890,8 @@ window.OneHandsEnglish = Object.freeze({
     canvas.setAttribute('aria-hidden','true');
     let renderer, art;
     try {
-      const cards = faces.map(face => PeekCards.fromCode(face.dataset.card));
+      // The renderer's upper sheet comes first. The hand is dealt bottom first.
+      const cards = faces.reverse().map(face => PeekCards.fromCode(face.dataset.card));
       art = cardArtwork(cards, HandPreferences.current().faceStyle);
       renderer = CardPeekRenderer.create(canvas,art,cards);
       return mount(cards);
@@ -6354,9 +6356,9 @@ window.OneHandsEnglish = Object.freeze({
         repaint();
       }
 
-      function deal(index, deck, {delay,duration}) {
+      function deal(round, deck, {delay,duration}) {
         const track = flightTrack(now()+delay,duration,spot(deck));
-        deals[index] = track;
+        deals[1-round] = track;
         repaint();
         return track;
       }
