@@ -336,6 +336,8 @@ dialog li span {min-width:94px;} dialog li b {font-weight:450;}
 .oh-identity { display: grid; justify-items: center; gap: 1px; line-height: 1.05; white-space: nowrap; text-shadow: 0 1px 2px #07150d; }
 .oh-name { font: 600 clamp(11px,2.95cqw,14px)/1.25 var(--sans); color: #e4ecdc; }
 .oh-name small { font: 650 .82em/1 var(--figure); color: #c1cfbd; }
+.oh-ai-style { display: none; color: #b8dcb9; font: 650 clamp(11px,2.7cqw,13px)/1.15 var(--sans); }
+.oh-stage[data-show-ai-style="true"] .oh-ai-style { display: block; }
 .oh-stack { font: 650 clamp(13px,3.45cqw,17px)/1 var(--figure); color: #fffae9; }
 .oh-stack small {font-size:.73em; font-weight:500;}
 .oh-action { display: flex; align-items: center; justify-content: center; white-space: nowrap; gap: 3px; min-height: 21px; margin-top: 3px; color: #eff1de; }
@@ -1581,6 +1583,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     <div class="hand-preference-options">
       <label><span>金额显示</span><select name="amountUnit" autofocus><option value="bb">BB</option><option value="chips">筹码值</option></select></label>
       <label><span>牌面样式</span><select name="faceStyle"><option value="real">真实牌面</option><option value="closeup">特写牌面</option></select></label>
+      <label><span>显示 AI 牌风</span><input type="checkbox" name="showAiStyle"></label>
       <label><span>允许分牌和单独看牌</span><input type="checkbox" name="allowSplit"></label>
       <label><span>直立牌保持叠放</span><input type="checkbox" name="keepOpenStack" checked></label>
       <label><span>允许轻点或下滑盖回</span><input type="checkbox" name="allowClose" checked></label>
@@ -4821,7 +4824,9 @@ window.OneHandsEnglish = Object.freeze({
   'use strict';
 
   const storageKey = 'onehands.table.hand-preferences';
-  const defaults = Object.freeze({allowSplit:false, keepOpenStack:true, allowClose:true, amountUnit:'bb', faceStyle:'real'});
+  const defaults = Object.freeze({
+    allowSplit:false, keepOpenStack:true, allowClose:true, amountUnit:'bb', faceStyle:'real', showAiStyle:false
+  });
   const keys = Object.keys(defaults);
   const dialog = document.getElementById('hand-preference-dialog');
   const opener = document.getElementById('hand-preferences');
@@ -4836,7 +4841,8 @@ window.OneHandsEnglish = Object.freeze({
       return Object.freeze({
         allowSplit:toggle('allowSplit'), keepOpenStack:toggle('keepOpenStack'), allowClose:toggle('allowClose'),
         amountUnit:saved?.amountUnit === 'chips' ? 'chips' : defaults.amountUnit,
-        faceStyle:saved?.faceStyle === 'closeup' ? 'closeup' : defaults.faceStyle
+        faceStyle:saved?.faceStyle === 'closeup' ? 'closeup' : defaults.faceStyle,
+        showAiStyle:toggle('showAiStyle')
       });
     } catch {
       return defaults;
@@ -6259,15 +6265,16 @@ window.OneHandsEnglish = Object.freeze({
       amounts.value(seat.inStreet) + '</span>' : '';
     const hole = hero && canShow ? '<div class="oh-hole" aria-label="你的底牌">' + seat.cards.map(code => card(code)).join('') + '</div>' : '';
     const spot = opponentSpots[state.seats.length]?.[seat.id - 1];
-    const style = globalThis.OpponentStyles?.labels?.[seat.style];
-    const styleNote = style ? ' <span class="sr">牌风：' + escape(style) + '</span>' : '';
+    const style = !hero && globalThis.OpponentStyles?.labels?.[seat.style];
+    const styleNote = style ? '<span class="oh-ai-style">' +
+      '<span aria-hidden="true">' + escape(seat.style === 'GTO' ? 'GTO' : style) + '</span>' +
+      '<span class="sr">牌风：' + escape(style) + '</span></span>' : '';
     return '<div class="oh-seat" data-seat="' + seat.id + '"' + (spot ? ' data-spot="' + spot + '"' : '') +
       ' data-folded="' + seat.folded + '" data-actor="' +
       current + '" data-won="' + Boolean(won) + '" data-dealer="' + isDealer + '" data-speaking="' + speaking + '">' + hole +
       '<div class="oh-player"><div class="oh-portrait-wrap">' + portrait + (hero ? '' : dealer) + '</div>' +
-      '<div class="oh-identity"' + (style ? ' title="牌风：' + escape(style) + '"' : '') + '><span class="oh-name">' +
-      escape(seat.name) + ' <small>' + escape(seat.position) + '</small>' + styleNote +
-      '</span><strong class="oh-stack">' + amounts.value(seat.stack) + ' <small>' + amounts.unit + '</small></strong></div>' +
+      '<div class="oh-identity"><span class="oh-name">' + escape(seat.name) + ' <small>' + escape(seat.position) + '</small></span>' +
+      styleNote + '<strong class="oh-stack">' + amounts.value(seat.stack) + ' <small>' + amounts.unit + '</small></strong></div>' +
       (hero ? dealer : '') + '</div>' +
       '<div class="oh-action">' + (text ? '<span class="oh-status" title="' + escape(text) + '">' + escape(text) + '</span>' : '') +
       chips + '</div>' + (speaking ? speech(actionEvent, seat.name, amounts) : '') + '</div>';
@@ -6345,8 +6352,18 @@ window.OneHandsEnglish = Object.freeze({
     bubble.style.setProperty('--tip', tip + 'px');
   }
 
+  function setShowAiStyle(element, enabled) {
+    const stage = element.querySelector('.oh-stage');
+    const show = String(Boolean(enabled));
+    if (!stage || stage.dataset.showAiStyle === show) return;
+    stage.dataset.showAiStyle = show;
+    const bubble = stage.querySelector('.oh-speech');
+    if (bubble) placeSpeech(element, bubble.closest('.oh-seat'), bubble);
+  }
+
   function render(element, state, options = {}) {
     const {actionEvent = null, previousState, amounts = HandPreferences.amounts(state.config),
+      showAiStyle = false,
       resultInfo = state.outcome ? PayoutView.describe(state, amounts.format) : null} = options;
     clearAction(element);
     const community = Array.from({length:5}, (_, i) => {
@@ -6363,6 +6380,7 @@ window.OneHandsEnglish = Object.freeze({
     element.dataset.phase = state.phase;
     const frame = document.createElement('template');
     frame.innerHTML = '<div class="oh-stage' + (expanded ? ' oh-expanded' : '') + '" data-seat-count="' + state.seats.length +
+      '" data-show-ai-style="' + Boolean(showAiStyle) +
       '"><div class="oh-table-art" aria-hidden="true"><div class="rail"><div class="cloth"></div></div></div>' +
       '<div class="oh-board"><div class="pot"><span class="pot-chips" aria-hidden="true">' + potChips + '</span>' +
       '<span class="pot-label">' + (state.outcome ? '结算底池' : '总底池') + '</span><strong>' + amounts.value(pot) +
@@ -6377,6 +6395,7 @@ window.OneHandsEnglish = Object.freeze({
       renderedHands.set(element, handId);
       element.replaceChildren(next);
     } else {
+      stage.dataset.showAiStyle = next.dataset.showAiStyle;
       stage.querySelector('.oh-board').replaceWith(next.querySelector('.oh-board'));
       for (const seat of next.querySelectorAll('.oh-seat')) {
         const current = stage.querySelector('.oh-seat[data-seat="' + seat.dataset.seat + '"]');
@@ -6414,7 +6433,7 @@ window.OneHandsEnglish = Object.freeze({
     return motionDuration;
   }
 
-  window.TableView = { render, clearAction };
+  window.TableView = { render, clearAction, setShowAiStyle };
 })();
 </script>
 <script>// Generated by pack-gto-data.cjs from postflop-study/turn-result.json.gz.
@@ -14892,6 +14911,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       const expected = game;
       const duration = TableView.render(byId('table'), state, {
         ...transition, actionEvent, resultInfo, amounts, handId:game.handId, deal:dealing,
+        showAiStyle:HandPreferences.current().showAiStyle,
         onDealComplete:() => queueMicrotask(() => {
           if (dealingGame !== expected) return;
           dealingGame = null;
@@ -15183,9 +15203,13 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (event.key === storageKey && newerTable() && location.hash === '#table/size') go('#table', true);
   });
   HandPreferences.subscribe((next, previous) => {
-    if (!atTable || next.amountUnit === previous.amountUnit) return;
-    refreshSizeAmounts();
-    render();
+    if (!atTable) return;
+    if (next.amountUnit !== previous.amountUnit) {
+      refreshSizeAmounts();
+      render();
+    } else if (next.showAiStyle !== previous.showAiStyle) {
+      TableView.setShowAiStyle(byId('table'), next.showAiStyle);
+    }
   });
   boot();
   LobbySetup.boot(game?.config);
