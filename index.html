@@ -964,16 +964,6 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 [data-style="岩羊"], [data-option="岩羊"] { --style-color: #89b4cc; }
 [data-style="GTO"], [data-option="GTO"] { --style-color: #c1a3e1; }
 .lobby-actions { position: sticky; z-index: 2; bottom: 0; margin-top: auto; padding: 12px var(--setup-pad) max(16px,env(safe-area-inset-bottom)); border-top: 1px solid #53684f; background: #1a2d22; }
-.lobby-face-style {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-  color: #f2eddb;
-  font: 600 15px/1.4 var(--sans);
-}
-.lobby-face-style select { width: auto; max-width: 60%; }
 #lobby-play-actions { display: grid; gap: 8px; }
 #lobby-play-actions:has(#restart:not([hidden])) { grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); }
 #restart { min-height: 48px; padding: 6px 10px; border: 1px solid #91a58c; border-radius: 8px; background: #23392c; color: #eee8d1; font-size: 15px; font-weight: 600; }
@@ -2087,13 +2077,6 @@ body[data-phase="gto"] #hand-preferences {display:none;}
         <h1 id="lobby-title">标准对局</h1>
         <div id="standard-format"></div>
         <div class="lobby-actions">
-          <label class="lobby-face-style">
-            <span>牌面样式</span>
-            <select id="lobby-face-style" name="faceStyle">
-              <option value="real">普通牌面</option>
-              <option value="closeup">特写牌面</option>
-            </select>
-          </label>
           <div id="lobby-play-actions">
             <button type="button" id="start" class="primary"><b id="start-label">开始对局</b><small id="resume-info" hidden></small><span aria-hidden="true">→</span></button>
             <button type="button" id="restart" hidden>重新开始</button>
@@ -5785,10 +5768,7 @@ window.OneHandsEnglish = Object.freeze({
   const keys = Object.keys(defaults);
   const dialog = document.getElementById('hand-preference-dialog');
   const opener = document.getElementById('hand-preferences');
-  const inputs = [
-    ...keys.map(key => dialog.querySelector('[name="' + key + '"]')),
-    document.getElementById('lobby-face-style')
-  ];
+  const inputs = keys.map(key => dialog.querySelector('[name="' + key + '"]'));
   const listeners = new Set();
   let settings = read();
 
