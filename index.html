@@ -1874,12 +1874,14 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   @container table-stage (max-height: 375px) {
     .hm-deck { left: 36%; top: 21%; }
     .hm-muck { left: 42%; top: 22%; }
+    .oh-expanded .hm-deck { left: 35%; top: 32%; }
+    .oh-expanded .hm-muck { left: 27%; top: 42%; }
   }
   @container table-stage (max-height: 375px) and (max-width: 470px) {
     .hm-deck { left: 34%; top: 16%; }
     .hm-muck { left: 40%; top: 17%; }
-    .oh-expanded .hm-deck { left: 69%; top: 25%; }
-    .oh-expanded .hm-muck { left: 74%; top: 26%; }
+    .oh-expanded .hm-deck { left: 68%; top: 50%; }
+    .oh-expanded .hm-muck { left: 76%; top: 54%; }
   }
 }
 .oh-stage [data-hm-in-flight] { visibility: hidden; }
@@ -1919,6 +1921,19 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .oh-showcard > .hm-card-turn > .oh-card { transform: rotateZ(var(--hm-showcard-yaw)); }
 .oh-showcard > .hm-card-turn > .hm-back { transform: rotateZ(var(--hm-showcard-yaw)) rotateY(180deg); }
 .oh-showcard > .hm-card-turn + .oh-card { transform: rotateX(-12deg) rotateZ(3deg); }
+.hm-table-card-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.oh-stage.has-table-card-3d .hm-deck::before,
+.oh-stage.has-table-card-3d .hm-deck::after,
+.oh-stage.has-table-card-3d :is(.hm-deck, .hm-muck, .hm-card-flight, .hm-card-turn) > .hm-back,
+.oh-stage.has-table-card-3d .hm-opponent-rack .hm-back,
+.oh-stage.has-table-card-3d :is(.oh-community, .oh-showcard) .oh-card { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .hm-hand :is(.hm-sheet,.hm-back,.hm-curl) { transition: none; }
 }
@@ -2201,6 +2216,16 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     灰狼: Object.freeze({ openOffset:  0.85, defendOffset:  0.35, callPriceOffset:  0.030, aggression: 1.50, semiBluff: 1.25 })
   });
 
+  // New tables snapshot these values. The original profiles still drive
+  // records that predate per-seat policy snapshots.
+  const templates = Object.freeze({
+    岩羊: Object.freeze({ openOffset: -1, defendOffset: -0.65, callPriceOffset: -0.035, aggression: 1.20, semiBluff: 0.55, raiseAggression: 1.28, escalation: 0.12, limpOffset: -0.4 }),
+    灰鸮: Object.freeze({ openOffset: 0, defendOffset: 0, callPriceOffset: 0, aggression: 1, semiBluff: 1, raiseAggression: 1, escalation: 0, limpOffset: 0 }),
+    青鹤: Object.freeze({ openOffset: 0.65, defendOffset: 1.05, callPriceOffset: 0.093, aggression: 0.44, semiBluff: 0.36, raiseAggression: 0.32, escalation: 0, limpOffset: 0.8 }),
+    赤狐: Object.freeze({ openOffset: 0.35, defendOffset: 0.15, callPriceOffset: 0.012, aggression: 1.08, semiBluff: 1.95, raiseAggression: 1.02, escalation: 0.22, limpOffset: 0 }),
+    灰狼: Object.freeze({ openOffset: 0.95, defendOffset: 0.55, callPriceOffset: 0.020, aggression: 1.50, semiBluff: 1.25, raiseAggression: 1.48, escalation: 0.38, limpOffset: 0.05 })
+  });
+
   const labels = Object.freeze({ 岩羊: '紧凶', 灰鸮: '均衡', 青鹤: '松跟', 赤狐: '半诈唬', 灰狼: '松凶', GTO: 'GTO（单街近似）' });
   const adjustmentDefaults = Object.freeze({width:50, stickiness:50, aggression:50, escalation:50});
   const adjustmentKeys = Object.keys(adjustmentDefaults);
@@ -2212,6 +2237,13 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     semiBluff: [0.25, 2],
     raiseAggression: [0.25, 2.25],
     escalation: [0, 1]
+  };
+  const currentPolicyBounds = {
+    ...policyBounds,
+    callPriceOffset: [-0.12, 0.15],
+    aggression: [0.2, 2.25],
+    raiseAggression: [0.15, 2.25],
+    limpOffset: [-2, 2]
   };
 
   function isParameterObject(value) {
@@ -2234,9 +2266,10 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   }
 
   function normalizePolicy(profile) {
-    if (!isParameterObject(profile) || Reflect.ownKeys(profile).length !== Object.keys(policyBounds).length)
-      throw new RangeError('牌风参数格式错误。');
-    const entries = Object.entries(policyBounds).map(([key, [min, max]]) => {
+    if (!isParameterObject(profile)) throw new RangeError('牌风参数格式错误。');
+    const bounds = Object.hasOwn(profile, 'limpOffset') ? currentPolicyBounds : policyBounds;
+    if (Reflect.ownKeys(profile).length !== Object.keys(bounds).length) throw new RangeError('牌风参数格式错误。');
+    const entries = Object.entries(bounds).map(([key, [min, max]]) => {
       const value = profile[key];
       if (!Object.hasOwn(profile, key) || !Number.isFinite(value) || value < min || value > max)
         throw new RangeError('牌风参数格式错误。');
@@ -2247,22 +2280,24 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 
   function resolve(style, adjustments) {
     if (style === 'GTO') return null;
-    if (typeof style !== 'string' || !Object.hasOwn(byName, style)) throw new RangeError('请选择已有的牌风。');
-    const base = byName[style];
+    if (typeof style !== 'string' || !Object.hasOwn(templates, style)) throw new RangeError('请选择已有的牌风。');
+    const base = templates[style];
     const values = normalizeAdjustments(adjustments);
     const shift = key => (values[key] - adjustmentDefaults[key]) / 50;
     const width = shift('width');
+    const stickiness = shift('stickiness');
     const escalation = shift('escalation');
-    // Neutral sliders leave the existing template intact. Only positive
-    // escalation activates the additional lines at the table.
+    // At 50 a slider returns its template value. Escalation ranges from
+    // disabling the extra lines to taking them at their highest frequencies.
     return normalizePolicy({
       openOffset: base.openOffset + 1.5 * width,
       defendOffset: base.defendOffset + 0.8 * width,
-      callPriceOffset: base.callPriceOffset + 0.05 * shift('stickiness'),
+      callPriceOffset: base.callPriceOffset + 0.05 * stickiness,
       aggression: base.aggression * (1 + 0.5 * shift('aggression')),
       semiBluff: base.semiBluff,
-      raiseAggression: base.aggression * (1 + 0.5 * escalation),
-      escalation: Math.max(0, escalation)
+      raiseAggression: base.raiseAggression * (1 + 0.5 * escalation),
+      escalation: base.escalation + escalation * (escalation < 0 ? base.escalation : 1 - base.escalation),
+      limpOffset: base.limpOffset + 1.2 * stickiness
     });
   }
 
@@ -3175,10 +3210,11 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     const openChance = rangeChance(hand.tier, cutoff, 0.75);
     // Passive players can limp playable hands. Premium hands still enter with a raise.
     const raiseChance = hand.tier <= 3 ? openChance : Math.min(1, openChance * profile.aggression);
-    let playChance = Math.max(openChance, raiseChance);
+    const callCutoff = cutoff + (profile.limpOffset ?? 0);
+    let playChance = Math.max(rangeChance(hand.tier, callCutoff, 0.75), raiseChance);
     if (limpers && (hand.key.length === 2 || hand.key.endsWith('s'))) {
       // A pocket pair or suited hand can take a cheap flop behind limpers.
-      playChance = Math.max(playChance, 0.65 * rangeChance(hand.tier, cutoff + 2, 1));
+      playChance = Math.max(playChance, 0.65 * rangeChance(hand.tier, callCutoff + 2, 1));
     }
     const raiseTo = limpers ? 3 + limpers + Number(blind) : (blind ? 3 : 2.5);
     return { raiseChance, playChance, raiseTo };
@@ -3823,9 +3859,9 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       const prepared = {...identity, style};
       if (customId !== undefined) prepared.customId = customId;
       if (version === 7 && id > 0 && style !== 'GTO') {
+        // Published v7 tables could omit policies for unadjusted seats.
         if (restoring && Object.hasOwn(seat, 'policy')) prepared.policy = opponentStyles.normalizePolicy(seat.policy);
-        else if (!restoring && customId !== undefined && seat.adjustments)
-          prepared.policy = opponentStyles.resolve(style, seat.adjustments);
+        else if (!restoring) prepared.policy = opponentStyles.resolve(style, seat.adjustments);
       }
       return prepared;
     });
@@ -3875,7 +3911,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       if (options.player !== undefined || assigned || options.customSeats?.some(Boolean)) {
         const identityRng = {rng: (seed ^ 0x85ebca6b) >>> 0};
         const identities = playerProfiles.lineup(styles, options.player, assigned ?? options.customSeats, () => random(identityRng));
-        version = identities.some(seat => seat.adjustments) ? 7 : 6;
+        version = 7;
         lineup = prepareLineup(identities, styles, version);
       }
     }
@@ -3980,14 +4016,14 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     const variation = random(s);
     const {actor, board, currentBet, dealer, events, pot, raises, seats, street} = s;
     const player = seats[actor];
-    if (player.style === 'GTO') return gtoPolicy.choose(s, options, variation);
-    const decision = player.policy ? {
+    const decision = s.version < 7 ? s : {
       actor, board, currentBet, dealer, events, pot, raises, street,
       seats: seats.map(({id, position, stack, startStack, inStreet, totalIn, folded, actedAt}) => ({
         id, position, stack, startStack, inStreet, totalIn, folded, actedAt,
         ...(id === actor ? {cards:player.cards} : {})
       }))
-    } : s;
+    };
+    if (player.style === 'GTO') return gtoPolicy.choose(decision, options, variation);
     const style = player.policy ?? opponentStyles.byName[player.style];
     if (street === 'preflop') return preflop.choose(decision, options, variation, style);
     return postflop.choose(decision, options, variation, style);
@@ -4401,8 +4437,8 @@ window.OneHandsEnglish = Object.freeze({
     };
   }
 
-  function surface(pixelWidth, stock, paint) {
-    const image = canvas(pixelWidth, 1024);
+  function surface(pixelWidth, stock, paint, pixelHeight = 1024) {
+    const image = canvas(pixelWidth, pixelHeight);
     const ctx = image.getContext('2d');
     ctx.scale(image.width / width, image.height / height);
     ctx.fillStyle = stock;
@@ -4617,24 +4653,28 @@ window.OneHandsEnglish = Object.freeze({
   const classic = Object.freeze({paper, drawBack: back, drawFace: faceArtwork, drawIndices: indices});
   const closeup = Object.freeze({drawFace() {}, drawIndices: closeupIndices});
 
+  function createFaceImage(face, {width = 1024, height = 1024, skin = classic} = {}) {
+    return surface(width, skin.paper, ctx => {
+      // Isolate the illustration's transforms and clipping from the corner print.
+      ctx.save();
+      skin.drawFace(ctx, face);
+      ctx.restore();
+      skin.drawIndices(ctx, face);
+    }, height);
+  }
+
   function createArtwork(cards, overrides = classic) {
     const skin = {...classic, ...overrides};
     const back = surface(512, skin.paper, skin.drawBack);
     const faces = new Map();
     for (const {face} of cards) {
       if (faces.has(face.key)) continue;
-      faces.set(face.key, surface(1024, skin.paper, ctx => {
-        // Isolate the illustration's transforms and clipping from the corner print.
-        ctx.save();
-        skin.drawFace(ctx, face);
-        ctx.restore();
-        skin.drawIndices(ctx, face);
-      }));
+      faces.set(face.key, createFaceImage(face, {skin}));
     }
     return {back, faces};
   }
 
-  window.PeekTextures = Object.freeze({classic, closeup, createArtwork, felt});
+  window.PeekTextures = Object.freeze({classic, closeup, createArtwork, createFaceImage, felt});
 })();
 </script>
 <script>(() => {
@@ -5078,8 +5118,52 @@ window.OneHandsEnglish = Object.freeze({
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const message = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw Error(message);
+    }
     return shader;
+  }
+
+  function cardMaterials(gl, vertex) {
+    // Filter the print along shallow viewing angles without smudging both axes.
+    const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic');
+    const inkSamples = anisotropy ? Math.min(8, gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
+    const inkOptions = inkSamples === 1 && gl.getExtension('OES_standard_derivatives') ?
+      '#extension GL_OES_standard_derivatives : enable\n#define FACE_FILTER_FALLBACK\n' : '';
+    const program = gl.createProgram();
+    try {
+      for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,inkOptions+fragmentSource]]) {
+        const shader = compile(gl, type, source);
+        gl.attachShader(program, shader);
+        gl.deleteShader(shader);
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    } catch (error) {
+      gl.deleteProgram(program);
+      throw error;
+    }
+
+    function upload(image) {
+      const texture = gl.createTexture();
+      if (!texture) throw Error('无法创建卡牌贴图');
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      if (inkSamples > 1) gl.texParameterf(gl.TEXTURE_2D, anisotropy.TEXTURE_MAX_ANISOTROPY_EXT, inkSamples);
+      if (gl.getError() !== gl.NO_ERROR) {
+        gl.deleteTexture(texture);
+        throw Error('卡牌贴图上传失败');
+      }
+      return texture;
+    }
+    return {program, upload};
   }
 
   function cameraMatrix(aspect, leftFlip, rightFlip, side, gather = 0, elevation) {
@@ -5355,20 +5439,7 @@ window.OneHandsEnglish = Object.freeze({
   function create(canvas, art, cards) {
     const gl = canvas.getContext('webgl', {alpha:true, antialias:true, depth:true, stencil:true, premultipliedAlpha:true});
     if (!gl) throw Error('此浏览器未提供 WebGL');
-    // A pixel at the curl covers a long, narrow strip of ink. Let the GPU
-    // filter along the strip without blurring both axes of the character.
-    const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic');
-    const inkSamples = anisotropy ? Math.min(8, gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
-    const inkOptions = inkSamples === 1 && gl.getExtension('OES_standard_derivatives') ?
-      '#extension GL_OES_standard_derivatives : enable\n#define FACE_FILTER_FALLBACK\n' : '';
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER,vertexSource],[gl.FRAGMENT_SHADER,inkOptions+fragmentSource]]) {
-      const shader = compile(gl, type, source);
-      gl.attachShader(program, shader);
-      gl.deleteShader(shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    const {program, upload: uploadInk} = cardMaterials(gl, vertexSource);
     gl.useProgram(program);
     const uniform = name => gl.getUniformLocation(program, name);
     const camera = uniform('uCamera'), eye = uniform('uEye'), material = uniform('uMaterial'), offset = uniform('uShadowOffset');
@@ -5459,21 +5530,7 @@ window.OneHandsEnglish = Object.freeze({
       // Keep the displayed set live until the complete replacement is on the GPU.
       const next = new Map();
       try {
-        for (const [key, image] of sources) {
-          const texture = gl.createTexture();
-          if (!texture) throw Error('无法创建卡牌贴图');
-          next.set(key, texture);
-          gl.bindTexture(gl.TEXTURE_2D, texture);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-          if (gl.getError() !== gl.NO_ERROR) throw Error('卡牌贴图上传失败');
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-          gl.generateMipmap(gl.TEXTURE_2D);
-          if (inkSamples > 1) gl.texParameterf(gl.TEXTURE_2D, anisotropy.TEXTURE_MAX_ANISOTROPY_EXT, inkSamples);
-          if (gl.getError() !== gl.NO_ERROR) throw Error('卡牌贴图上传失败');
-        }
+        for (const [key, image] of sources) next.set(key, uploadInk(image));
       } catch (error) {
         deleteTextures(next);
         throw error;
@@ -5802,7 +5859,134 @@ window.OneHandsEnglish = Object.freeze({
     return {render,mixGrip,hitTest,bounds,dragSpan,gatherSpan,crossSpan:index=>gatherSpan(index,true),
       defaultGrip,liftedFraction,setArtwork,destroy};
   }
-  window.CardPeekRenderer = {create};
+
+  function tableMesh() {
+    const mesh = makeMesh(), {flat, vertices, border} = mesh;
+    const center = Math.floor(rows / 2) * (columns + 1) + Math.floor(columns / 2);
+    // Rigid cards need only one triangle fan per skin. Keep the same rounded
+    // rim, thickness and print coordinates as the deformable hand mesh.
+    for (let i = 0; i < faceVertices; i++) {
+      for (const side of [0,1]) {
+        const sign = side ? -1 : 1;
+        const at = (i + side * faceVertices) * stride;
+        vertices[at] = flat[2 * i];
+        vertices[at + 1] = sign * thickness / 2;
+        vertices[at + 2] = flat[2 * i + 1];
+        vertices[at + 4] = sign;
+      }
+    }
+    const back = [], face = [], edge = [];
+    for (let i = 0; i < border.length; i++) {
+      const a = border[i], b = border[(i + 1) % border.length];
+      back.push(center, b, a);
+      face.push(center + faceVertices, a + faceVertices, b + faceVertices);
+      edge.push(a, b, a + faceVertices, b, b + faceVertices, a + faceVertices);
+    }
+    return {vertices, indices: new Uint16Array([...back, ...face, ...edge]),
+      skinCount: back.length, edgeCount: edge.length};
+  }
+
+  const tableVertex = `
+    attribute vec3 aPosition, aNormal;
+    attribute vec2 aUV;
+    uniform vec2 uTableView;
+    uniform vec4 uPose;
+    uniform vec2 uCardSize, uCenter;
+    ${inkVaryings}
+    vec3 pose(vec3 v) {
+      v.yz = mat2(uPose.x,-uPose.y,uPose.y,uPose.x) * v.yz;
+      v.xz = mat2(uPose.z,uPose.w,-uPose.w,uPose.z) * v.xz;
+      return v;
+    }
+    void main() {
+      vec3 p = pose(aPosition);
+      float toward = dot(p.yz,uTableView);
+      float up = p.y*uTableView.y-p.z*uTableView.x;
+      float w = 1.0-toward/30.0;
+      gl_Position = vec4(uCenter*w+vec2(p.x,up)*uCardSize, -.06*toward, w);
+      vPosition = p;
+      vNormal = pose(aNormal);
+      vUV = aUV;
+      vLayerGap = 0.0;
+    }`;
+
+  function createTable(canvas) {
+    const gl = canvas.getContext('webgl', {alpha:true,antialias:true,depth:true,premultipliedAlpha:true});
+    if (!gl) return null;
+    const {program, upload} = cardMaterials(gl, tableVertex);
+    gl.useProgram(program);
+    const uniform = name => gl.getUniformLocation(program,name);
+    const view = uniform('uTableView'), eye = uniform('uEye');
+    const center = uniform('uCenter'), pose = uniform('uPose'), size = uniform('uCardSize');
+    const material = uniform('uMaterial');
+    const {vertices, indices, skinCount, edgeCount} = tableMesh();
+    const verticesBuffer = gl.createBuffer(), indexBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,verticesBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+    for (const [name,count,offset] of [['aPosition',3,0],['aNormal',3,12],['aUV',2,24]]) {
+      const location = gl.getAttribLocation(program,name);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location,count,gl.FLOAT,false,stride*4,offset);
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+
+    let back;
+    const faces = new Map();
+    try { back = upload(PeekTextures.createArtwork([]).back); }
+    catch (error) { destroy(); throw error; }
+    gl.enable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST);
+
+    function draw(cards, tablePitch) {
+      const rect = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1,2);
+      const w = Math.max(1,Math.round(rect.width*dpr)), h = Math.max(1,Math.round(rect.height*dpr));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0,0,w,h);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      const pitch = (90-tablePitch)*Math.PI/180;
+      const s = Math.sin(pitch), c = Math.cos(pitch);
+      gl.uniform2f(view,s,c);
+      gl.uniform3f(eye,0,30*s,30*c);
+      const active = new Set(cards.map(card => card.code));
+      for (const [code,texture] of faces) {
+        if (active.has(code)) continue;
+        gl.deleteTexture(texture);
+        faces.delete(code);
+      }
+      for (const [index,{x,y,width:paperWidth,tilt,yaw,code}] of cards.entries()) {
+        // Preserve the order of physical piles and incoming cards while still
+        // depth-testing the two skins and cut edge of each card.
+        gl.depthRange(1-(index+1)/cards.length,1-index/cards.length);
+        gl.uniform4f(pose,Math.cos(tilt),Math.sin(tilt),Math.cos(yaw),Math.sin(yaw));
+        gl.uniform2f(center,2*x/rect.width-1,1-2*y/rect.height);
+        gl.uniform2f(size,2*paperWidth/(width*rect.width),2*paperWidth/(width*rect.height));
+        gl.uniform1i(material,0);
+        gl.bindTexture(gl.TEXTURE_2D,back);
+        gl.drawElements(gl.TRIANGLES,skinCount,gl.UNSIGNED_SHORT,0);
+        if (code && !faces.has(code)) {
+          const {face} = PeekCards.fromCode(code);
+          faces.set(code,upload(PeekTextures.createFaceImage(face,{width:256,height:512})));
+        }
+        gl.uniform1i(material,code ? 1 : 0);
+        gl.bindTexture(gl.TEXTURE_2D,code ? faces.get(code) : back);
+        gl.drawElements(gl.TRIANGLES,skinCount,gl.UNSIGNED_SHORT,skinCount*2);
+        gl.uniform1i(material,2);
+        gl.drawElements(gl.TRIANGLES,edgeCount,gl.UNSIGNED_SHORT,skinCount*4);
+      }
+    }
+
+    function destroy() {
+      gl.deleteTexture(back);
+      for (const texture of faces.values()) gl.deleteTexture(texture);
+      gl.deleteBuffer(verticesBuffer);
+      gl.deleteBuffer(indexBuffer);
+      gl.deleteProgram(program);
+    }
+    return {draw,destroy};
+  }
+
+  window.CardPeekRenderer = {create,createTable};
 })();
 </script>
 <script>(() => {
@@ -7113,6 +7297,156 @@ window.OneHandsEnglish = Object.freeze({
 <script>(() => {
   'use strict';
 
+  const tables = new WeakMap();
+  const radians = degrees => degrees * Math.PI / 180;
+  const heldFace = radians(102);
+
+  function collectCards(stage, area) {
+    const cards = [];
+    const add = (node, tilt, yaw, code = null, width = node.offsetWidth, offset = 0) => {
+      const box = node.getBoundingClientRect();
+      cards.push({
+        x: box.left + box.width / 2 - area.left,
+        y: box.top + box.height / 2 - area.top + offset,
+        width, tilt, yaw, code
+      });
+    };
+
+    const deck = stage.querySelector('.hm-deck > .hm-back');
+    if (deck) {
+      for (const offset of [3, 1.5, 0]) add(deck, 0, radians(-12), null, deck.offsetWidth, offset);
+    }
+    for (const card of stage.querySelectorAll('.hm-muck > .hm-back:not([data-hm-in-flight])')) {
+      add(card, 0, radians(parseFloat(card.style.getPropertyValue('--scatter'))));
+    }
+    for (const rack of stage.querySelectorAll('.hm-opponent-rack:not([data-mucked="true"])')) {
+      for (const [index, unit] of Array.from(rack.children).entries()) {
+        if (!unit.hasAttribute('data-hm-in-flight')) add(unit.firstElementChild, 0, radians(index ? 8 : -17));
+      }
+    }
+
+    // The existing slots and motion elements supply positions and timing. Only cards
+    // already exposed by the rules are given a face texture, including during a turn.
+    for (const face of stage.querySelectorAll('.oh-community .oh-card, .oh-showcard .oh-card')) {
+      const turn = face.closest('.hm-card-turn');
+      if (turn?.hasAttribute('data-hm-in-flight')) continue;
+      const node = turn ?? face;
+      const showing = Boolean(node.closest('.oh-showcard'));
+      const tilt = showing ? heldFace : Math.PI;
+      const yaw = showing ? radians(node.previousElementSibling ? 3 : -3) : 0;
+      const progress = turn ? turn.getAnimations()[0]?.effect.getComputedTiming().progress ?? 1 : 1;
+      add(node, tilt * progress, yaw, face.dataset.card);
+    }
+
+    for (const flight of stage.querySelectorAll('.hm-card-flight')) {
+      const style = getComputedStyle(flight);
+      if (Number(style.opacity) < .05) continue;
+      const matrix = new DOMMatrixReadOnly(style.transform);
+      const scale = Math.hypot(matrix.a, matrix.b);
+      const yaw = Math.atan2(matrix.b, matrix.a);
+      add(flight.firstElementChild, 0, yaw, null, flight.offsetWidth * scale);
+    }
+    return cards;
+  }
+
+  function create() {
+    let stage, renderer, frame = 0;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'hm-table-card-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+
+    function useFallback() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      stage?.classList.remove('has-table-card-3d');
+      canvas.hidden = true;
+    }
+
+    function draw() {
+      frame = 0;
+      const area = stage.getBoundingClientRect();
+      if (!area.width || !area.height) return;
+      try {
+        const pitch = parseFloat(getComputedStyle(stage).getPropertyValue('--table-pitch'));
+        renderer.draw(collectCards(stage, area), pitch);
+        stage.classList.add('has-table-card-3d');
+      } catch {
+        renderer.destroy();
+        renderer = null;
+        useFallback();
+        return;
+      }
+      if (stage.querySelector('.hm-card-flight, .hm-card-turn')) requestDraw();
+    }
+
+    function requestDraw() {
+      if (renderer && !frame) frame = requestAnimationFrame(draw);
+    }
+
+    function start() {
+      try { renderer = window.CardPeekRenderer?.createTable(canvas); }
+      catch { renderer = null; }
+      canvas.hidden = !renderer;
+      requestDraw();
+    }
+
+    function contextLost(event) {
+      event.preventDefault();
+      renderer = null;
+      useFallback();
+    }
+
+    canvas.addEventListener('webglcontextlost', contextLost);
+    canvas.addEventListener('webglcontextrestored', start);
+    const resize = new ResizeObserver(requestDraw);
+    const land = new MutationObserver(requestDraw);
+    start();
+
+    return {
+      update(next) {
+        if (stage !== next) {
+          stage = next;
+          stage.append(canvas);
+          land.disconnect();
+          land.observe(stage, {subtree: true, attributes: true, attributeFilter: ['data-hm-in-flight']});
+        }
+        resize.disconnect();
+        resize.observe(stage);
+        for (const node of stage.querySelectorAll('.oh-board, .oh-seat')) resize.observe(node);
+        requestDraw();
+      },
+      destroy() {
+        resize.disconnect();
+        land.disconnect();
+        canvas.removeEventListener('webglcontextlost', contextLost);
+        canvas.removeEventListener('webglcontextrestored', start);
+        useFallback();
+        renderer?.destroy();
+        canvas.remove();
+      }
+    };
+  }
+
+  function render(element) {
+    let view = tables.get(element);
+    if (!view) {
+      view = create();
+      tables.set(element, view);
+    }
+    view.update(element.querySelector('.oh-stage'));
+  }
+
+  function finish(element) {
+    tables.get(element)?.destroy();
+    tables.delete(element);
+  }
+
+  window.TableCard3D = {render, finish};
+})();
+</script>
+<script>(() => {
+  'use strict';
+
   const active = new WeakMap();
   const waitingAwards = new WeakMap();
   const layouts = new WeakMap();
@@ -7568,6 +7902,7 @@ window.OneHandsEnglish = Object.freeze({
     stage.dataset.showAiStyle = show;
     const bubble = stage.querySelector('.oh-speech');
     if (bubble) placeSpeech(element, bubble.closest('.oh-seat'), bubble);
+    TableCard3D.render(element);
   }
 
   function render(element, state, options = {}) {
@@ -7622,6 +7957,7 @@ window.OneHandsEnglish = Object.freeze({
         }
       }
     }
+    TableCard3D.render(element);
     const cardMotion = HandMotion.mount(element, state, {
       ...options, previousRacks,
       onHeroCardsMove(seat, bounds) {
@@ -15080,7 +15416,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const {labels: styles, adjustmentDefaults, normalizeAdjustments} = OpponentStyles;
   const adjustmentLabels = {
     width: {label: '宽度', help: '数值越高，翻前入池和防守的起手牌范围越宽。'},
-    stickiness: {label: '黏度', help: '数值越高，边缘手牌面对下注时越容易跟注。'},
+    stickiness: {label: '黏度', help: '数值越高，越愿意在翻前便宜跟入，也越容易用边缘牌跟注。'},
     aggression: {label: '进攻', help: '数值越高，越常在翻前主动开池加注或在翻后主动下注。'},
     escalation: {label: '激化', help: '数值越高，越倾向再加注。高值还会在合适牌局中增加超池下注和过牌反加。'}
   };
@@ -16554,6 +16890,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function leaveStandardTable() {
     stopTimer();
     finishPresentation();
+    TableCard3D.finish(table);
     clearFeedback();
     ActionVoice.stop();
     drawnGame = null;
