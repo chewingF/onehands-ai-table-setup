@@ -289,16 +289,20 @@ dialog li span {min-width:94px;} dialog li b {font-weight:450;}
 .oh-board .pot strong { font-size: clamp(20px,4.8cqh,32px); }
 .oh-board .pot small { font-size: 11px; }
 .oh-board .pot-label { font-size: 12px; }
+.oh-board[data-pot-below] .round-marks { visibility:hidden; }
 .oh-board .round-marks { gap: 3px; }
 .oh-board .round-marks span { margin: 0 4px 0 0; }
 .oh-hole, .oh-showcard { display: flex; align-items: center; justify-content: center; }
 .oh-community {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(5,var(--card-width));
   gap: clamp(3px,1cqw,7px);
-  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch));
+  transform-origin: 50% var(--board-camera-y, 50%);
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) translateY(var(--board-depth-adjustment, 0px));
 }
-.oh-slot { display:block; width:var(--card-width); aspect-ratio:5/7; }
+.oh-slot { position:relative; display:block; width:var(--card-width); aspect-ratio:5/7; }
+.oh-projection-center { position:absolute; left:50%; top:50%; width:0; height:0; pointer-events:none; }
 .oh-slot-empty {
   border:1px dashed #b0d3bb85; border-radius:7% / 5%;
   background:#072e231e; box-shadow:inset 0 1px 3px #09281e2b;
@@ -366,7 +370,7 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 .oh-seat[data-actor="true"] .oh-status, .oh-seat[data-won="true"] .oh-status { padding: 2px 5px; color: #233124; font-weight: 700; border-radius: 4px; background: #e8ce92; }
 .oh-seat[data-folded="true"] .oh-avatar,.oh-seat[data-folded="true"] .oh-hole {filter: saturate(.32) brightness(.62);}
 .oh-seat[data-folded="true"] .oh-identity, .oh-seat[data-folded="true"] .oh-action { opacity: .82; }
-.oh-revealed-player { display:flex; align-items:center; gap:4px; }
+.oh-revealed-player { position:relative; display:flex; align-items:center; }
 .oh-seat:is([data-seat="4"]:not([data-spot]),[data-seat="5"]:not([data-spot]),[data-spot^="right-"],[data-spot="top-right"])
   .oh-revealed-player { flex-direction:row-reverse; --dealer-left:auto; --dealer-right:-3px; }
 .oh-seat .oh-revealed-player .oh-dealer {
@@ -374,7 +378,12 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
   width:18px; height:18px; justify-content:center; gap:0; padding:0; font-size:0;
 }
 .oh-revealed-player .oh-dealer i { width:13px; font-size:10px; }
-.oh-showcard { --card-width:clamp(16px,4.8cqw,32px); gap:4px; perspective:240px; }
+.oh-showcard {
+  --card-width:clamp(27px,min(10.5cqw,8.8cqh),53px);
+  position:absolute; left:calc(50% + var(--rack-x, 0px)); top:calc(50% + var(--rack-y, 0px));
+  translate:-50% -50%; gap:4px; perspective:480px;
+}
+.oh-expanded .oh-showcard { --card-width:clamp(24px,min(8.9cqw,8.8cqh),46px); }
 .oh-showcard .oh-card { transform:rotateX(-12deg) rotateZ(-3deg); }
 .oh-showcard .oh-card + .oh-card { transform:rotateX(-12deg) rotateZ(3deg); }
 .oh-showcard .oh-index {inset:0;align-content:center;justify-content:center;gap:2px;}
@@ -382,13 +391,13 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 .oh-showcard .oh-index i { font-size:calc(var(--card-width)*.44);}
 .oh-speech {
   --bubble-color:#f5eacf; --bubble-ink:#243b2f;
-  position:absolute; z-index:5; width:max-content; max-width:min(60cqw,255px);
+  position:absolute; z-index:5; width:max-content; box-sizing:border-box; max-width:min(60cqw,255px,var(--bubble-space,100vw));
   display:flex; align-items:baseline; justify-content:center; column-gap:5px; row-gap:1px; flex-wrap:wrap;
   padding:5px 9px; color:var(--bubble-ink); background:var(--bubble-color); border-radius:9px;
   box-shadow:inset 0 0 0 1px #ffffff59,0 0 0 1px #493f2c66,0 3px 9px #051b1680;
   font:750 clamp(17px,4.35cqw,24px)/1.15 var(--sans); text-align:center; pointer-events:none;
 }
-.oh-speech strong,.oh-speech-amount {white-space:nowrap;}
+.oh-speech strong,.oh-speech-amount {min-width:0; max-width:100%; overflow-wrap:anywhere;}
 .oh-speech-amount {font:750 .97em/1 var(--figure);}
 .oh-speech-amount small {font-size:.62em;font-weight:650;}
 .oh-speech[data-kind="bet"],.oh-speech[data-kind="raise"] {--bubble-color:#ffd788;--bubble-ink:#412a13;}
@@ -516,7 +525,7 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 }
 @container table-stage (max-height: 375px) {
   .oh-seat[data-spot] { --diameter:clamp(19px,7.5cqh,28px); }
-  .oh-expanded .oh-showcard { --card-width:clamp(16px,4.8cqw,22px); }
+  .oh-expanded .oh-showcard { --card-width:clamp(23px,min(7.8cqw,9cqh),40px); }
 }
 @container table-stage (max-width: 350px) and (max-height: 400px) {
   .oh-expanded:is([data-seat-count="8"],[data-seat-count="9"]):has(.oh-revealed-player) .oh-seat[data-spot] {
@@ -1675,23 +1684,24 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 </style>
   <style>.hm-hole {
+  --hero-felt-margin: clamp(12px, 5.5cqh, 22px);
   position: relative;
   z-index: 2;
-  translate: 0 -11.65cqh;
+  translate: 0 calc(-11.65cqh - var(--hero-felt-margin));
   filter: drop-shadow(1px 4px 3px #03120d80);
 }
 @media (orientation: landscape) {
-  .hm-hole { translate: 0 -7cqh; }
+  .hm-hole { translate: 0 calc(-7cqh - var(--hero-felt-margin)); }
   @container table-stage (max-height: 375px) and (max-aspect-ratio: 1.45) {
-    .hm-hole { translate: 0 -3.5cqh; }
+    .hm-hole { translate: 0 calc(-3.5cqh - var(--hero-felt-margin)); }
   }
 }
 @container table-stage (min-aspect-ratio: 1.45) and (max-height: 375px) {
-  .hm-hole { translate: 0 -14.5cqh; }
+  .hm-hole { translate: 0 calc(-14.5cqh - var(--hero-felt-margin)); }
 }
 @media (orientation: landscape) {
   @container table-stage (max-height: 375px) and (max-width: 470px) {
-    .hm-hole { translate: 0 -11cqh; }
+    .hm-hole { translate: 0 calc(-11cqh - var(--hero-felt-margin)); }
   }
 }
 .hm-hand {
@@ -1821,19 +1831,33 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   .hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback) { transition: translate .24s ease-out; }
 }
 .hm-hole[data-mucked="true"], .hm-opponent-rack[data-mucked="true"] { visibility: hidden; pointer-events: none; }
+@property --card-yaw {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --hm-flight-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
 .hm-opponent-rack {
   --card-width: clamp(10px,min(3.5cqw,3.4cqh),21px);
-  display: flex;
   position: absolute;
-  left: -18%;
-  bottom: -7%;
+  left: calc(50% + var(--rack-x, 0px));
+  top: calc(50% + var(--rack-y, 0px));
   z-index: 1;
   pointer-events: none;
 }
-.hm-opponent-rack .hm-unit + .hm-unit { margin-left: calc(var(--card-width) * -.48); }
-.hm-opponent-rack .hm-back { transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(-17deg); }
-.hm-opponent-rack .hm-unit + .hm-unit .hm-back { transform: perspective(var(--table-distance)) translateY(-1px) rotateX(var(--table-pitch)) rotateZ(8deg); }
-.oh-seat:is([data-seat="4"],[data-seat="5"]) .hm-opponent-rack { left: auto; right: -18%; }
+.hm-opponent-rack .hm-unit {
+  position: absolute;
+  left: var(--slot-x, 0px);
+  top: var(--slot-y, 0px);
+  translate: -50% -50%;
+}
+.hm-opponent-rack .hm-back {
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw)) scale(var(--card-scale, 1));
+}
 
 .hm-deck, .hm-muck {
   --card-width: clamp(12px,min(4cqw,4.6cqh),26px);
@@ -1844,8 +1868,9 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   pointer-events: none;
 }
 .hm-deck {
+  --card-yaw: -12deg;
   left: 39%; top: 27%;
-  transform: translate(-50%,-50%) perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(-12deg);
+  transform: translate(-50%,-50%) perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw));
   transform-style: preserve-3d;
 }
 .hm-deck::before, .hm-deck::after {
@@ -1867,7 +1892,11 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     .hm-muck { left: 40%; }
   }
 }
-.hm-muck .hm-back { transform: perspective(var(--table-distance)) translateX(var(--offset)) rotateX(var(--table-pitch)) rotateZ(var(--scatter)); }
+.hm-muck .hm-back {
+  translate: calc(var(--card-width) * var(--scatter-x))
+    calc(var(--card-width) * var(--scatter-y) * var(--table-depth-scale));
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw));
+}
 @media (orientation: landscape) {
   .hm-deck { top: 24%; }
   .hm-muck { top: 25.5%; }
@@ -1895,7 +1924,8 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   pointer-events: none;
 }
 .hm-card-flight > .hm-back {
-  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch));
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch))
+    rotateZ(var(--card-yaw)) scale(var(--hm-flight-scale));
 }
 .hm-card-turn {
   position: relative;
@@ -5776,6 +5806,35 @@ window.OneHandsEnglish = Object.freeze({
       const top = rect.top + (1-maxY)*rect.height/2, bottom = rect.top + (1-minY)*rect.height/2;
       return {left,top,right,bottom,width:right-left,height:bottom-top};
     }
+    function flightBounds(index, angle, progress) {
+      const vertices = sheets[index].world.vertices;
+      const middle = Math.floor(rows / 2) * (columns + 1);
+      const left = middle * stride, right = (middle + columns) * stride;
+      const pivot = (middle + Math.floor(columns / 2)) * stride;
+      const x = vertices[pivot], z = vertices[pivot + 2];
+      const restingYaw = Math.atan2(vertices[right + 2] - vertices[left + 2], vertices[right] - vertices[left]);
+      const yaw = -Math.atan2(Math.sin(angle - restingYaw), Math.cos(angle - restingYaw)) * progress;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const m = matrix;
+      for (let i = 0; i < faceVertices; i++) {
+        const k = i * stride;
+        const dx = vertices[k] - x, dz = vertices[k + 2] - z;
+        const px = x + c * dx + s * dz, pz = z - s * dx + c * dz, py = vertices[k + 1];
+        const w = m[3]*px + m[7]*py + m[11]*pz + m[15];
+        const sx = (m[0]*px + m[4]*py + m[8]*pz + m[12]) / w;
+        const sy = (m[1]*px + m[5]*py + m[9]*pz + m[13]) / w;
+        minX = Math.min(minX, sx);
+        maxX = Math.max(maxX, sx);
+        minY = Math.min(minY, sy);
+        maxY = Math.max(maxY, sy);
+      }
+      const rect = canvas.getBoundingClientRect();
+      return {yaw, width:(maxX - minX) * rect.width / 2,
+        x:rect.left + (2 + minX + maxX) * rect.width / 4,
+        y:rect.top + (2 - minY - maxY) * rect.height / 4};
+    }
+
     function hitTest(clientX, clientY) {
       if (!matrix || flying) return null;
       updateProjection();
@@ -5856,7 +5915,7 @@ window.OneHandsEnglish = Object.freeze({
       destroy();
       throw error;
     }
-    return {render,mixGrip,hitTest,bounds,dragSpan,gatherSpan,crossSpan:index=>gatherSpan(index,true),
+    return {render,mixGrip,hitTest,bounds,flightBounds,dragSpan,gatherSpan,crossSpan:index=>gatherSpan(index,true),
       defaultGrip,liftedFraction,setArtwork,destroy};
   }
 
@@ -5891,7 +5950,8 @@ window.OneHandsEnglish = Object.freeze({
     attribute vec2 aUV;
     uniform vec2 uTableView;
     uniform vec4 uPose;
-    uniform vec2 uCardSize, uCenter;
+    uniform vec2 uCardSize, uCenter, uVanishingPoint;
+    uniform float uInvDistance;
     ${inkVaryings}
     vec3 pose(vec3 v) {
       v.yz = mat2(uPose.x,-uPose.y,uPose.y,uPose.x) * v.yz;
@@ -5902,8 +5962,8 @@ window.OneHandsEnglish = Object.freeze({
       vec3 p = pose(aPosition);
       float toward = dot(p.yz,uTableView);
       float up = p.y*uTableView.y-p.z*uTableView.x;
-      float w = 1.0-toward/30.0;
-      gl_Position = vec4(uCenter*w+vec2(p.x,up)*uCardSize, -.06*toward, w);
+      float w = 1.0-toward*uInvDistance;
+      gl_Position = vec4(uCenter+uVanishingPoint*(w-1.0)+vec2(p.x,up)*uCardSize, -.06*toward, w);
       vPosition = p;
       vNormal = pose(aNormal);
       vUV = aUV;
@@ -5919,6 +5979,7 @@ window.OneHandsEnglish = Object.freeze({
     const view = uniform('uTableView'), eye = uniform('uEye');
     const center = uniform('uCenter'), pose = uniform('uPose'), size = uniform('uCardSize');
     const material = uniform('uMaterial');
+    const vanishingPoint = uniform('uVanishingPoint'), invDistance = uniform('uInvDistance');
     const {vertices, indices, skinCount, edgeCount} = tableMesh();
     const verticesBuffer = gl.createBuffer(), indexBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,verticesBuffer);
@@ -5954,12 +6015,14 @@ window.OneHandsEnglish = Object.freeze({
         gl.deleteTexture(texture);
         faces.delete(code);
       }
-      for (const [index,{x,y,width:paperWidth,tilt,yaw,code}] of cards.entries()) {
+      for (const [index,{x,y,originX = x,originY = y,distance = 1100,width:paperWidth,tilt,yaw,code}] of cards.entries()) {
         // Preserve the order of physical piles and incoming cards while still
         // depth-testing the two skins and cut edge of each card.
         gl.depthRange(1-(index+1)/cards.length,1-index/cards.length);
         gl.uniform4f(pose,Math.cos(tilt),Math.sin(tilt),Math.cos(yaw),Math.sin(yaw));
         gl.uniform2f(center,2*x/rect.width-1,1-2*y/rect.height);
+        gl.uniform2f(vanishingPoint,2*originX/rect.width-1,1-2*originY/rect.height);
+        gl.uniform1f(invDistance,paperWidth/(width*distance));
         gl.uniform2f(size,2*paperWidth/(width*rect.width),2*paperWidth/(width*rect.height));
         gl.uniform1i(material,0);
         gl.bindTexture(gl.TEXTURE_2D,back);
@@ -6209,6 +6272,17 @@ window.OneHandsEnglish = Object.freeze({
       function flightPose(index, target, t, lift) {
         const rect = renderer.bounds(index);
         if (!rect) return {};
+        if (Number.isFinite(target.yaw)) {
+          const posed = renderer.flightBounds(index,target.yaw,t);
+          const fromX = (rect.left + rect.right) / 2;
+          const fromY = (rect.top + rect.bottom) / 2;
+          const scale = (rect.width + (target.width - rect.width) * t) / Math.max(1, posed.width);
+          return {
+            dx:fromX + (target.x - fromX) * t - posed.x + (1-scale) * (posed.x-fromX),
+            dy:fromY + (target.y - fromY) * t - posed.y + (1-scale) * (posed.y-fromY) - Math.sin(t*Math.PI)*lift,
+            scale, yaw:posed.yaw
+          };
+        }
         return {
           dx:(target.x-(rect.left+rect.right)/2)*t,
           dy:(target.y-(rect.top+rect.bottom)/2)*t - Math.sin(t*Math.PI)*lift,
@@ -6603,7 +6677,8 @@ window.OneHandsEnglish = Object.freeze({
 
       function spot(element) {
         const rect = element.getBoundingClientRect();
-        return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width};
+        const center = element.querySelector('.oh-projection-center')?.getBoundingClientRect() ?? rect;
+        return {x:center.left+center.width/2,y:center.top+center.height/2,width:rect.width};
       }
 
       function startDeal() {
@@ -6624,14 +6699,17 @@ window.OneHandsEnglish = Object.freeze({
         repaint();
       }
 
-      function fold(muck) {
+      function fold(arrivals) {
         cancel();
         finishDeal();
         if (reduced.matches || contextLost) {
           setMucked(true);
           return null;
         }
-        const target = spot(muck);
+        const targets = arrivals.map(card => ({
+          ...spot(card),
+          yaw: parseFloat(getComputedStyle(card).getPropertyValue('--card-yaw')) * Math.PI / 180
+        }));
         const turning = poses.some(pose => pose.flip || pose.turn);
         for (const pose of poses) {
           pose.peel = 0;
@@ -6639,7 +6717,7 @@ window.OneHandsEnglish = Object.freeze({
           pose.turn = turning ? tween(pose.flip,0,145) : null;
         }
         const track = flightTrack(now()+(turning ? 150 : 0),360);
-        folding = {track,targets:[{...target,x:target.x-2,y:target.y+2},{...target,x:target.x+2}]};
+        folding = {track,targets};
         mucked = true;
         button.disabled = true;
         repaint();
@@ -6755,6 +6833,7 @@ window.OneHandsEnglish = Object.freeze({
   function back() {
     const node = span('hm-back');
     node.setAttribute('aria-hidden', 'true');
+    node.append(span('oh-projection-center'));
     return node;
   }
 
@@ -6774,7 +6853,8 @@ window.OneHandsEnglish = Object.freeze({
 
   function openBottom(hole) {
     const player = hole.parentElement.querySelector('.oh-player');
-    const bottom = player.getBoundingClientRect().top - 17;
+    const felt = hole.closest('.oh-stage').querySelector('.oh-table-art .cloth').getBoundingClientRect();
+    const bottom = Math.min(player.getBoundingClientRect().top - 17, felt.bottom - 26);
     const drop = Math.max(0, bottom - hole.getBoundingClientRect().bottom - 1);
     hole.style.setProperty('--hm-open-drop', drop + 'px');
     return bottom;
@@ -7005,7 +7085,105 @@ window.OneHandsEnglish = Object.freeze({
     return rack;
   }
 
-  function dealerArea(stage, discardedCount) {
+  function placeTableCards(stage) {
+    const bounds = stage.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const art = stage.querySelector('.oh-table-art');
+    const cloth = art.querySelector('.cloth');
+    const rail = cloth.parentElement;
+    const style = getComputedStyle(art);
+    const [originX, originY] = style.transformOrigin.split(' ').map(parseFloat);
+    const matrix = new DOMMatrixReadOnly(style.transform);
+    const board = stage.querySelector('.oh-board');
+    const row = board.querySelector('.oh-community');
+    const rowTop = board.getBoundingClientRect().top + row.offsetTop;
+    const rowOrigin = bounds.top + originY - rowTop;
+    const screenDepth = row.offsetHeight / 2 - rowOrigin;
+    const worldDepth = screenDepth / (matrix.m22 - screenDepth * matrix.m24);
+    row.style.setProperty('--board-camera-y', rowOrigin + 'px');
+    row.style.setProperty('--board-depth-adjustment', worldDepth - screenDepth + 'px');
+    row.style.setProperty('--board-card-scale', 1 / (1 + worldDepth * matrix.m24));
+    const left = rail.offsetLeft + rail.clientLeft + cloth.offsetLeft;
+    const top = rail.offsetTop + rail.clientTop + cloth.offsetTop;
+    const width = cloth.offsetWidth, height = cloth.offsetHeight;
+    const radius = getComputedStyle(cloth).borderTopLeftRadius.split(' ');
+    const rx = width * parseFloat(radius[0]) / 100;
+    const ry = height * parseFloat(radius[1] ?? radius[0]) / 100;
+    const felt = point(cloth.getBoundingClientRect());
+    const pot = board.querySelector('.pot');
+    pot.style.translate = '';
+    const potBox = pot.getBoundingClientRect();
+    const community = row.getBoundingClientRect();
+    let potCovered = false;
+
+    function onFelt(x, y) {
+      const relativeY = y - bounds.top - originY;
+      const depth = relativeY / (matrix.m22 - relativeY * matrix.m24);
+      const worldX = (x - bounds.left - originX) * (1 + matrix.m24 * depth) + originX;
+      const worldY = depth + originY;
+      const insetX = Math.abs(worldX - left - width / 2);
+      const insetY = Math.abs(worldY - top - height / 2);
+      return (Math.max(0, insetX - width / 2 + rx) / rx) ** 2 +
+        (Math.max(0, insetY - height / 2 + ry) / ry) ** 2 <= 1;
+    }
+
+    for (const group of stage.querySelectorAll('.hm-opponent-rack, .oh-showcard')) {
+      const showing = group.classList.contains('oh-showcard');
+      const seat = group.closest('.oh-seat');
+      const avatar = point(seat.querySelector('.oh-portrait-wrap').getBoundingClientRect());
+      const dx = avatar.x - felt.x;
+      const dy = (avatar.y - felt.y) / matrix.m22;
+      const distance = Math.hypot(dx, dy) || 1;
+      const outwardX = dx / distance;
+      const outwardY = dy / distance;
+      const yaw = Math.atan2(-outwardX, outwardY);
+      const cardWidth = group.firstElementChild.offsetWidth;
+      const scale = 1 + (avatar.y - felt.y) / bounds.height * .27;
+      let inset = Math.max(avatar.width, avatar.height) * .5 + cardWidth * 1.2;
+      if (outwardY < 0 && (Math.abs(outwardX) < .30 || seat.dataset.spot?.startsWith('top-'))) {
+        const identity = seat.querySelector('.oh-identity');
+        const clearY = identity.getBoundingClientRect().bottom + cardWidth * (showing ? .75 : .60) + 3;
+        inset = Math.max(inset, (clearY - avatar.y) / (-outwardY * matrix.m22));
+      }
+      const halfWidth = showing ? cardWidth + 5 :
+        cardWidth * (.93 * Math.abs(outwardY) + .76 * Math.abs(outwardX)) * scale + 3;
+      const halfHeight = showing ? cardWidth * .72 + 3 :
+        cardWidth * (.93 * Math.abs(outwardX) + .76 * Math.abs(outwardY)) * matrix.m22 * scale + 3;
+      let x, y;
+      for (;;) {
+        x = avatar.x - outwardX * inset;
+        y = avatar.y - outwardY * inset * matrix.m22;
+        if (showing && x-halfWidth < community.right && x+halfWidth > community.left &&
+            y-halfHeight < community.bottom && y+halfHeight > community.top) {
+          y = avatar.y < community.top ?
+            community.top - halfHeight - 4 : community.bottom + halfHeight + 4;
+        }
+        if (inset >= distance ||
+            (onFelt(x-halfWidth, y-halfHeight) && onFelt(x+halfWidth, y-halfHeight) &&
+             onFelt(x-halfWidth, y+halfHeight) && onFelt(x+halfWidth, y+halfHeight))) break;
+        inset += 3;
+      }
+      group.style.setProperty('--rack-x', x - avatar.x + 'px');
+      group.style.setProperty('--rack-y', y - avatar.y + 'px');
+      if (showing) {
+        const box = group.getBoundingClientRect();
+        potCovered ||= box.left < potBox.right && box.right > potBox.left &&
+          box.top < potBox.bottom && box.bottom > potBox.top;
+        continue;
+      }
+      for (const [index, unit] of [...group.children].entries()) {
+        const across = (index - .5) * cardWidth * .68;
+        unit.style.setProperty('--slot-x', outwardY * across + 'px');
+        unit.style.setProperty('--slot-y', -outwardX * across * matrix.m22 + 'px');
+        unit.firstElementChild.style.setProperty('--card-yaw', yaw * 180 / Math.PI + (index ? 8 : -8) + 'deg');
+        unit.firstElementChild.style.setProperty('--card-scale', scale);
+      }
+    }
+    board.toggleAttribute('data-pot-below', potCovered);
+    if (potCovered) pot.style.translate = '0 ' + (community.bottom - potBox.top + 7) + 'px';
+  }
+
+  function dealerArea(stage, discardedCount, handId) {
     let deck = stage.querySelector('.hm-deck');
     let muck = stage.querySelector('.hm-muck');
     if (!deck) {
@@ -7017,11 +7195,23 @@ window.OneHandsEnglish = Object.freeze({
       stage.append(deck, muck);
     }
     if (muck.childElementCount !== discardedCount) {
-      muck.replaceChildren();
+      while (muck.childElementCount > discardedCount) muck.lastElementChild.remove();
+      // Keep each card's scatter stable across redraws and a resumed hand.
+      let seed = 0;
+      for (const char of handId) seed = (Math.imul(seed, 31) + char.charCodeAt(0)) >>> 0;
+      const random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
       for (let i = 0; i < discardedCount; i++) {
+        const x = (random() - .5) * .76;
+        const y = (random() - .5) * .56;
+        const yaw = (random() - .5) * 128;
+        if (i < muck.childElementCount) continue;
         const card = back();
-        card.style.setProperty('--scatter', [-12, 7, -2, 16, -7][i % 5] + 'deg');
-        card.style.setProperty('--offset', (i % 3 - 1) * 2 + 'px');
+        card.style.setProperty('--scatter-x', x);
+        card.style.setProperty('--scatter-y', y);
+        card.style.setProperty('--card-yaw', yaw + 'deg');
         muck.append(card);
       }
     }
@@ -7033,7 +7223,12 @@ window.OneHandsEnglish = Object.freeze({
   }
 
   function center(node) {
-    return point(node.getBoundingClientRect());
+    const style = getComputedStyle(node);
+    const slot = node.closest('.oh-slot')?.querySelector('.oh-projection-center');
+    const location = (slot ?? node.querySelector('.oh-projection-center') ?? node).getBoundingClientRect();
+    return {...point(location),
+      width: node.offsetWidth * (parseFloat(style.getPropertyValue(slot ? '--board-card-scale' : '--card-scale')) || 1),
+      yaw: parseFloat(style.getPropertyValue('--card-yaw')) || 0};
   }
 
   function track(animation, duration, settle) {
@@ -7053,19 +7248,22 @@ window.OneHandsEnglish = Object.freeze({
     flight.append(back());
     stage.append(flight);
     const stock = center(flight.firstElementChild);
-    const at = ({x, y, width, height}, lift, spin) =>
-      'translate(' + (x-stock.x) + 'px,' + (y-stock.y-lift) + 'px) rotate(' + spin + 'deg) scale(' +
-      width / stock.width + ',' + height / stock.height + ')';
+    const turn = ((target.yaw - source.yaw + 180) % 360 + 360) % 360 - 180;
+    const at = ({x, y, width}, lift, angle) => ({
+      transform: 'translate(' + (x-stock.x) + 'px,' + (y-stock.y-lift) + 'px)',
+      '--hm-flight-scale': width / stock.width,
+      '--card-yaw': angle + 'deg'
+    });
     const approach = {
       x:target.x + (source.x-target.x) * .2, y:target.y + (source.y-target.y) * .2,
-      width:target.width + (source.width-target.width) * .2, height:target.height + (source.height-target.height) * .2
+      width:target.width + (source.width-target.width) * .2
     };
     if (landing) landing.setAttribute('data-hm-in-flight', '');
     const animation = flight.animate([
-      {transform:at(source,0,yaw), opacity:0},
+      {...at(source,0,source.yaw), opacity:kind === 'fold' ? 1 : 0},
       {opacity:1, offset:.07},
-      {transform:at(approach,Math.min(9,area.height*.022),-yaw*.36), offset:.72},
-      {transform:at(target,0,0), opacity:1}
+      {...at(approach,Math.min(9,area.height*.022),source.yaw + turn*.8 + yaw*.36), offset:.72},
+      {...at(target,0,source.yaw + turn), opacity:1}
     ], {delay,duration,fill:'both',easing:'cubic-bezier(.21,.61,.31,1)'});
     return track(animation, delay+duration, () => {
       flight.remove();
@@ -7134,7 +7332,7 @@ window.OneHandsEnglish = Object.freeze({
 
   function foldMotions(hand, stage, rack, muck, hero, prior) {
     const arrivals = [...muck.children].slice(-2);
-    const animated = hero && hand.hero?.fold?.(muck);
+    const animated = hero && hand.hero?.fold?.(arrivals);
     if (animated) {
       arrivals.forEach(card => card.setAttribute('data-hm-in-flight', ''));
       const settle = () => arrivals.forEach(card => card.removeAttribute('data-hm-in-flight'));
@@ -7143,7 +7341,7 @@ window.OneHandsEnglish = Object.freeze({
     }
     const sources = prior ?? [...rack.querySelectorAll(hero ? '.hm-sheet' : '.hm-back')].map(center);
     return arrivals.flatMap((card, i) => sources[i] ? [flyCard(stage, sources[i], center(card), card, 'fold',
-      {delay:i*28,duration:300,yaw:i ? 12 : -9})] : []);
+      {delay:i*28,duration:300})] : []);
   }
 
   function finishMotion(hand) {
@@ -7180,6 +7378,8 @@ window.OneHandsEnglish = Object.freeze({
     const hand = tables.get(element);
     hand?.hero?.cancel();
     finishMotion(hand);
+    hand?.resize?.disconnect();
+    if (hand) hand.stage = null;
   }
 
   function startDeal(element, hand, state, deck, racks, done) {
@@ -7235,7 +7435,7 @@ window.OneHandsEnglish = Object.freeze({
     const discarded = state.seats.filter(seat => seat.folded && !seat.sittingOut).length * 2;
     // There is one burned card per street that has reached the board.
     const burned = Math.max(0,state.board.length-2);
-    const {deck, muck} = dealerArea(stage, discarded+burned);
+    const {deck, muck} = dealerArea(stage, discarded+burned, id);
     const flights = [];
     for (const player of state.seats) {
       if (player.sittingOut) continue;
@@ -7271,6 +7471,13 @@ window.OneHandsEnglish = Object.freeze({
         racks[player.id] = rack;
       }
     }
+    placeTableCards(stage);
+    if (hand.stage !== stage) {
+      hand.resize?.disconnect();
+      hand.stage = stage;
+      hand.resize = new ResizeObserver(() => placeTableCards(stage));
+      hand.resize.observe(stage);
+    }
     const deal = events.find(event => event.action === 'deal');
     const fold = events.find(event => event.action === 'fold');
     if (animate && deal) flights.push(...boardMotions(stage, deck, muck, deal.cards.length));
@@ -7301,27 +7508,44 @@ window.OneHandsEnglish = Object.freeze({
   const radians = degrees => degrees * Math.PI / 180;
   const heldFace = radians(102);
 
+  function backPose(node) {
+    const style = getComputedStyle(node);
+    return {
+      yaw: radians(parseFloat(style.getPropertyValue('--card-yaw')) || 0),
+      scale: parseFloat(style.getPropertyValue('--card-scale')) || 1
+    };
+  }
+
   function collectCards(stage, area) {
     const cards = [];
+    const art = getComputedStyle(stage.querySelector('.oh-table-art'));
+    const [originX, originY] = art.transformOrigin.split(' ').map(parseFloat);
+    const matrix = new DOMMatrixReadOnly(art.transform);
+    const distance = 1 / Math.hypot(matrix.m34, matrix.m24);
+    const row = getComputedStyle(stage.querySelector('.oh-community'));
+    const boardScale = parseFloat(row.getPropertyValue('--board-card-scale')) || 1;
     const add = (node, tilt, yaw, code = null, width = node.offsetWidth, offset = 0) => {
-      const box = node.getBoundingClientRect();
+      const box = (node.querySelector('.oh-projection-center') ?? node).getBoundingClientRect();
       cards.push({
         x: box.left + box.width / 2 - area.left,
         y: box.top + box.height / 2 - area.top + offset,
-        width, tilt, yaw, code
+        distance, width, tilt, yaw, code
       });
     };
 
     const deck = stage.querySelector('.hm-deck > .hm-back');
     if (deck) {
-      for (const offset of [3, 1.5, 0]) add(deck, 0, radians(-12), null, deck.offsetWidth, offset);
+      for (const offset of [3, 1.5, 0]) add(deck, 0, backPose(deck).yaw, null, deck.offsetWidth, offset);
     }
     for (const card of stage.querySelectorAll('.hm-muck > .hm-back:not([data-hm-in-flight])')) {
-      add(card, 0, radians(parseFloat(card.style.getPropertyValue('--scatter'))));
+      add(card, 0, backPose(card).yaw);
     }
     for (const rack of stage.querySelectorAll('.hm-opponent-rack:not([data-mucked="true"])')) {
-      for (const [index, unit] of Array.from(rack.children).entries()) {
-        if (!unit.hasAttribute('data-hm-in-flight')) add(unit.firstElementChild, 0, radians(index ? 8 : -17));
+      for (const unit of rack.children) {
+        if (unit.hasAttribute('data-hm-in-flight')) continue;
+        const card = unit.firstElementChild;
+        const {yaw, scale} = backPose(card);
+        add(card, 0, yaw, null, card.offsetWidth * scale);
       }
     }
 
@@ -7331,19 +7555,28 @@ window.OneHandsEnglish = Object.freeze({
       const turn = face.closest('.hm-card-turn');
       if (turn?.hasAttribute('data-hm-in-flight')) continue;
       const node = turn ?? face;
-      const showing = Boolean(node.closest('.oh-showcard'));
+      const slotCenter = node.closest('.oh-slot')?.querySelector('.oh-projection-center');
+      const showing = !slotCenter;
       const tilt = showing ? heldFace : Math.PI;
       const yaw = showing ? radians(node.previousElementSibling ? 3 : -3) : 0;
       const progress = turn ? turn.getAnimations()[0]?.effect.getComputedTiming().progress ?? 1 : 1;
-      add(node, tilt * progress, yaw, face.dataset.card);
+      if (slotCenter) {
+        const box = slotCenter.getBoundingClientRect();
+        cards.push({
+          x: box.x - area.left, y: box.y - area.top,
+          originX, originY, distance, width: node.offsetWidth * boardScale,
+          tilt: tilt * progress, yaw, code: face.dataset.card
+        });
+      } else {
+        add(node, tilt * progress, yaw, face.dataset.card);
+      }
     }
 
     for (const flight of stage.querySelectorAll('.hm-card-flight')) {
       const style = getComputedStyle(flight);
       if (Number(style.opacity) < .05) continue;
-      const matrix = new DOMMatrixReadOnly(style.transform);
-      const scale = Math.hypot(matrix.a, matrix.b);
-      const yaw = Math.atan2(matrix.b, matrix.a);
+      const scale = parseFloat(style.getPropertyValue('--hm-flight-scale')) || 1;
+      const {yaw} = backPose(flight);
       add(flight.firstElementChild, 0, yaw, null, flight.offsetWidth * scale);
     }
     return cards;
@@ -7842,7 +8075,11 @@ window.OneHandsEnglish = Object.freeze({
     const parent = seat.getBoundingClientRect();
     const hero = seat.dataset.seat === '0';
     const anchor = seat.querySelector(hero ? '.oh-player' : '.oh-portrait-wrap').getBoundingClientRect();
-    const width = bubble.offsetWidth, height = bubble.offsetHeight, gap = 7;
+    bubble.style.setProperty('--bubble-space', Math.max(1, area.width - 24) + 'px');
+    const box = bubble.getBoundingClientRect();
+    const width = Math.max(box.width, bubble.offsetWidth);
+    const height = Math.max(box.height, bubble.offsetHeight);
+    const gap = 7;
     const cx = (anchor.left + anchor.right) / 2;
     const cy = anchor.top + Math.min(12, anchor.height / 3);
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -7860,8 +8097,8 @@ window.OneHandsEnglish = Object.freeze({
     }
     // Include nearby edges so a long wager can sit exactly between two occupied regions.
     const xs = new Set(), ys = new Set();
-    const addX = x => xs.add(clamp(x, area.left + 3, area.right - width - 3));
-    const addY = y => ys.add(clamp(y, area.top + 3, area.bottom - height - 3));
+    const addX = x => xs.add(clamp(x, area.left + 11, area.right - width - 11));
+    const addY = y => ys.add(clamp(y, area.top + 11, area.bottom - height - 11));
     addX(cx - width / 2); addX(anchor.right + gap); addX(anchor.left - width - gap);
     addY(anchor.top - height - gap); addY(cy - height * .65);
     for (const box of obstacles) {
@@ -7913,7 +8150,8 @@ window.OneHandsEnglish = Object.freeze({
     clearAction(element);
     const community = Array.from({length:5}, (_, i) => {
       const code = state.board[i];
-      return code ? '<span class="oh-slot">' + card(code) + '</span>' :
+      return code ? '<span class="oh-slot">' + card(code) +
+        '<span class="oh-projection-center" aria-hidden="true"></span></span>' :
         '<span class="oh-slot oh-slot-empty" role="img" aria-label="第' + (i+1) + '张公共牌待发"></span>';
     }).join('');
     const marks = Object.keys(streetNames).map(key => '<i class="' + (key === state.street ? 'now' : '') + '"></i>').join('');
