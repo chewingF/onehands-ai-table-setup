@@ -1609,6 +1609,16 @@ button {touch-action:manipulation;}
     灰狼: Object.freeze({ openOffset:  0.85, defendOffset:  0.35, callPriceOffset:  0.030, aggression: 1.50, semiBluff: 1.25 })
   });
 
+  // New tables snapshot these values. The original profiles still drive
+  // records that predate per-seat policy snapshots.
+  const templates = Object.freeze({
+    岩羊: Object.freeze({ openOffset: -1, defendOffset: -0.65, callPriceOffset: -0.035, aggression: 1.20, semiBluff: 0.55, raiseAggression: 1.28, escalation: 0.12, limpOffset: -0.4 }),
+    灰鸮: Object.freeze({ openOffset: 0, defendOffset: 0, callPriceOffset: 0, aggression: 1, semiBluff: 1, raiseAggression: 1, escalation: 0, limpOffset: 0 }),
+    青鹤: Object.freeze({ openOffset: 0.65, defendOffset: 1.05, callPriceOffset: 0.093, aggression: 0.44, semiBluff: 0.36, raiseAggression: 0.32, escalation: 0, limpOffset: 0.8 }),
+    赤狐: Object.freeze({ openOffset: 0.35, defendOffset: 0.15, callPriceOffset: 0.012, aggression: 1.08, semiBluff: 1.95, raiseAggression: 1.02, escalation: 0.22, limpOffset: 0 }),
+    灰狼: Object.freeze({ openOffset: 0.95, defendOffset: 0.55, callPriceOffset: 0.020, aggression: 1.50, semiBluff: 1.25, raiseAggression: 1.48, escalation: 0.38, limpOffset: 0.05 })
+  });
+
   const labels = Object.freeze({ 岩羊: '紧凶', 灰鸮: '均衡', 青鹤: '松跟', 赤狐: '半诈唬', 灰狼: '松凶', GTO: 'GTO（单街近似）' });
   const adjustmentDefaults = Object.freeze({width:50, stickiness:50, aggression:50, escalation:50});
   const adjustmentKeys = Object.keys(adjustmentDefaults);
@@ -1620,6 +1630,13 @@ button {touch-action:manipulation;}
     semiBluff: [0.25, 2],
     raiseAggression: [0.25, 2.25],
     escalation: [0, 1]
+  };
+  const currentPolicyBounds = {
+    ...policyBounds,
+    callPriceOffset: [-0.12, 0.15],
+    aggression: [0.2, 2.25],
+    raiseAggression: [0.15, 2.25],
+    limpOffset: [-2, 2]
   };
 
   function isParameterObject(value) {
@@ -1642,9 +1659,10 @@ button {touch-action:manipulation;}
   }
 
   function normalizePolicy(profile) {
-    if (!isParameterObject(profile) || Reflect.ownKeys(profile).length !== Object.keys(policyBounds).length)
-      throw new RangeError('牌风参数格式错误。');
-    const entries = Object.entries(policyBounds).map(([key, [min, max]]) => {
+    if (!isParameterObject(profile)) throw new RangeError('牌风参数格式错误。');
+    const bounds = Object.hasOwn(profile, 'limpOffset') ? currentPolicyBounds : policyBounds;
+    if (Reflect.ownKeys(profile).length !== Object.keys(bounds).length) throw new RangeError('牌风参数格式错误。');
+    const entries = Object.entries(bounds).map(([key, [min, max]]) => {
       const value = profile[key];
       if (!Object.hasOwn(profile, key) || !Number.isFinite(value) || value < min || value > max)
         throw new RangeError('牌风参数格式错误。');
@@ -1655,22 +1673,24 @@ button {touch-action:manipulation;}
 
   function resolve(style, adjustments) {
     if (style === 'GTO') return null;
-    if (typeof style !== 'string' || !Object.hasOwn(byName, style)) throw new RangeError('请选择已有的牌风。');
-    const base = byName[style];
+    if (typeof style !== 'string' || !Object.hasOwn(templates, style)) throw new RangeError('请选择已有的牌风。');
+    const base = templates[style];
     const values = normalizeAdjustments(adjustments);
     const shift = key => (values[key] - adjustmentDefaults[key]) / 50;
     const width = shift('width');
+    const stickiness = shift('stickiness');
     const escalation = shift('escalation');
-    // Neutral sliders leave the existing template intact. Only positive
-    // escalation activates the additional lines at the table.
+    // At 50 a slider returns its template value. Escalation ranges from
+    // disabling the extra lines to taking them at their highest frequencies.
     return normalizePolicy({
       openOffset: base.openOffset + 1.5 * width,
       defendOffset: base.defendOffset + 0.8 * width,
-      callPriceOffset: base.callPriceOffset + 0.05 * shift('stickiness'),
+      callPriceOffset: base.callPriceOffset + 0.05 * stickiness,
       aggression: base.aggression * (1 + 0.5 * shift('aggression')),
       semiBluff: base.semiBluff,
-      raiseAggression: base.aggression * (1 + 0.5 * escalation),
-      escalation: Math.max(0, escalation)
+      raiseAggression: base.raiseAggression * (1 + 0.5 * escalation),
+      escalation: base.escalation + escalation * (escalation < 0 ? base.escalation : 1 - base.escalation),
+      limpOffset: base.limpOffset + 1.2 * stickiness
     });
   }
 
@@ -2583,10 +2603,11 @@ button {touch-action:manipulation;}
     const openChance = rangeChance(hand.tier, cutoff, 0.75);
     // Passive players can limp playable hands. Premium hands still enter with a raise.
     const raiseChance = hand.tier <= 3 ? openChance : Math.min(1, openChance * profile.aggression);
-    let playChance = Math.max(openChance, raiseChance);
+    const callCutoff = cutoff + (profile.limpOffset ?? 0);
+    let playChance = Math.max(rangeChance(hand.tier, callCutoff, 0.75), raiseChance);
     if (limpers && (hand.key.length === 2 || hand.key.endsWith('s'))) {
       // A pocket pair or suited hand can take a cheap flop behind limpers.
-      playChance = Math.max(playChance, 0.65 * rangeChance(hand.tier, cutoff + 2, 1));
+      playChance = Math.max(playChance, 0.65 * rangeChance(hand.tier, callCutoff + 2, 1));
     }
     const raiseTo = limpers ? 3 + limpers + Number(blind) : (blind ? 3 : 2.5);
     return { raiseChance, playChance, raiseTo };
@@ -11221,7 +11242,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const {labels: styles, adjustmentDefaults, normalizeAdjustments} = OpponentStyles;
   const adjustmentLabels = {
     width: {label: '宽度', help: '数值越高，翻前入池和防守的起手牌范围越宽。'},
-    stickiness: {label: '黏度', help: '数值越高，边缘手牌面对下注时越容易跟注。'},
+    stickiness: {label: '黏度', help: '数值越高，越愿意在翻前便宜跟入，也越容易用边缘牌跟注。'},
     aggression: {label: '进攻', help: '数值越高，越常在翻前主动开池加注或在翻后主动下注。'},
     escalation: {label: '激化', help: '数值越高，越倾向再加注。高值还会在合适牌局中增加超池下注和过牌反加。'}
   };
