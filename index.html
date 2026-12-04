@@ -299,16 +299,6 @@ dialog li span {min-width:94px;} dialog li b {font-weight:450;}
   transform: perspective(var(--table-distance)) rotateX(var(--table-pitch));
 }
 .oh-slot { display:block; width:var(--card-width); aspect-ratio:5/7; }
-@media (prefers-reduced-motion:no-preference) {
-  .oh-slot.is-dealt .oh-card {
-    animation:oh-board-turn 330ms cubic-bezier(.18,.75,.3,1) backwards;
-    animation-delay:calc(var(--order) * 65ms);
-  }
-  @keyframes oh-board-turn {
-    from { opacity:0; transform:perspective(240px) translateY(-12%) rotateY(-85deg); }
-    to { opacity:1; transform:perspective(240px) rotateY(0); }
-  }
-}
 .oh-slot-empty {
   border:1px dashed #b0d3bb85; border-radius:7% / 5%;
   background:#072e231e; box-shadow:inset 0 1px 3px #09281e2b;
@@ -371,12 +361,22 @@ dialog li span {min-width:94px;} dialog li b {font-weight:450;}
 .oh-wager { color: #f9db9f; font: 700 clamp(13px,3.15cqw,16px)/1 var(--figure); }
 .oh-board .pot-chips > .chip { height: calc(15px * var(--table-depth-scale)); }
 .oh-seat[data-actor="true"] .oh-avatar { border-color: #f8da92; outline: 2px solid #d7aa57; outline-offset: 2px; }
-body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-status { visibility:hidden; }
+body[data-phase="dealing"] .oh-seat:is([data-actor="true"],[data-won="true"]) .oh-status { visibility:hidden; }
 body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color:#98a890; outline:0; }
 .oh-seat[data-actor="true"] .oh-status, .oh-seat[data-won="true"] .oh-status { padding: 2px 5px; color: #233124; font-weight: 700; border-radius: 4px; background: #e8ce92; }
 .oh-seat[data-folded="true"] .oh-avatar,.oh-seat[data-folded="true"] .oh-hole {filter: saturate(.32) brightness(.62);}
 .oh-seat[data-folded="true"] .oh-identity, .oh-seat[data-folded="true"] .oh-action { opacity: .82; }
-.oh-showcard { --card-width: clamp(20px,6.4cqw,30px); gap: 2px; }
+.oh-revealed-player { display:flex; align-items:center; gap:4px; }
+.oh-seat:is([data-seat="4"]:not([data-spot]),[data-seat="5"]:not([data-spot]),[data-spot^="right-"],[data-spot="top-right"])
+  .oh-revealed-player { flex-direction:row-reverse; --dealer-left:auto; --dealer-right:-3px; }
+.oh-seat .oh-revealed-player .oh-dealer {
+  left:var(--dealer-left,-3px); right:var(--dealer-right,auto); bottom:0;
+  width:18px; height:18px; justify-content:center; gap:0; padding:0; font-size:0;
+}
+.oh-revealed-player .oh-dealer i { width:13px; font-size:10px; }
+.oh-showcard { --card-width:clamp(16px,4.8cqw,32px); gap:4px; perspective:240px; }
+.oh-showcard .oh-card { transform:rotateX(-12deg) rotateZ(-3deg); }
+.oh-showcard .oh-card + .oh-card { transform:rotateX(-12deg) rotateZ(3deg); }
 .oh-showcard .oh-index {inset:0;align-content:center;justify-content:center;gap:2px;}
 .oh-showcard .oh-index b { font-size:calc(var(--card-width)*.68);}
 .oh-showcard .oh-index i { font-size:calc(var(--card-width)*.44);}
@@ -516,7 +516,14 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 }
 @container table-stage (max-height: 375px) {
   .oh-seat[data-spot] { --diameter:clamp(19px,7.5cqh,28px); }
-  .oh-seat[data-spot] .oh-showcard { --card-width:20px; }
+  .oh-expanded .oh-showcard { --card-width:clamp(16px,4.8cqw,22px); }
+}
+@container table-stage (max-width: 350px) and (max-height: 400px) {
+  .oh-expanded:is([data-seat-count="8"],[data-seat-count="9"]):has(.oh-revealed-player) .oh-seat[data-spot] {
+    --high-y:21%;
+    --mid-y:46.5%;
+    --low-y:73%;
+  }
 }
 @container poker-table (max-height: 375px) and (max-aspect-ratio: 1) {
   .oh-expanded { --top-y:12%; --high-y:26%; --high-x:12.5%; }
@@ -524,6 +531,14 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 @media (orientation: landscape) {
   @container poker-table (max-height: 375px) {
     .oh-expanded { height:100%; --low-x:15%; --high-y:22%; --low-y:77%; }
+  }
+  @container table-stage (max-height: 375px) {
+    .oh-expanded:is([data-seat-count="8"],[data-seat-count="9"]):has(.oh-revealed-player) .oh-seat[data-spot$="-high"] {
+      --seat-y:calc(var(--high-y) - 4%);
+    }
+    .oh-expanded:is([data-seat-count="8"],[data-seat-count="9"]):has(.oh-revealed-player) .oh-seat[data-spot$="-low"] {
+      --seat-y:calc(var(--low-y) + 3%);
+    }
   }
 }
 </style>
@@ -1820,7 +1835,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .hm-opponent-rack .hm-unit + .hm-unit .hm-back { transform: perspective(var(--table-distance)) translateY(-1px) rotateX(var(--table-pitch)) rotateZ(8deg); }
 .oh-seat:is([data-seat="4"],[data-seat="5"]) .hm-opponent-rack { left: auto; right: -18%; }
 
-.hm-deck, .hm-muck, .hm-fold-flight {
+.hm-deck, .hm-muck {
   --card-width: clamp(12px,min(4cqw,4.6cqh),26px);
   position: absolute;
   z-index: 1;
@@ -1867,9 +1882,43 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     .oh-expanded .hm-muck { left: 74%; top: 26%; }
   }
 }
-.hm-fold-flight { z-index: 7; margin: 0; }
-.hm-fold-flight .hm-back { --yaw: -6deg; translate: -50% -50%; transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--yaw)); }
-.hm-fold-flight .hm-back + .hm-back { --yaw: 5deg; translate: -39% -44%; }
+.oh-stage [data-hm-in-flight] { visibility: hidden; }
+.hm-card-flight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  pointer-events: none;
+}
+.hm-card-flight > .hm-back {
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch));
+}
+.hm-card-turn {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.hm-card-turn > :is(.oh-card, .hm-back) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  backface-visibility: hidden;
+}
+.hm-card-turn > .hm-back { transform: rotateY(180deg); }
+.oh-showcard > .hm-card-turn {
+  --hm-showcard-yaw: -3deg;
+  rotate: x -12deg;
+}
+.oh-showcard > .hm-card-turn:nth-child(2) { --hm-showcard-yaw: 3deg; }
+.oh-showcard > .hm-card-turn > .oh-card { transform: rotateZ(var(--hm-showcard-yaw)); }
+.oh-showcard > .hm-card-turn > .hm-back { transform: rotateZ(var(--hm-showcard-yaw)) rotateY(180deg); }
+.oh-showcard > .hm-card-turn + .oh-card { transform: rotateX(-12deg) rotateZ(3deg); }
 @media (prefers-reduced-motion: reduce) {
   .hm-hand :is(.hm-sheet,.hm-back,.hm-curl) { transition: none; }
 }
@@ -5854,6 +5903,7 @@ window.OneHandsEnglish = Object.freeze({
   const pinned = .10;
   const coverThreshold = 24; // CSS pixels
   const openLean = Math.PI / 15; // 12 degrees toward the camera
+  const turnDuration = 395;
   const holdDelay = 315;
   const clamp = n => Math.max(0, Math.min(1, n));
   const smooth = n => n*n*(3-2*n);
@@ -5927,7 +5977,7 @@ window.OneHandsEnglish = Object.freeze({
       }));
       let press, holdTimer, frameId = 0, frame, tablePitch, dirtySize = true;
       let active = 0, grouped = true, slide = 1, slideTween;
-      let keyboardPeek = false, mucked = false, deals = null, folding = null;
+      let keyboardPeek = false, mucked = false, deals = null, folding = null, showing = null;
       let contextLost = false, disposed = false;
       const showOpenStack = () => preferences.keepOpenStack && preferences.faceStyle !== 'closeup';
 
@@ -6071,6 +6121,10 @@ window.OneHandsEnglish = Object.freeze({
             }
           }
         }
+        if (showing && poses.every(pose => pose.flip === 1 && !pose.turn)) {
+          showing.cancel();
+          showing = null;
+        }
         if (slideTween) {
           slide = sample(slideTween,time);
           if (progress(slideTween,time) === 1) finishLayout();
@@ -6143,7 +6197,7 @@ window.OneHandsEnglish = Object.freeze({
         if (button.disabled || mucked || slideTween || folding) return;
         if (poses[index].flip || poses[index].turn) return;
         active = index;
-        for (const pose of affected(index)) pose.turn = tween(pose.flip,1,395);
+        for (const pose of affected(index)) pose.turn = tween(pose.flip,1,turnDuration);
         if (poses.every(pose => pose.flip === 1 || pose.turn?.to === 1)) remember();
         syncButton();
         repaint();
@@ -6159,6 +6213,23 @@ window.OneHandsEnglish = Object.freeze({
         remember(false);
         syncButton();
         repaint();
+      }
+
+      function reveal() {
+        cancel();
+        const track = showing = flightTrack(now(),turnDuration);
+        for (const pose of poses) {
+          if (pose.flip < 1 || pose.turn) pose.turn = tween(pose.flip,1,turnDuration);
+        }
+        remember();
+        syncButton();
+        repaint();
+        return {duration:turnDuration, finished:track.finished, cancel() {
+          if (showing !== track) return;
+          showing = null;
+          track.cancel();
+          resting();
+        }};
       }
 
       function release() {
@@ -6468,7 +6539,7 @@ window.OneHandsEnglish = Object.freeze({
       }
 
       resting();
-      return {button,resting,cancel,destroy,fold,setMucked,startDeal,deal,finishDeal,cardBounds};
+      return {button,resting,cancel,destroy,fold,setMucked,startDeal,deal,finishDeal,cardBounds,reveal};
     }
   }
 
@@ -6728,7 +6799,7 @@ window.OneHandsEnglish = Object.freeze({
     observer.observe(hole.closest('.oh-stage'));
     observer.observe(hole.parentElement);
     resting();
-    return {button, resting, cancel, cardBounds, destroy() {
+    return {button, resting, cancel, cardBounds, reveal:open, destroy() {
       observer.disconnect();
       unsubscribe();
     }};
@@ -6750,7 +6821,7 @@ window.OneHandsEnglish = Object.freeze({
     return rack;
   }
 
-  function dealerArea(stage, foldedCount) {
+  function dealerArea(stage, discardedCount) {
     let deck = stage.querySelector('.hm-deck');
     let muck = stage.querySelector('.hm-muck');
     if (!deck) {
@@ -6761,9 +6832,9 @@ window.OneHandsEnglish = Object.freeze({
       muck.setAttribute('aria-hidden', 'true');
       stage.append(deck, muck);
     }
-    if (muck.childElementCount !== foldedCount * 2) {
+    if (muck.childElementCount !== discardedCount) {
       muck.replaceChildren();
-      for (let i = 0; i < foldedCount * 2; i++) {
+      for (let i = 0; i < discardedCount; i++) {
         const card = back();
         card.style.setProperty('--scatter', [-12, 7, -2, 16, -7][i % 5] + 'deg');
         card.style.setProperty('--offset', (i % 3 - 1) * 2 + 'px');
@@ -6773,30 +6844,140 @@ window.OneHandsEnglish = Object.freeze({
     return {deck, muck};
   }
 
-  function center(node) {
-    const rect = node.getBoundingClientRect();
+  function point(rect) {
     return {x:rect.left + rect.width / 2, y:rect.top + rect.height / 2, width:rect.width, height:rect.height};
   }
 
-  function flyToMuck(stage, rack, muck, hero) {
-    if (reducedMotion()) return;
-    const origin = center(rack);
-    const end = center(muck);
-    const bounds = stage.getBoundingClientRect();
-    const pair = span('hm-fold-flight');
-    pair.setAttribute('aria-hidden', 'true');
-    pair.append(back(),back());
-    pair.style.left = (origin.x - bounds.left) / bounds.width * 100 + '%';
-    pair.style.top = (origin.y - bounds.top) / bounds.height * 100 + '%';
-    stage.append(pair);
-    const move = 'translate(' + (end.x - origin.x) + 'px,' + (end.y - origin.y) + 'px)';
-    const flight = pair.animate([
-      { transform:'translate(0,0) rotate(-6deg) scale(' + (hero ? 1.65 : 1) + ')', opacity:1 },
-      { transform:move + ' rotate(13deg) scale(.82)', opacity:1, offset:.9 },
-      { transform:move + ' rotate(12deg) scale(.82)', opacity:0 }
-    ], {duration:330,easing:'cubic-bezier(.21,.65,.28,1)'});
-    flight.finished.then(() => pair.remove(), () => pair.remove());
-    return flight;
+  function center(node) {
+    return point(node.getBoundingClientRect());
+  }
+
+  function track(animation, duration, settle) {
+    const finished = animation.finished.then(settle, settle);
+    return {finished, duration, cancel() {
+      animation.cancel();
+      settle();
+    }};
+  }
+
+  function flyCard(stage, source, target, landing, kind, {delay = 0, duration, yaw = 0}) {
+    const area = stage.getBoundingClientRect();
+    const flight = span('hm-card-flight');
+    flight.dataset.kind = kind;
+    flight.setAttribute('aria-hidden', 'true');
+    flight.style.setProperty('--card-width', target.width + 'px');
+    flight.append(back());
+    stage.append(flight);
+    const stock = center(flight.firstElementChild);
+    const at = ({x, y, width, height}, lift, spin) =>
+      'translate(' + (x-stock.x) + 'px,' + (y-stock.y-lift) + 'px) rotate(' + spin + 'deg) scale(' +
+      width / stock.width + ',' + height / stock.height + ')';
+    const approach = {
+      x:target.x + (source.x-target.x) * .2, y:target.y + (source.y-target.y) * .2,
+      width:target.width + (source.width-target.width) * .2, height:target.height + (source.height-target.height) * .2
+    };
+    if (landing) landing.setAttribute('data-hm-in-flight', '');
+    const animation = flight.animate([
+      {transform:at(source,0,yaw), opacity:0},
+      {opacity:1, offset:.07},
+      {transform:at(approach,Math.min(9,area.height*.022),-yaw*.36), offset:.72},
+      {transform:at(target,0,0), opacity:1}
+    ], {delay,duration,fill:'both',easing:'cubic-bezier(.21,.61,.31,1)'});
+    return track(animation, delay+duration, () => {
+      flight.remove();
+      landing?.removeAttribute('data-hm-in-flight');
+    });
+  }
+
+  function flipCard(face, delay) {
+    const card = span('hm-card-turn');
+    card.setAttribute('aria-hidden', 'true');
+    face.before(card);
+    card.append(face, back());
+    const duration = 218;
+    const animation = card.animate([
+      {transform:'perspective(420px) rotateY(180deg)'},
+      {transform:'perspective(420px) translateY(-2px) rotateY(78deg)', offset:.55},
+      {transform:'perspective(420px) rotateY(0deg)'}
+    ], {delay,duration,fill:'both',easing:'cubic-bezier(.22,.61,.36,1)'});
+    return {card, ...track(animation, delay+duration, () => {
+      if (face.parentElement === card) card.replaceWith(face);
+    })};
+  }
+
+  function opponentCardBounds(element) {
+    const slots = new Map();
+    for (const rack of element.querySelectorAll('.hm-opponent-rack:not([data-mucked="true"])')) {
+      slots.set(Number(rack.closest('.oh-seat').dataset.seat), [...rack.querySelectorAll('.hm-back')].map(center));
+    }
+    return slots;
+  }
+
+  function boardMotions(stage, deck, muck, count) {
+    const faces = [...stage.querySelectorAll('.oh-community .oh-card')].slice(-count);
+    const origin = center(deck.firstElementChild);
+    const burned = muck.lastElementChild;
+    const burn = flyCard(stage, origin, center(burned), burned, 'burn', {duration:156,yaw:-8});
+    const flights = [burn];
+    const dealStart = burn.duration + 8, dealGap = 62, travel = 220;
+    const reveal = dealStart + dealGap*(faces.length-1) + travel + 18;
+    faces.forEach((face,i) => {
+      const target = center(face);
+      const turn = flipCard(face, reveal+i*32);
+      flights.push(flyCard(stage, origin, target, turn.card, 'board', {delay:dealStart+i*dealGap,duration:travel,yaw:-11}));
+      flights.push(turn);
+    });
+    return flights;
+  }
+
+  function showdownMotions(stage, shows, previousRacks) {
+    const flights = [];
+    shows.forEach(({seat:id}, index) => {
+      const cards = stage.querySelectorAll('.oh-seat[data-seat="' + id + '"] .oh-showcard .oh-card');
+      const sources = previousRacks?.get(id);
+      const start = index*64;
+      cards.forEach((face,i) => {
+        const destination = center(face);
+        const source = sources?.[i];
+        const delay = start + i*34;
+        const turn = flipCard(face, delay + (source ? 193 : 0));
+        if (source) flights.push(flyCard(stage, source, destination, turn.card, 'showdown', {delay,duration:193,yaw:i ? 7 : -8}));
+        flights.push(turn);
+      });
+    });
+    return flights;
+  }
+
+  function foldMotions(hand, stage, rack, muck, hero, prior) {
+    const arrivals = [...muck.children].slice(-2);
+    const animated = hero && hand.hero?.fold?.(muck);
+    if (animated) {
+      arrivals.forEach(card => card.setAttribute('data-hm-in-flight', ''));
+      const settle = () => arrivals.forEach(card => card.removeAttribute('data-hm-in-flight'));
+      const finished = animated.finished.then(settle, settle);
+      return [{finished, duration:510, cancel() { animated.cancel(); settle(); }}];
+    }
+    const sources = prior ?? [...rack.querySelectorAll(hero ? '.hm-sheet' : '.hm-back')].map(center);
+    return arrivals.flatMap((card, i) => sources[i] ? [flyCard(stage, sources[i], center(card), card, 'fold',
+      {delay:i*28,duration:300,yaw:i ? 12 : -9})] : []);
+  }
+
+  function finishMotion(hand) {
+    const motion = hand?.motion;
+    if (!motion) return;
+    hand.motion = null;
+    motion.flights.forEach(flight => flight.cancel());
+    motion.done?.();
+  }
+
+  function present(hand, flights, revealing, done) {
+    const duration = Math.max(0,...flights.map(flight => flight.duration));
+    if (!duration) return {duration:0,revealDuration:0};
+    const motion = hand.motion = {flights,revealing,done};
+    Promise.allSettled(flights.map(flight => flight.finished)).then(() => {
+      if (hand.motion === motion) finishMotion(hand);
+    });
+    return {duration,revealDuration:revealing ? duration : 0};
   }
 
   function finishDeal(element) {
@@ -6814,8 +6995,7 @@ window.OneHandsEnglish = Object.freeze({
     finishDeal(element);
     const hand = tables.get(element);
     hand?.hero?.cancel();
-    hand?.muckFlight?.cancel();
-    hand?.muckCovers?.forEach(cover => cover.cancel());
+    finishMotion(hand);
   }
 
   function startDeal(element, hand, state, deck, racks, done) {
@@ -6825,7 +7005,8 @@ window.OneHandsEnglish = Object.freeze({
     if (reducedMotion()) return finishDeal(element);
     if (button) button.disabled = true;
     hand.hero?.startDeal?.();
-    const origin = center(deck);
+    const stage = deck.parentElement;
+    const origin = center(deck.firstElementChild);
     const count = state.seats.length;
     for (let index = 0; index < count * 2; index++) {
       const seat = (state.dealer + 1 + index) % count;
@@ -6841,15 +7022,8 @@ window.OneHandsEnglish = Object.freeze({
       }
       const unit = racks[seat]?.querySelectorAll('.hm-unit')[round];
       if (!unit) continue;
-      const target = center(unit);
-      const x = origin.x - target.x;
-      const y = origin.y - target.y;
-      const scale = origin.width / Math.max(1,target.width);
-      flights.push(unit.animate([
-        {transform:'translate(' + x + 'px,' + y + 'px) rotate(-23deg) scale(' + scale + ')',opacity:0},
-        {opacity:1,offset:.09},
-        {transform:'translate(0,0) rotate(0) scale(1)', opacity:1}
-      ],{...timing,fill:'backwards',easing:'cubic-bezier(.17,.58,.24,1)'}));
+      flights.push(flyCard(stage, origin, center(unit.querySelector('.hm-back')), unit, 'deal',
+        {...timing,yaw:round ? 12 : -13}));
     }
     Promise.allSettled(flights.map(flight => flight.finished)).then(() => {
       if (hand.dealing?.flights === flights) finishDeal(element);
@@ -6866,9 +7040,19 @@ window.OneHandsEnglish = Object.freeze({
       hand?.hero?.destroy?.();
       hand = {id, open:initialOpen(id)};
       tables.set(element, hand);
+    } else {
+      finishDeal(element);
+      finishMotion(hand);
     }
+    const {events = [], previousState, previousRacks, onRevealComplete} = options;
+    const animate = previousState && !document.hidden && !reducedMotion();
+    const shows = events.filter(event => event.action === 'show');
     const racks = [];
-    const {deck, muck} = dealerArea(stage, state.seats.filter(seat => seat.folded && !seat.sittingOut).length);
+    const discarded = state.seats.filter(seat => seat.folded && !seat.sittingOut).length * 2;
+    // There is one burned card per street that has reached the board.
+    const burned = Math.max(0,state.board.length-2);
+    const {deck, muck} = dealerArea(stage, discarded+burned);
+    const flights = [];
     for (const player of state.seats) {
       if (player.sittingOut) continue;
       const seat = stage.querySelector('.oh-seat[data-seat="' + player.id + '"]');
@@ -6886,8 +7070,13 @@ window.OneHandsEnglish = Object.freeze({
             setUpHero(hole, hand, view);
         }
         if (state.outcome?.showdown && !player.folded && !hand.open) {
-          remember(hand);
-          hand.hero.resting();
+          if (animate && shows.some(event => event.seat === player.id)) {
+            const reveal = hand.hero.reveal();
+            if (reveal) flights.push(reveal);
+          } else {
+            remember(hand);
+            hand.hero.resting();
+          }
         }
         hole.dataset.mucked = String(player.folded);
         hand.hero.button.disabled = Boolean(player.folded || hand.dealing);
@@ -6898,32 +7087,25 @@ window.OneHandsEnglish = Object.freeze({
         racks[player.id] = rack;
       }
     }
-    const event = options.actionEvent;
-    if (event?.action === 'fold' && hand.foldSeq !== event.seq && racks[event.seat]) {
-      hand.foldSeq = event.seq;
-      const hero = event.seat === state.hero;
-      const flight = (hero && hand.hero?.fold?.(muck)) || flyToMuck(stage, racks[event.seat], muck, hero);
-      if (flight) {
-        hand.muckFlight = flight;
-        const covers = Array.from(muck.children).slice(-2).map(card =>
-          card.animate([{opacity:0},{opacity:0}], {duration:1000, fill:'forwards'}));
-        hand.muckCovers = covers;
-        function settleFold() {
-          covers.forEach(cover => cover.cancel());
-          if (hand.muckFlight === flight) hand.muckFlight = hand.muckCovers = null;
-        }
-        flight.finished.then(settleFold, settleFold);
-      }
-    }
+    const deal = events.find(event => event.action === 'deal');
+    const fold = events.find(event => event.action === 'fold');
+    if (animate && deal) flights.push(...boardMotions(stage, deck, muck, deal.cards.length));
+    if (animate && shows.length) flights.push(...showdownMotions(stage, shows, previousRacks));
+    if (animate && fold && racks[fold.seat]) flights.push(...foldMotions(hand, stage, racks[fold.seat], muck,
+      fold.seat === state.hero, previousRacks?.get(fold.seat)));
     hand.hero?.setMucked?.(state.seats[state.hero].folded);
     if (options.deal && !hand.dealt) {
       hand.dealt = true;
       startDeal(element, hand, state, deck, racks, options.onDealComplete);
     }
+    const revealing = Boolean(deal || shows.length);
+    return present(hand, flights, revealing, revealing ? onRevealComplete : undefined);
   }
 
   window.HandMotion = {
     mount, finish,
+    opponentCardBounds,
+    isRevealing: element => Boolean(tables.get(element)?.motion?.revealing),
     heroCardBounds: element => tables.get(element)?.hero?.cardBounds?.()
   };
 })();
@@ -6932,6 +7114,7 @@ window.OneHandsEnglish = Object.freeze({
   'use strict';
 
   const active = new WeakMap();
+  const waitingAwards = new WeakMap();
   const layouts = new WeakMap();
   const denominations = [25, 5, 1, 0.5];
   const pushes = new Set(['bet', 'raise', 'call']);
@@ -7042,7 +7225,7 @@ window.OneHandsEnglish = Object.freeze({
   }
 
   function mount(element, state, options = {}) {
-    const {handId = state.handNumber, previousState, events = [], amounts = HandPreferences.amounts(state.config)} = options;
+    const {handId = state.handNumber, previousState, events = [], showdownDelay = 0, amounts = HandPreferences.amounts(state.config)} = options;
     finish(element);
     const stage = element.querySelector('.oh-stage');
     const {layer, center, seats} = docks(stage, state);
@@ -7144,7 +7327,10 @@ window.OneHandsEnglish = Object.freeze({
       time = arrivals.at(-1);
     }
 
+    const awards = [];
+    let awardsAfter = 0;
     if (state.outcome) {
+      awardsAfter = time = Math.max(time, showdownDelay);
       for (const pot of state.outcome.pots) {
         time += 160;
         for (const {seat:id, amount} of pot.awards) {
@@ -7152,32 +7338,47 @@ window.OneHandsEnglish = Object.freeze({
           const {rest, moved} = take(layout.middle, amount);
           layout.middle = rest;
           const newBank = reserves[id] = combine(reserves[id], moved);
-          at(time, () => slide(center, seats[id].bank, moved, 430, 'award'));
-          at(time + 430, () => bank(id, newBank));
+          awards.push([time, () => slide(center, seats[id].bank, moved, 430, 'award')]);
+          awards.push([time + 430, () => bank(id, newBank)]);
         }
         const remaining = layout.middle;
-        at(time, () => collected(remaining));
+        awards.push([time, () => collected(remaining)]);
         time += 430;
       }
     }
 
     if (time && animate) {
       active.set(element, settle);
-      // A subsequent commit or an interrupted page settles immediately through finish().
-      at(time + 24, () => finish(element));
+      function startAwards() {
+        for (const [when, callback] of awards) at(when - awardsAfter, callback);
+        // A subsequent commit or an interrupted page settles immediately through finish().
+        at(time - awardsAfter + 24, () => finish(element));
+      }
+      at(awardsAfter, () => {
+        // Card flips can finish later than their nominal duration on a slow frame.
+        if (showdownDelay && HandMotion.isRevealing(element)) waitingAwards.set(element, startAwards);
+        else startAwards();
+      });
     } else {
       settle();
     }
     return animate ? time : 0;
   }
 
+  function revealComplete(element) {
+    const startAwards = waitingAwards.get(element);
+    waitingAwards.delete(element);
+    startAwards?.();
+  }
+
   function finish(element) {
     const settle = active.get(element);
     active.delete(element);
+    waitingAwards.delete(element);
     settle?.();
   }
 
-  window.ChipMotion = Object.freeze({mount, finish});
+  window.ChipMotion = Object.freeze({mount, finish, revealComplete});
 })();
 </script>
 <script>(() => {
@@ -7247,13 +7448,11 @@ window.OneHandsEnglish = Object.freeze({
     const hero = seat.id === state.hero;
     const current = seat.id === state.actor;
     const won = state.outcome?.winners.includes(seat.id);
-    const text = seat.sittingOut ? '停打' : won ? resultInfo.seatLabels[seat.id] : seat.folded ? '弃牌' : state.outcome?.showdown ? '摊牌' : seat.allIn ? '全下' :
+    const text = seat.sittingOut ? '停打' : won ? resultInfo.seatLabels[seat.id] : seat.folded ? '弃牌' : state.outcome?.showdown ? (hero ? '摊牌' : '') : seat.allIn ? '全下' :
       current ? '行动中' : (actions[seat.lastKind] || amounts.formatEvent({text:seat.lastAction || ''}));
     const canShow = seat.cards.length > 0;
     let portrait;
-    if (!hero && canShow) {
-      portrait = '<div class="oh-showcard" aria-label="摊牌">' + seat.cards.map(code => card(code,true)).join('') + '</div>';
-    } else if (seat.avatar) {
+    if (seat.avatar) {
       portrait = '<div class="oh-avatar profile-avatar" data-avatar="' + escape(seat.avatar) + '" aria-hidden="true"></div>';
     } else if (avatars[seat.id]) {
       portrait = '<div class="oh-avatar portrait ' + avatars[seat.id] + '" aria-hidden="true"></div>';
@@ -7262,6 +7461,10 @@ window.OneHandsEnglish = Object.freeze({
     }
     const isDealer = seat.id === state.dealer;
     const dealer = isDealer ? '<b class="oh-dealer" aria-label="庄家"><i aria-hidden="true">D</i>庄</b>' : '';
+    const portraitWrap = '<div class="oh-portrait-wrap">' + portrait + (hero ? '' : dealer) + '</div>';
+    const playerView = !hero && canShow ? '<div class="oh-revealed-player">' + portraitWrap +
+      '<div class="oh-showcard" role="group" aria-label="摊牌">' + seat.cards.map(code => card(code,true)).join('') +
+      '</div></div>' : portraitWrap;
     const speaking = actionEvent?.seat === seat.id;
     const wagerLabel = '本轮已投入 ' + amounts.format(seat.inStreet);
     const chips = expanded && seat.inStreet > 0 && !state.outcome ?
@@ -7276,7 +7479,7 @@ window.OneHandsEnglish = Object.freeze({
     return '<div class="oh-seat" data-seat="' + seat.id + '"' + (spot ? ' data-spot="' + spot + '"' : '') +
       ' data-folded="' + seat.folded + '" data-actor="' +
       current + '" data-won="' + Boolean(won) + '" data-dealer="' + isDealer + '" data-speaking="' + speaking + '">' + hole +
-      '<div class="oh-player"><div class="oh-portrait-wrap">' + portrait + (hero ? '' : dealer) + '</div>' +
+      '<div class="oh-player">' + playerView +
       '<div class="oh-identity"><span class="oh-name">' +
       '<span class="oh-display-name" dir="auto" title="' + escape(seat.name) + '">' + escape(seat.name) +
       '</span> <small>' + escape(seat.position) + '</small></span>' + styleNote +
@@ -7310,7 +7513,7 @@ window.OneHandsEnglish = Object.freeze({
     const cy = anchor.top + Math.min(12, anchor.height / 3);
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
     const cards = hero ? cardBounds ?? HandMotion.heroCardBounds(element) : null;
-    const obstacles = [...element.querySelectorAll('.oh-board,.oh-portrait-wrap,.oh-identity,.oh-dealer,.oh-status,.oh-wager,.cm-dock .cm-pile,.cm-amount')]
+    const obstacles = [...element.querySelectorAll('.oh-board,.oh-portrait-wrap,.oh-showcard,.oh-identity,.oh-dealer,.oh-status,.oh-wager,.cm-dock .cm-pile,.cm-amount')]
       .map(node => node.getBoundingClientRect());
     if (hero) obstacles.push(anchor);
     if (cards?.length) {
@@ -7371,11 +7574,11 @@ window.OneHandsEnglish = Object.freeze({
     const {actionEvent = null, previousState, amounts = HandPreferences.amounts(state.config),
       showAiStyle = false,
       resultInfo = state.outcome ? PayoutView.describe(state, amounts.format) : null} = options;
+    const previousRacks = previousState ? HandMotion.opponentCardBounds(element) : undefined;
     clearAction(element);
     const community = Array.from({length:5}, (_, i) => {
       const code = state.board[i];
-      const fresh = previousState && i >= previousState.board.length;
-      return code ? '<span class="oh-slot' + (fresh ? ' is-dealt' : '') + '" style="--order:' + (i % 3) + '">' + card(code) + '</span>' :
+      return code ? '<span class="oh-slot">' + card(code) + '</span>' :
         '<span class="oh-slot oh-slot-empty" role="img" aria-label="第' + (i+1) + '张公共牌待发"></span>';
     }).join('');
     const marks = Object.keys(streetNames).map(key => '<i class="' + (key === state.street ? 'now' : '') + '"></i>').join('');
@@ -7419,14 +7622,16 @@ window.OneHandsEnglish = Object.freeze({
         }
       }
     }
-    HandMotion.mount(element, state, {
-      ...options,
+    const cardMotion = HandMotion.mount(element, state, {
+      ...options, previousRacks,
       onHeroCardsMove(seat, bounds) {
         const bubble = seat.querySelector('.oh-speech');
         if (bubble) placeSpeech(element, seat, bubble, bounds);
       }
     });
-    const motionDuration = expanded ? 0 : ChipMotion.mount(element, state, {...options, amounts});
+    const chipDuration = expanded ? 0 : ChipMotion.mount(element, state, {
+      ...options, amounts, showdownDelay: state.outcome?.showdown ? cardMotion.revealDuration : 0
+    });
     const bubble = element.querySelector('.oh-speech');
     if (bubble) {
       const seat = bubble.closest('.oh-seat');
@@ -7436,7 +7641,7 @@ window.OneHandsEnglish = Object.freeze({
       observer.observe(element);
       observers.set(element, observer);
     }
-    return motionDuration;
+    return Math.max(cardMotion.duration, chipDuration);
   }
 
   window.TableView = { render, clearAction, setShowAiStyle };
@@ -16176,6 +16381,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const suits = {c:'♣', d:'♦', h:'♥', s:'♠'};
   const sheet = byId('sizing');
   const payoutSheet = byId('payout-sheet');
+  const table = byId('table');
   let game = null;
   let archive = [];
   let pausedTables = [];
@@ -16183,6 +16389,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   let inMemory = false;
   let atTable = false;
   let timer;
+  let afterRevealAdvance;
   let draft = null;
   let focusAmountButton = false;
   let drawnGame = null;
@@ -16195,12 +16402,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   let scheduleId = 0;
   let dealingGame = null;
   let motionUntil = 0;
+  let presentationGeneration = 0;
 
   function finishPresentation() {
+    presentationGeneration++;
     dealingGame = null;
     motionUntil = 0;
-    HandMotion.finish(byId('table'));
-    ChipMotion.finish(byId('table'));
+    HandMotion.finish(table);
+    ChipMotion.finish(table);
   }
 
   function updateSoundButton() {
@@ -16293,6 +16502,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function stopTimer() {
     clearTimeout(timer);
     timer = undefined;
+    afterRevealAdvance = undefined;
     scheduleId++;
   }
   function commitStep(next) {
@@ -16318,10 +16528,18 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const expected = game;
     const id = scheduleId;
     const delay = game.phase === 'deal' && !actionEvent ? 850 : 1200;
+    function advance() {
+      if (id !== scheduleId || !atTable || document.hidden || game !== expected || newerTable()) return;
+      timer = undefined;
+      if (HandMotion.isRevealing(table)) {
+        afterRevealAdvance = advance;
+        return;
+      }
+      commitStep(Hand.advance(game));
+    }
     timer = setTimeout(async () => {
       await voiceFinished;
-      if (id !== scheduleId || !atTable || document.hidden || game !== expected || newerTable()) return;
-      commitStep(Hand.advance(game));
+      advance();
     }, Math.max(delay, motionUntil - performance.now()));
   }
   function go(route, replace = false) {
@@ -16457,17 +16675,15 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (last && Number.isInteger(last.seat) && last.text) detail = state.seats[last.seat].name + ' · ' + amounts.formatEvent(last);
     return [actor.name + '行动中', me.folded ? '你已弃牌。' + detail : detail];
   }
-  function render(transition = {}) {
+  function render({keepSchedule = false, ...transition} = {}) {
     if (!atTable || !game) return;
     const state = Hand.view(game);
     const amounts = HandPreferences.amounts(state.config);
     const resultInfo = PayoutView.describe(state, amounts.format);
     const dealing = dealingGame === game;
-    const options = !dealing && state.phase === 'hero' ? Hand.legal(game) : null;
     byId('lobby').hidden = true;
     byId('work').hidden = false;
     byId('table-tools').hidden = false;
-    document.body.dataset.phase = dealing ? 'dealing' : state.phase;
     const {seatCount, smallBlind, bigBlind} = state.config;
     byId('table-title').textContent = '标准对局 · ' + seatCount + ' 人桌';
     byId('hand-meta').textContent = '第 ' + state.handNumber + ' 手 · 盲注 ' + smallBlind + ' / ' + bigBlind + ' 筹码';
@@ -16476,19 +16692,34 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       drawnGame = game;
       drawnAmountUnit = amounts.unit;
       const expected = game;
-      const duration = TableView.render(byId('table'), state, {
+      const generation = presentationGeneration;
+      const duration = TableView.render(table, state, {
         ...transition, actionEvent, resultInfo, amounts, handId:game.handId, deal:dealing,
         showAiStyle:HandPreferences.current().showAiStyle,
         onDealComplete:() => queueMicrotask(() => {
           if (dealingGame !== expected) return;
           dealingGame = null;
           render();
+        }),
+        onRevealComplete:() => queueMicrotask(() => {
+          if (!atTable || document.hidden || game !== expected || generation !== presentationGeneration ||
+              HandMotion.isRevealing(table)) return;
+          ChipMotion.revealComplete(table);
+          const advance = afterRevealAdvance;
+          afterRevealAdvance = undefined;
+          if (advance) advance();
+          else render({keepSchedule:true});
         })
       });
       if (gameChanged) motionUntil = performance.now() + (duration || 0) + 100;
     }
-    const tableFinished = Boolean(resultInfo) && !Hand.canNext(game);
+    const revealing = HandMotion.isRevealing(table);
+    const presenting = dealing || revealing;
+    document.body.dataset.phase = presenting ? 'dealing' : state.phase;
+    const options = !presenting && state.phase === 'hero' ? Hand.legal(game) : null;
+    const tableFinished = !presenting && Boolean(resultInfo) && !Hand.canNext(game);
     const [title, resultDetail] = dealing ? ['正在发底牌', '向在座牌手依次发两张底牌。'] :
+      revealing ? [state.outcome ? '正在摊牌' : '正在发' + streets[state.street], ''] :
       resultInfo ? [resultInfo.title, resultInfo.detail] : describe(state, options, amounts);
     const detail = tableFinished ? resultDetail + ' 所有对手筹码已用完，本桌结束。' : resultDetail;
     byId('street').textContent = streets[state.street];
@@ -16504,7 +16735,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       if (options.call) actions.append(command('call', options.callAmount === state.seats[state.hero].stack ? '全下跟注' : '跟注',
         true, amounts.format(options.callAmount)));
       if (options.bet || options.raise) actions.append(command('size', options.raise ? '加注' : '下注'));
-    } else if (state.phase === 'result') {
+    } else if (!presenting && state.phase === 'result') {
       actions.append(command('payouts','分池明细'), tableFinished ? command('lobby','返回开桌',true) : command('next','下一手',true));
     } else {
       const indicator = document.createElement('span');
@@ -16514,7 +16745,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       actions.append(indicator);
     }
     if (!resultInfo && location.hash === '#table/pots') go('#table', true);
-    if (resultInfo && location.hash === '#table/pots') {
+    if (resultInfo && !presenting && location.hash === '#table/pots') {
       showPayouts(state, resultInfo, amounts.format);
     } else if (payoutSheet.open) {
       payoutSheet.close();
@@ -16524,7 +16755,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
           actions.querySelector('[data-action="payouts"]')?.focus({preventScroll:true});
       });
     }
-    schedule();
+    if (!keepSchedule || timer === undefined) schedule();
   }
 
   function textNode(tag, value, className) {
@@ -16734,7 +16965,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   byId('leave').addEventListener('click', returnToLobby);
   byId('commands').addEventListener('click', event => {
     const button = event.target.closest('[data-action]');
-    if (!button || !atTable || dealingGame || event.detail > 1 || newerTable()) return;
+    if (!button || !atTable || dealingGame || HandMotion.isRevealing(table) || event.detail > 1 || newerTable()) return;
     const action = button.dataset.action;
     if (action === 'lobby') return returnToLobby();
     if (action === 'size') return openSize();
@@ -16773,7 +17004,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   payoutSheet.addEventListener('cancel', event => {event.preventDefault();closePayouts();});
   byId('size-form').addEventListener('submit', event => {
     event.preventDefault();
-    if (newerTable() || !draft || draft.source !== game || draft.value === null) return;
+    if (newerTable() || HandMotion.isRevealing(table) || !draft || draft.source !== game || draft.value === null) return;
     const next = Hand.act(game, draft.kind, draft.value);
     closeSize(false);
     commitStep(next);
