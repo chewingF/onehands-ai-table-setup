@@ -353,17 +353,27 @@ dialog li span {min-width:94px;} dialog li b {font-weight:450;}
 .oh-seat[data-seat="0"] .oh-dealer {left:calc(100% + 3px);bottom:50%;transform:translateY(50%);}
 .oh-identity { display: grid; justify-items: center; gap: 1px; line-height: 1.05; white-space: nowrap; text-shadow: 0 1px 2px #07150d; }
 .oh-name { display: inline-flex; align-items: baseline; gap: 3px; font: 600 clamp(11px,2.95cqw,14px)/1.25 var(--sans); color: #e4ecdc; }
-.oh-display-name { max-width: clamp(34px,11cqw,72px); overflow: hidden; text-overflow: ellipsis; }
+.oh-name-label { display: inline-flex; align-items: baseline; min-width: 0; }
+.oh-display-name { min-width: 0; max-width: clamp(34px,11cqw,72px); overflow: hidden; text-overflow: ellipsis; }
 .oh-seat[data-seat="0"] .oh-display-name { max-width: clamp(70px,26cqw,148px); }
 .oh-name small { font: 650 .82em/1 var(--figure); color: #c1cfbd; }
-.oh-ai-style { display: none; color: #b8dcb9; font: 650 clamp(11px,2.7cqw,13px)/1.15 var(--sans); }
+.oh-ai-style { display: none; flex: none; color: #b8dcb9; font-size: .9em; }
 .oh-stage[data-show-ai-style="true"] .oh-ai-style { display: block; }
+.oh-stage[data-show-ai-style="true"] .oh-seat:not([data-seat="0"]) :is(.oh-player,.oh-identity) {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.oh-stage[data-show-ai-style="true"] .oh-seat:not([data-seat="0"]) .oh-name {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0;
+}
 .oh-stack { font: 650 clamp(13px,3.45cqw,17px)/1 var(--figure); color: #fffae9; }
 .oh-stack small {font-size:.73em; font-weight:500;}
 .oh-action { display: flex; align-items: center; justify-content: center; white-space: nowrap; gap: 3px; min-height: 21px; margin-top: 3px; color: #eff1de; }
 .oh-status { font-size: clamp(13px,3.35cqw,17px); font-weight:650; line-height: 1.17; }
 .oh-wager { color: #f9db9f; font: 700 clamp(13px,3.15cqw,16px)/1 var(--figure); }
-.oh-board .pot-chips > .chip { height: calc(15px * var(--table-depth-scale)); }
 .oh-seat[data-actor="true"] .oh-avatar { border-color: #f8da92; outline: 2px solid #d7aa57; outline-offset: 2px; }
 body[data-phase="dealing"] .oh-seat:is([data-actor="true"],[data-won="true"]) .oh-status { visibility:hidden; }
 body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color:#98a890; outline:0; }
@@ -514,6 +524,7 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
     --high-y:25%; --mid-y:49%; --low-y:72%; --top-y:15%;
     --top-spread:10%;
   }
+  .oh-expanded[data-show-ai-style="true"] .oh-seat[data-spot] .oh-name { max-width: min(100%,17cqw); }
   .oh-expanded[data-seat-count="7"] {
     --high-x:17%; --high-y:32%;
     --top-spread:clamp(12%,21cqh,13.5%);
@@ -1724,6 +1735,20 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   --peel-y: 0%;
   --lift: 0px;
   --bend: 0deg;
+  --hero-covered-x: 0px;
+  --hero-covered-y: 6px;
+}
+@container table-stage (min-aspect-ratio: 1.45) and (max-height: 375px) {
+  .hm-hand {
+    --hero-covered-x: 6px;
+    --hero-covered-y: 0px;
+  }
+}
+@container table-stage (min-aspect-ratio: 1.45) and (max-height: 375px) and (max-width: 470px) {
+  .hm-hand {
+    --hero-covered-x: 9px;
+    --hero-covered-y: -15px;
+  }
 }
 .hm-hand:active { filter: none; }
 .hm-hand[data-dragging="true"] { cursor: grabbing; }
@@ -1758,14 +1783,14 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   transform: none;
   box-shadow: none;
 }
-.hm-hand[data-face-style="closeup"] .oh-index {
+.oh-stage[data-face-style="closeup"] .oh-index {
   inset: 4% 0;
   grid-template-rows: 1fr 1fr;
   place-items: center;
 }
-.hm-hand[data-face-style="closeup"] .oh-index b { font-size: calc(var(--card-width) * .68); line-height: 1; letter-spacing: -.04em; }
-.hm-hand[data-face-style="closeup"] .oh-index i { font-size: calc(var(--card-width) * .69); font-variant-emoji: text; }
-.hm-hand[data-face-style="closeup"] .oh-card > :not(.oh-index) { display: none; }
+.oh-stage[data-face-style="closeup"] .oh-index b { font-size: calc(var(--card-width) * .68); line-height: 1; letter-spacing: -.04em; }
+.oh-stage[data-face-style="closeup"] .oh-index i { font-size: calc(var(--card-width) * .69); font-variant-emoji: text; }
+.oh-stage[data-face-style="closeup"] .oh-card > :not(.oh-index) { display: none; }
 .hm-back {
   position: absolute;
   inset: 0;
@@ -1824,6 +1849,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .hm-hand[data-peeking="true"] .hm-curl { opacity: 1; }
 .hm-hand[data-dragging="true"] :is(.hm-sheet,.hm-back,.hm-curl) { transition: none; }
 .hm-hand[data-open="true"] :is(.hm-back,.hm-curl) { display: none; }
+.hm-hand[data-open="false"] { translate: var(--hero-covered-x) var(--hero-covered-y); }
 .hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback)[data-open="true"] {
   translate: 0 var(--hm-open-drop, 0px);
 }
@@ -1869,7 +1895,8 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 .hm-deck {
   --card-yaw: -12deg;
-  left: 39%; top: 27%;
+  z-index: 2;
+  left: 38%; top: 27%;
   transform: translate(-50%,-50%) perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw));
   transform-style: preserve-3d;
 }
@@ -1885,32 +1912,26 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   box-shadow: 0 2px 4px #071d16a6;
 }
 .hm-deck::after { transform: translateZ(-2px); background: #e3d1ae; }
-.hm-muck { left: 45%; top: 29%; transform: translate(-50%,-50%); }
-@media (orientation: landscape) {
-  @container table-stage (min-height: 376px) {
-    .hm-deck { left: 36%; }
-    .hm-muck { left: 40%; }
-  }
-}
+.hm-muck { left: 46.5%; top: 30%; transform: translate(-50%,-50%); }
 .hm-muck .hm-back {
   translate: calc(var(--card-width) * var(--scatter-x))
     calc(var(--card-width) * var(--scatter-y) * var(--table-depth-scale));
   transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw));
 }
 @media (orientation: landscape) {
-  .hm-deck { top: 24%; }
-  .hm-muck { top: 25.5%; }
+  .hm-deck { left: 35%; top: 24%; }
+  .hm-muck { left: 41.5%; top: 26.5%; }
   @container table-stage (max-height: 375px) {
-    .hm-deck { left: 36%; top: 21%; }
-    .hm-muck { left: 42%; top: 22%; }
+    .hm-deck { top: 21%; }
+    .hm-muck { left: 43%; top: 22.5%; }
     .oh-expanded .hm-deck { left: 35%; top: 32%; }
-    .oh-expanded .hm-muck { left: 27%; top: 42%; }
+    .oh-expanded .hm-muck { left: 26%; top: 43%; }
   }
   @container table-stage (max-height: 375px) and (max-width: 470px) {
-    .hm-deck { left: 34%; top: 16%; }
-    .hm-muck { left: 40%; top: 17%; }
-    .oh-expanded .hm-deck { left: 68%; top: 50%; }
-    .oh-expanded .hm-muck { left: 76%; top: 54%; }
+    .hm-deck { left: 33%; top: 16%; }
+    .hm-muck { left: 41%; top: 18%; }
+    .oh-expanded .hm-deck { left: 67%; top: 50%; }
+    .oh-expanded .hm-muck { left: 77%; top: 55%; }
   }
 }
 .oh-stage [data-hm-in-flight] { visibility: hidden; }
@@ -1923,6 +1944,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   aspect-ratio: 5/7;
   pointer-events: none;
 }
+.hm-card-flight:is([data-kind="burn"], [data-kind="fold"]) { z-index: 1; }
 .hm-card-flight > .hm-back {
   transform: perspective(var(--table-distance)) rotateX(var(--table-pitch))
     rotateZ(var(--card-yaw)) scale(var(--hm-flight-scale));
@@ -1976,6 +1998,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   height: 100%;
   pointer-events: none;
 }
+.hm-hero-canvas[data-folding] { z-index: 1; }
 
 .hm-hero-hole { padding: 0; filter: none; }
 
@@ -2012,7 +2035,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   --cm-coin: clamp(12px, min(3.5cqw, 3.9cqh), 23px);
   --cm-lip: clamp(1.4px, .32cqh, 2.4px);
 }
-.cm-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.cm-layer { position: absolute; inset: 0; pointer-events: none; }
 .cm-dock, .cm-flight {
   position: absolute;
   display: flex;
@@ -2023,6 +2046,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 .cm-dock {
   /* Keep an empty destination measurable during a push or a collection. */
+  z-index: 2;
   width: 1px;
   height: 1px;
   overflow: visible;
@@ -2031,34 +2055,23 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   /* Shorter tables leave less room between the player's chips and the rounded rail. */
   --bx: 32.5%;
   --by: calc(78% - clamp(0px, 119px - 23cqh, 30px) - max(0px, 16cqw - 12.5cqh + 2px));
-  --wx: 65.4%; --wy: 69%;
 }
-.cm-dock[data-owner="1"] { --bx: 26%; --by: 66%; --wx: 23%; --wy: 61%; }
-.cm-dock[data-owner="2"] { --bx: 28%; --by: 25%; --wx: 22%; --wy: 35%; }
-.cm-dock[data-owner="3"] { --bx: 60%; --by: 21%; --wx: 58%; --wy: 30%; }
-.cm-dock[data-owner="4"] { --bx: 72%; --by: 25%; --wx: 78%; --wy: 35%; }
-.cm-dock[data-owner="5"] { --bx: 74%; --by: 66%; --wx: 77%; --wy: 61%; }
+.cm-dock[data-owner="1"] { --bx: 26%; --by: 66%; }
+.cm-dock[data-owner="2"] { --bx: 28%; --by: 25%; }
+.cm-dock[data-owner="3"] { --bx: 60%; --by: 21%; }
+.cm-dock[data-owner="4"] { --bx: 72%; --by: 25%; }
+.cm-dock[data-owner="5"] { --bx: 74%; --by: 66%; }
 .cm-bank { left: var(--bx); top: var(--by); }
-.cm-bet { left: var(--wx); top: var(--wy); }
-.cm-flight { z-index: 1; }
+.cm-flight { z-index: 5; }
 .cm-bank[data-owner="0"] { --cm-coin: clamp(14px, min(4.5cqw, 4.8cqh), 27px); }
-.cm-bet, .cm-flight { --cm-coin: clamp(11px, min(3cqw, 3.4cqh), 19px); }
+.cm-flight { --cm-coin: clamp(11px, min(3cqw, 3.4cqh), 19px); }
 .cm-center {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: clamp(27px, 6.8cqw, 59px);
+  width: calc(var(--cm-coin) * 3.25);
   height: 16px;
-  --cm-coin: clamp(12px, min(3.3cqw, 3.9cqh), 23px);
-}
-.cm-amount {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + var(--cm-coin) * .5);
-  transform: translateX(-50%);
-  color: #fff2c8;
-  font: 700 clamp(10px, min(2.9cqw, 3cqh), 14px)/1 var(--figure);
-  text-shadow: 0 1px 2px #13251e, 0 0 4px #061c12;
+  --cm-coin: clamp(11px, min(3cqw, 3.4cqh), 19px);
 }
 .cm-pile {
   display: inline-flex;
@@ -2101,45 +2114,34 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .cm-value-2 { --face: #b95d49; --rim: #8e4035; --inlay: #f5d9ab; }
 .cm-value-3 { --face: #f0e6ce; --rim: #c6b897; --inlay: #746a5d; }
 
-@media (orientation: portrait) and (max-height: 690px) {
-  .cm-dock[data-owner="0"] { --wy: 70%; }
-}
-
-@media (orientation: portrait) {
-  @container table-stage (max-width: 430px) {
-    .cm-dock[data-owner="3"] { --wy: 27%; }
-  }
-}
-
 @media (orientation: landscape) {
   .cm-dock[data-owner="0"] {
     --bx: calc(50% - min(17.5cqw,136px)); --by: calc(79% - clamp(0px, 145px - 25cqh, 34px));
-    --wx: 61%; --wy: 66%;
   }
-  .cm-dock[data-owner="1"] { --bx: 17%; --by: 56%; --wx: 24%; --wy: 56%; }
-  .cm-dock[data-owner="2"] { --bx: 30%; --by: 26%; --wx: 32%; --wy: 35%; }
-  .cm-dock[data-owner="3"] { --bx: 58.5%; --by: 19%; --wx: 61%; --wy: 27%; }
-  .cm-dock[data-owner="4"] { --bx: 70%; --by: 26%; --wx: 68%; --wy: 35%; }
-  .cm-dock[data-owner="5"] { --bx: 83%; --by: 56%; --wx: 76%; --wy: 56%; }
+  .cm-dock[data-owner="1"] { --bx: 17%; --by: 56%; }
+  .cm-dock[data-owner="2"] { --bx: 30%; --by: 26%; }
+  .cm-dock[data-owner="3"] { --bx: 58.5%; --by: 19%; }
+  .cm-dock[data-owner="4"] { --bx: 70%; --by: 26%; }
+  .cm-dock[data-owner="5"] { --bx: 83%; --by: 56%; }
 }
 
 @container table-stage (min-aspect-ratio: 1.45) and (max-height: 375px) {
   .cm-dock[data-owner="0"] { --bx: 31%; --by: 64%; }
-  .cm-dock[data-owner="1"] { --bx: 21.5%; --by: 60%; --wx: 28.5%; }
+  .cm-dock[data-owner="1"] { --bx: 21.5%; --by: 60%; }
   .cm-dock[data-owner="2"] { --bx: 31.5%; --by: 30%; }
-  .cm-dock[data-owner="3"] { --bx: 57%; --by: 26%; --wx: 61%; --wy: 33%; }
+  .cm-dock[data-owner="3"] { --bx: 57%; --by: 26%; }
   .cm-dock[data-owner="4"] { --bx: 68.5%; --by: 30%; }
-  .cm-dock[data-owner="5"] { --bx: 78.5%; --by: 60%; --wx: 71.5%; }
+  .cm-dock[data-owner="5"] { --bx: 78.5%; --by: 60%; }
 }
 
 @container table-stage (min-aspect-ratio: 1.45) and (max-height: 375px) and (max-width: 470px) {
-  .cm-dock[data-owner="3"] { --bx: 64.8%; --by: 18%; --wx: 57.4%; --wy: 14%; }
+  .cm-dock[data-owner="3"] { --bx: 64.8%; --by: 18%; }
 }
 
 @container table-stage (min-aspect-ratio: 1.45) and (max-height: 375px) and (max-width: 430px) {
   .cm-dock[data-owner="0"] { --bx: 33%; --by: 65%; }
-  .cm-dock[data-owner="1"] { --bx: 24%; --by: 57%; --wx: 32%; }
-  .cm-dock[data-owner="5"] { --bx: 76%; --by: 57%; --wx: 68%; }
+  .cm-dock[data-owner="1"] { --bx: 24%; --by: 57%; }
+  .cm-dock[data-owner="5"] { --bx: 76%; --by: 57%; }
 }
 </style>
 </head>
@@ -5601,10 +5603,12 @@ window.OneHandsEnglish = Object.freeze({
       const cameraGather = fixedGather ?? framing;
       const aspect = frame ? frame.width / frame.height : w/h;
       const scaleX = frame ? frame.width / canvasWidth : 1, scaleY = frame ? frame.height / canvasHeight : 1;
-      const offsetX = frame ? 2*frame.x / canvasWidth + scaleX - 1 : 0;
-      const offsetY = frame ? 1 - 2*frame.y / canvasHeight - scaleY : 0;
-      const openBottom = frame?.openBottom;
       const opening = smooth(Math.min(poses[0].flip,poses[1].flip));
+      const frameX = frame ? frame.x + (frame.coveredX ?? 0) * (1 - opening) : 0;
+      const frameY = frame ? frame.y + (frame.coveredY ?? 0) * (1 - opening) : 0;
+      const offsetX = frame ? 2*frameX / canvasWidth + scaleX - 1 : 0;
+      const offsetY = frame ? 1 - 2*frameY / canvasHeight - scaleY : 0;
+      const openBottom = frame?.openBottom;
       const standing = openBottom === undefined ? 0 : opening;
       const lean = openLean*opening;
       if (aspect !== lastAspect || side !== lastSide || left !== lastLeft || right !== lastRight ||
@@ -5994,12 +5998,14 @@ window.OneHandsEnglish = Object.freeze({
 
     let back;
     const faces = new Map();
+    const closeup = {...PeekTextures.classic, ...PeekTextures.closeup};
+    let faceSkin = PeekTextures.classic;
     try { back = upload(PeekTextures.createArtwork([]).back); }
     catch (error) { destroy(); throw error; }
     gl.enable(gl.CULL_FACE);
     gl.enable(gl.DEPTH_TEST);
 
-    function draw(cards, tablePitch) {
+    function draw(cards, tablePitch, faceStyle) {
       const rect = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1,2);
       const w = Math.max(1,Math.round(rect.width*dpr)), h = Math.max(1,Math.round(rect.height*dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -6009,12 +6015,14 @@ window.OneHandsEnglish = Object.freeze({
       const s = Math.sin(pitch), c = Math.cos(pitch);
       gl.uniform2f(view,s,c);
       gl.uniform3f(eye,0,30*s,30*c);
+      const skin = faceStyle === 'closeup' ? closeup : PeekTextures.classic;
       const active = new Set(cards.map(card => card.code));
       for (const [code,texture] of faces) {
-        if (active.has(code)) continue;
+        if (faceSkin === skin && active.has(code)) continue;
         gl.deleteTexture(texture);
         faces.delete(code);
       }
+      faceSkin = skin;
       for (const [index,{x,y,originX = x,originY = y,distance = 1100,width:paperWidth,tilt,yaw,code}] of cards.entries()) {
         // Preserve the order of physical piles and incoming cards while still
         // depth-testing the two skins and cut edge of each card.
@@ -6029,7 +6037,7 @@ window.OneHandsEnglish = Object.freeze({
         gl.drawElements(gl.TRIANGLES,skinCount,gl.UNSIGNED_SHORT,0);
         if (code && !faces.has(code)) {
           const {face} = PeekCards.fromCode(code);
-          faces.set(code,upload(PeekTextures.createFaceImage(face,{width:256,height:512})));
+          faces.set(code,upload(PeekTextures.createFaceImage(face,{width:256,height:512,skin})));
         }
         gl.uniform1i(material,code ? 1 : 0);
         gl.bindTexture(gl.TEXTURE_2D,code ? faces.get(code) : back);
@@ -6203,7 +6211,6 @@ window.OneHandsEnglish = Object.freeze({
       let preferences = HandPreferences.current();
       const button = node('button','hm-hand hm-hero-input');
       button.type = 'button';
-      button.dataset.faceStyle = preferences.faceStyle;
       for (const face of faces) {
         const unit = node('span','hm-unit');
         const sheet = node('span','hm-sheet');
@@ -6255,10 +6262,13 @@ window.OneHandsEnglish = Object.freeze({
         if (!rect.width || !rect.height || !handRect.width) return false;
         const width = handRect.width*.94;
         const height = handRect.height*(handRect.height <= 56 ? 1.65 : 1.8);
+        const style = getComputedStyle(button);
         frame = {
-          x:handRect.left-rect.left+(handRect.width-width)/2,
+          x:home.left-rect.left+(home.width-width)/2,
           y:home.top-rect.top+handRect.height*.52-height*.67,
-          width,height,openBottom: openBottom-rect.top
+          width,height,openBottom: openBottom-rect.top,
+          coveredX: parseFloat(style.getPropertyValue('--hero-covered-x')) || 0,
+          coveredY: parseFloat(style.getPropertyValue('--hero-covered-y')) || 0
         };
         tablePitch = parseFloat(getComputedStyle(stage).getPropertyValue('--table-pitch'));
         dirtySize = false;
@@ -6407,6 +6417,7 @@ window.OneHandsEnglish = Object.freeze({
           flightsAt(time);
           if (contextLost) notifyCardsMove(cardBounds());
         }
+        canvas.toggleAttribute('data-folding', Boolean(folding && time >= folding.track.start));
         canvas.hidden = contextLost || (mucked && !folding);
         if (!moving || turning) syncButton();
         if (turning || slideTween || folding || deals?.some(track =>
@@ -6746,7 +6757,6 @@ window.OneHandsEnglish = Object.freeze({
       const unsubscribe = HandPreferences.subscribe((next, previous) => {
         preferences = next;
         if (next.faceStyle !== previous.faceStyle) {
-          button.dataset.faceStyle = next.faceStyle;
           syncButton();
           try {
             art = cardArtwork(cards, next.faceStyle);
@@ -6892,7 +6902,6 @@ window.OneHandsEnglish = Object.freeze({
     }
 
     function syncOpenLayout({faceStyle, keepOpenStack}) {
-      button.dataset.faceStyle = faceStyle;
       button.dataset.spreadOpen = String(hand.open && (!keepOpenStack || faceStyle === 'closeup'));
     }
 
@@ -7533,10 +7542,6 @@ window.OneHandsEnglish = Object.freeze({
       });
     };
 
-    const deck = stage.querySelector('.hm-deck > .hm-back');
-    if (deck) {
-      for (const offset of [3, 1.5, 0]) add(deck, 0, backPose(deck).yaw, null, deck.offsetWidth, offset);
-    }
     for (const card of stage.querySelectorAll('.hm-muck > .hm-back:not([data-hm-in-flight])')) {
       add(card, 0, backPose(card).yaw);
     }
@@ -7572,13 +7577,23 @@ window.OneHandsEnglish = Object.freeze({
       }
     }
 
-    for (const flight of stage.querySelectorAll('.hm-card-flight')) {
+    function addFlight(flight) {
       const style = getComputedStyle(flight);
-      if (Number(style.opacity) < .05) continue;
+      if (Number(style.opacity) < .05) return;
       const scale = parseFloat(style.getPropertyValue('--hm-flight-scale')) || 1;
       const {yaw} = backPose(flight);
       add(flight.firstElementChild, 0, yaw, null, flight.offsetWidth * scale);
     }
+    // Later cards occupy closer depth ranges. The deck covers discards even
+    // during a fold or burn, while cards being dealt can lift off the top.
+    const discarded = '[data-kind="burn"], [data-kind="fold"]';
+    for (const flight of stage.querySelectorAll('.hm-card-flight:is(' + discarded + ')')) addFlight(flight);
+    const deck = stage.querySelector('.hm-deck > .hm-back');
+    if (deck) {
+      const {yaw} = backPose(deck);
+      for (const offset of [3, 1.5, 0]) add(deck, 0, yaw, null, deck.offsetWidth, offset);
+    }
+    for (const flight of stage.querySelectorAll('.hm-card-flight:not(' + discarded + ')')) addFlight(flight);
     return cards;
   }
 
@@ -7601,7 +7616,7 @@ window.OneHandsEnglish = Object.freeze({
       if (!area.width || !area.height) return;
       try {
         const pitch = parseFloat(getComputedStyle(stage).getPropertyValue('--table-pitch'));
-        renderer.draw(collectCards(stage, area), pitch);
+        renderer.draw(collectCards(stage, area), pitch, stage.dataset.faceStyle);
         stage.classList.add('has-table-card-3d');
       } catch {
         renderer.destroy();
@@ -7633,12 +7648,18 @@ window.OneHandsEnglish = Object.freeze({
     canvas.addEventListener('webglcontextrestored', start);
     const resize = new ResizeObserver(requestDraw);
     const land = new MutationObserver(requestDraw);
+    const unsubscribe = HandPreferences.subscribe((next, previous) => {
+      if (!stage || next.faceStyle === previous.faceStyle) return;
+      stage.dataset.faceStyle = next.faceStyle;
+      requestDraw();
+    });
     start();
 
     return {
       update(next) {
         if (stage !== next) {
           stage = next;
+          stage.dataset.faceStyle = HandPreferences.current().faceStyle;
           stage.append(canvas);
           land.disconnect();
           land.observe(stage, {subtree: true, attributes: true, attributeFilter: ['data-hm-in-flight']});
@@ -7649,6 +7670,7 @@ window.OneHandsEnglish = Object.freeze({
         requestDraw();
       },
       destroy() {
+        unsubscribe();
         resize.disconnect();
         land.disconnect();
         canvas.removeEventListener('webglcontextlost', contextLost);
@@ -7682,6 +7704,7 @@ window.OneHandsEnglish = Object.freeze({
 
   const active = new WeakMap();
   const waitingAwards = new WeakMap();
+  const awarding = new WeakSet();
   const layouts = new WeakMap();
   const denominations = [25, 5, 1, 0.5];
   const pushes = new Set(['bet', 'raise', 'call']);
@@ -7731,79 +7754,71 @@ window.OneHandsEnglish = Object.freeze({
     return row;
   }
 
-  function mark(anchor, chips, label, amounts) {
+  function mark(anchor, chips) {
     const signature = chips.join(',');
     if (anchor.dataset.chips === signature) return;
     anchor.dataset.chips = signature;
     const amount = valueOf(chips);
     anchor.dataset.amount = amount;
     anchor.replaceChildren();
-    if (!amount) {
-      anchor.setAttribute('aria-hidden', 'true');
-      return;
-    }
-    anchor.append(pile(chips));
-    if (label) {
-      anchor.removeAttribute('aria-hidden');
-      anchor.setAttribute('aria-label', label + ' ' + amounts.format(amount));
-      const number = node('cm-amount');
-      number.setAttribute('aria-hidden', 'true');
-      number.textContent = amounts.value(amount);
-      anchor.append(number);
-    }
+    if (amount) anchor.append(pile(chips));
   }
 
   function docks(stage, state) {
     const layer = node('cm-layer');
-    stage.classList.add('cm-equipped');
     stage.querySelector('.cm-layer')?.remove();
     stage.append(layer);
     const center = stage.querySelector('.pot-chips');
-    center.classList.add('cm-center');
-    center.removeAttribute('data-chips');
-    const seats = state.seats.map(seat => {
+    const compact = stage.classList.contains('oh-expanded');
+    const seats = state.seats.map(({id}) => {
+      const stack = stage.querySelector('.oh-seat[data-seat="' + id + '"] .oh-stack');
+      if (compact) return {stack, origin:stack};
       const bank = node('cm-dock cm-bank');
-      const wager = node('cm-dock cm-bet');
-      bank.dataset.owner = wager.dataset.owner = seat.id;
+      bank.dataset.owner = id;
       bank.setAttribute('aria-hidden', 'true');
-      wager.setAttribute('role', 'img');
-      layer.append(bank, wager);
-      return {bank, wager, label:seat.name + '本轮已投入'};
+      layer.append(bank);
+      return {stack, origin:bank, bank};
     });
     return {layer, seats, center};
   }
 
-  const frontAmount = (state, seat) => state.phase === 'deal' || state.outcome ? 0 : seat.inStreet;
-
-  function layoutFor(element, state, handId) {
+  function layoutFor(element, state, handId, opening) {
     const kept = layouts.get(element);
-    const front = state.seats.map(seat => frontAmount(state, seat));
-    if (kept && kept.handId === handId && valueOf(kept.middle) === state.pot - sum(front) &&
-        state.seats.every(({id, stack}) => valueOf(kept.reserves[id]) === stack && valueOf(kept.bets[id]) === front[id])) {
-      return kept;
-    }
-    // On reload, each seat's earlier contributions provide a reasonable mix for the centre.
-    const middle = state.outcome ? makeChange(0) : state.seats.reduce(
-      (chips, seat) => combine(chips, makeChange(seat.totalIn - front[seat.id])), makeChange(0));
-    const layout = {handId, middle, bets:front.map(n => makeChange(n)),
-      reserves:state.seats.map(seat => makeChange(seat.stack, true))};
+    if (!opening && kept?.handId === handId && valueOf(kept.middle) === state.pot &&
+        state.seats.every(({id, stack}) => valueOf(kept.reserves[id]) === stack)) return kept;
+    // Recreate the visible mix from the actual contributions when resuming a hand.
+    const middle = opening || state.outcome ? makeChange(0) : state.seats.reduce(
+      (chips, seat) => combine(chips, makeChange(seat.totalIn)), makeChange(0));
+    const layout = {handId, middle,
+      reserves:state.seats.map(seat => makeChange(seat.stack + (opening ? seat.inStreet : 0), true))};
     layouts.set(element, layout);
     return layout;
   }
 
   function mount(element, state, options = {}) {
-    const {handId = state.handNumber, previousState, events = [], showdownDelay = 0, amounts = HandPreferences.amounts(state.config)} = options;
+    const {handId = state.handNumber, previousState, events = [], awardDelay = 0,
+      amounts = HandPreferences.amounts(state.config), onAwardsComplete} = options;
     finish(element);
     const stage = element.querySelector('.oh-stage');
     const {layer, center, seats} = docks(stage, state);
-    const closed = state.phase === 'deal' || Boolean(state.outcome);
-    const continuous = previousState && previousState.handNumber === state.handNumber && events.length > 0;
-    const animate = continuous && !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && layer.animate;
-    const layout = layoutFor(element, continuous ? previousState : state, handId);
-    const {reserves, bets} = layout;
-    const bank = (id, chips) => mark(seats[id].bank, chips);
-    const bet = (id, chips) => mark(seats[id].wager, chips, seats[id].label, amounts);
-    const collected = chips => mark(center, chips);
+    const opening = options.deal && !previousState && layouts.get(element)?.handId !== handId;
+    const continuous = previousState?.handNumber === state.handNumber && events.length > 0;
+    const steps = opening ? state.seats.filter(seat => seat.inStreet > 0)
+      .map(seat => ({seat:seat.id, amount:seat.inStreet, action:'bet'})) : events;
+    const animate = (continuous || opening) && !document.hidden &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches && layer.animate;
+    const layout = layoutFor(element, continuous ? previousState : state, handId, opening);
+    const {reserves} = layout;
+    const potValue = stage.querySelector('.pot strong');
+    const bank = (id, chips) => {
+      const {stack, bank} = seats[id];
+      if (bank) mark(bank, chips);
+      stack.firstChild.nodeValue = amounts.value(valueOf(chips)) + ' ';
+    };
+    const collected = chips => {
+      mark(center, chips);
+      if (!state.outcome) potValue.textContent = amounts.value(valueOf(chips));
+    };
     const timers = [];
     const flights = new Set();
 
@@ -7814,12 +7829,12 @@ window.OneHandsEnglish = Object.freeze({
         item.remove();
       });
       flights.clear();
-      seats.forEach((_, id) => { bank(id, reserves[id]); bet(id, bets[id]); });
+      seats.forEach((_, id) => bank(id, reserves[id]));
       collected(layout.middle);
     }
 
     settle();
-    if (!continuous) return 0;
+    if (!continuous && !opening) return 0;
 
     function at(time, callback) {
       if (!animate) return;
@@ -7839,91 +7854,76 @@ window.OneHandsEnglish = Object.freeze({
       const point = anchor => {
         const r = anchor.getBoundingClientRect();
         return {
-          left: ((r.left + r.width / 2 - base.left) / base.width * 100) + '%',
-          top: ((r.top + r.height / 2 - base.top) / base.height * 100) + '%'
+          x: (r.left + r.width / 2 - base.left) / base.width * 100,
+          y: (r.top + r.height / 2 - base.top) / base.height * 100
         };
       };
+      const start = point(source), end = point(target);
+      const at = ({x,y}, lift, angle) => ({left:x + '%', top:y + '%',
+        transform:'translate(-50%, calc(-50% - ' + lift + 'px)) rotate(' + angle + 'deg)'});
       const motion = item.animate([
-        {...point(source), transform:'translate(-50%, -50%) rotate(-5deg)'},
-        {...point(target), transform:'translate(-50%, -50%) rotate(2deg)'}
+        at(start, 0, -5),
+        {...at({x:(start.x + end.x) / 2, y:(start.y + end.y) / 2}, 10, 6), offset:.48},
+        at(end, 0, 0)
       ], {duration, easing:'cubic-bezier(.29,.04,.2,1)', fill:'forwards'});
       motion.onfinish = () => { flights.delete(item); item.remove(); };
     }
 
     let time = 0;
 
-    for (const event of events) {
-      const {seat:id, amount, action} = event;
+    for (const {seat:id, amount, action} of steps) {
       if (!amount || (!pushes.has(action) && action !== 'return')) continue;
-      const dock = seats[id];
+      const origin = seats[id].origin;
       const refund = action === 'return';
-      const {rest, moved} = take(refund ? bets[id] : reserves[id], amount);
+      const {rest, moved} = take(refund ? layout.middle : reserves[id], amount);
       const newBank = reserves[id] = refund ? combine(reserves[id], moved) : rest;
-      const newBet = bets[id] = refund ? rest : combine(bets[id], moved);
+      const newCenter = layout.middle = refund ? rest : combine(layout.middle, moved);
+      const duration = 340;
       at(time, () => {
-        if (refund) {
-          bet(id, newBet);
-          slide(dock.wager, dock.bank, moved, 290, 'refund');
-        } else {
-          bank(id, newBank);
-          slide(dock.bank, dock.wager, moved, 290, 'push');
-        }
+        if (refund) collected(newCenter);
+        else bank(id, newBank);
+        slide(refund ? center : origin, refund ? origin : center, moved, duration, refund ? 'refund' : 'push');
       });
-      time += 290;
-      at(time, () => { if (refund) bank(id, newBank); else bet(id, newBet); });
-    }
-
-    if (closed && bets.some(chips => valueOf(chips) > 0)) {
-      // Leave the completed bet in front of its owner for a beat before raking it in.
-      time += 220;
-      const arrivals = [];
-      bets.forEach((chips, id) => {
-        if (!valueOf(chips)) return;
-        const dock = seats[id];
-        const depart = time + arrivals.length * 25;
-        const arrive = depart + 390;
-        const newCenter = layout.middle = combine(layout.middle, chips);
-        const empty = bets[id] = makeChange(0);
-        at(depart, () => {
-          bet(id, empty);
-          slide(dock.wager, center, chips, 390, 'gather');
-        });
-        at(arrive, () => collected(newCenter));
-        arrivals.push(arrive);
-      });
-      time = arrivals.at(-1);
+      time += duration;
+      at(time, () => { if (refund) bank(id, newBank); else collected(newCenter); });
     }
 
     const awards = [];
     let awardsAfter = 0;
     if (state.outcome) {
-      awardsAfter = time = Math.max(time, showdownDelay);
+      awardsAfter = time = Math.max(time, awardDelay);
       for (const pot of state.outcome.pots) {
-        time += 160;
+        time += 130;
         for (const {seat:id, amount} of pot.awards) {
           if (!amount) continue;
           const {rest, moved} = take(layout.middle, amount);
           layout.middle = rest;
           const newBank = reserves[id] = combine(reserves[id], moved);
-          awards.push([time, () => slide(center, seats[id].bank, moved, 430, 'award')]);
+          awards.push([time, () => {
+            slide(center, seats[id].origin, moved, 430, 'award');
+            collected(rest);
+          }]);
           awards.push([time + 430, () => bank(id, newBank)]);
+          time += 75;
         }
-        const remaining = layout.middle;
-        awards.push([time, () => collected(remaining)]);
-        time += 430;
+        time += 355;
       }
     }
 
     if (time && animate) {
       active.set(element, settle);
+      if (awards.length) awarding.add(element);
       function startAwards() {
         for (const [when, callback] of awards) at(when - awardsAfter, callback);
         // A subsequent commit or an interrupted page settles immediately through finish().
-        at(time - awardsAfter + 24, () => finish(element));
+        at(time - awardsAfter + 24, () => {
+          finish(element);
+          if (awards.length) onAwardsComplete?.();
+        });
       }
       at(awardsAfter, () => {
         // Card flips can finish later than their nominal duration on a slow frame.
-        if (showdownDelay && HandMotion.isRevealing(element)) waitingAwards.set(element, startAwards);
+        if (awards.length && HandMotion.isRevealing(element)) waitingAwards.set(element, startAwards);
         else startAwards();
       });
     } else {
@@ -7942,10 +7942,11 @@ window.OneHandsEnglish = Object.freeze({
     const settle = active.get(element);
     active.delete(element);
     waitingAwards.delete(element);
+    awarding.delete(element);
     settle?.();
   }
 
-  window.ChipMotion = Object.freeze({mount, finish, revealComplete});
+  window.ChipMotion = Object.freeze({mount, finish, revealComplete, isAwarding:element => awarding.has(element)});
 })();
 </script>
 <script>(() => {
@@ -8034,22 +8035,22 @@ window.OneHandsEnglish = Object.freeze({
       '</div></div>' : portraitWrap;
     const speaking = actionEvent?.seat === seat.id;
     const wagerLabel = '本轮已投入 ' + amounts.format(seat.inStreet);
-    const chips = expanded && seat.inStreet > 0 && !state.outcome ?
+    const chips = seat.inStreet > 0 && state.phase !== 'deal' && !state.outcome ?
       '<span class="oh-wager" aria-label="' + wagerLabel + '" title="' + wagerLabel + '">' +
       amounts.value(seat.inStreet) + '</span>' : '';
     const hole = hero && canShow ? '<div class="oh-hole" aria-label="你的底牌">' + seat.cards.map(code => card(code)).join('') + '</div>' : '';
     const spot = opponentSpots[state.seats.length]?.[seat.id - 1];
     const style = !hero && globalThis.OpponentStyles?.labels?.[seat.style];
     const styleNote = style ? '<span class="oh-ai-style">' +
-      '<span aria-hidden="true">' + escape(seat.style === 'GTO' ? 'GTO' : style) + '</span>' +
+      '<span aria-hidden="true">（' + escape(seat.style === 'GTO' ? 'GTO' : style) + '）</span>' +
       '<span class="sr">牌风：' + escape(style) + '</span></span>' : '';
     return '<div class="oh-seat" data-seat="' + seat.id + '"' + (spot ? ' data-spot="' + spot + '"' : '') +
       ' data-folded="' + seat.folded + '" data-actor="' +
       current + '" data-won="' + Boolean(won) + '" data-dealer="' + isDealer + '" data-speaking="' + speaking + '">' + hole +
       '<div class="oh-player">' + playerView +
-      '<div class="oh-identity"><span class="oh-name">' +
+      '<div class="oh-identity"><span class="oh-name"><span class="oh-name-label">' +
       '<span class="oh-display-name" dir="auto" title="' + escape(seat.name) + '">' + escape(seat.name) +
-      '</span> <small>' + escape(seat.position) + '</small></span>' + styleNote +
+      '</span>' + styleNote + '</span> <small>' + escape(seat.position) + '</small></span>' +
       '<strong class="oh-stack">' + amounts.value(seat.stack) + ' <small>' + amounts.unit + '</small></strong></div>' +
       (hero ? dealer : '') + '</div>' +
       '<div class="oh-action">' + (text ? '<span class="oh-status" title="' + escape(text) + '">' + escape(text) + '</span>' : '') +
@@ -8084,7 +8085,7 @@ window.OneHandsEnglish = Object.freeze({
     const cy = anchor.top + Math.min(12, anchor.height / 3);
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
     const cards = hero ? cardBounds ?? HandMotion.heroCardBounds(element) : null;
-    const obstacles = [...element.querySelectorAll('.oh-board,.oh-portrait-wrap,.oh-showcard,.oh-identity,.oh-dealer,.oh-status,.oh-wager,.cm-dock .cm-pile,.cm-amount')]
+    const obstacles = [...element.querySelectorAll('.oh-board,.oh-portrait-wrap,.oh-showcard,.oh-identity,.oh-dealer,.oh-status,.oh-wager,.cm-dock .cm-pile')]
       .map(node => node.getBoundingClientRect());
     if (hero) obstacles.push(anchor);
     if (cards?.length) {
@@ -8157,14 +8158,12 @@ window.OneHandsEnglish = Object.freeze({
     const marks = Object.keys(streetNames).map(key => '<i class="' + (key === state.street ? 'now' : '') + '"></i>').join('');
     const pot = state.outcome ? state.outcome.pot : state.pot;
     const expanded = Boolean(opponentSpots[state.seats.length]);
-    const potChips = expanded ? '<i class="chip"></i><i class="chip chip-clay"></i>' : '';
-    if (expanded) ChipMotion.finish(element);
     element.dataset.phase = state.phase;
     const frame = document.createElement('template');
-    frame.innerHTML = '<div class="oh-stage' + (expanded ? ' oh-expanded' : '') + '" data-seat-count="' + state.seats.length +
+    frame.innerHTML = '<div class="oh-stage cm-equipped' + (expanded ? ' oh-expanded' : '') + '" data-seat-count="' + state.seats.length +
       '" data-show-ai-style="' + Boolean(showAiStyle) +
       '"><div class="oh-table-art" aria-hidden="true"><div class="rail"><div class="cloth"></div></div></div>' +
-      '<div class="oh-board"><div class="pot"><span class="pot-chips" aria-hidden="true">' + potChips + '</span>' +
+      '<div class="oh-board"><div class="pot"><span class="pot-chips cm-center" aria-hidden="true"></span>' +
       '<span class="pot-label">' + (state.outcome ? '结算底池' : '总底池') + '</span><strong>' + amounts.value(pot) +
       '</strong><small>' + amounts.unit + '</small></div>' +
       '<div class="oh-community" aria-label="公共牌">' + community + '</div>' +
@@ -8203,8 +8202,8 @@ window.OneHandsEnglish = Object.freeze({
         if (bubble) placeSpeech(element, seat, bubble, bounds);
       }
     });
-    const chipDuration = expanded ? 0 : ChipMotion.mount(element, state, {
-      ...options, amounts, showdownDelay: state.outcome?.showdown ? cardMotion.revealDuration : 0
+    const chipDuration = ChipMotion.mount(element, state, {
+      ...options, amounts, awardDelay: state.outcome ? cardMotion.duration : 0
     });
     const bubble = element.querySelector('.oh-speech');
     if (bubble) {
@@ -17276,6 +17275,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
           dealingGame = null;
           render();
         }),
+        onAwardsComplete:() => queueMicrotask(() => {
+          if (!atTable || document.hidden || game !== expected || generation !== presentationGeneration) return;
+          render({keepSchedule:true});
+        }),
         onRevealComplete:() => queueMicrotask(() => {
           if (!atTable || document.hidden || game !== expected || generation !== presentationGeneration ||
               HandMotion.isRevealing(table)) return;
@@ -17289,12 +17292,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       if (gameChanged) motionUntil = performance.now() + (duration || 0) + 100;
     }
     const revealing = HandMotion.isRevealing(table);
-    const presenting = dealing || revealing;
+    const paying = ChipMotion.isAwarding(table);
+    const presenting = dealing || revealing || paying;
     document.body.dataset.phase = presenting ? 'dealing' : state.phase;
     const options = !presenting && state.phase === 'hero' ? Hand.legal(game) : null;
     const tableFinished = !presenting && Boolean(resultInfo) && !Hand.canNext(game);
     const [title, resultDetail] = dealing ? ['正在发底牌', '向在座牌手依次发两张底牌。'] :
       revealing ? [state.outcome ? '正在摊牌' : '正在发' + streets[state.street], ''] :
+      paying ? ['正在派彩', '筹码正在发给获池牌手。'] :
       resultInfo ? [resultInfo.title, resultInfo.detail] : describe(state, options, amounts);
     const detail = tableFinished ? resultDetail + ' 所有对手筹码已用完，本桌结束。' : resultDetail;
     byId('street').textContent = streets[state.street];
@@ -17540,7 +17545,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   byId('leave').addEventListener('click', returnToLobby);
   byId('commands').addEventListener('click', event => {
     const button = event.target.closest('[data-action]');
-    if (!button || !atTable || dealingGame || HandMotion.isRevealing(table) || event.detail > 1 || newerTable()) return;
+    if (!button || !atTable || dealingGame || HandMotion.isRevealing(table) || ChipMotion.isAwarding(table) || event.detail > 1 || newerTable()) return;
     const action = button.dataset.action;
     if (action === 'lobby') return returnToLobby();
     if (action === 'size') return openSize();
