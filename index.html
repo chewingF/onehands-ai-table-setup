@@ -7539,7 +7539,7 @@ window.OneHandsEnglish = Object.freeze({
     card.setAttribute('aria-hidden', 'true');
     face.before(card);
     card.append(face, back());
-    const duration = 218;
+    const duration = 180;
     const animation = card.animate([
       {transform:'perspective(420px) rotateY(180deg)'},
       {transform:'perspective(420px) translateY(-2px) rotateY(78deg)', offset:.55},
@@ -7569,13 +7569,13 @@ window.OneHandsEnglish = Object.freeze({
     const faces = [...stage.querySelectorAll('.oh-community .oh-card')].slice(-count);
     const origin = center(deck.firstElementChild);
     const burned = muck.lastElementChild;
-    const burn = flyCard(stage, origin, center(burned), burned, 'burn', {duration:156,yaw:-8});
+    const burn = flyCard(stage, origin, center(burned), burned, 'burn', {duration:125,yaw:-8});
     const flights = [burn];
-    const dealStart = burn.duration + 8, dealGap = 62, travel = 220;
-    const reveal = dealStart + dealGap*(faces.length-1) + travel + 18;
+    const dealStart = burn.duration + 8, dealGap = 48, travel = 185;
+    const reveal = dealStart + dealGap*(faces.length-1) + travel + 12;
     faces.forEach((face,i) => {
       const target = center(face);
-      const turn = flipCard(face, reveal+i*32);
+      const turn = flipCard(face, reveal+i*26);
       flights.push(flyCard(stage, origin, target, turn.card, 'board', {delay:dealStart+i*dealGap,duration:travel,yaw:-11}));
       flights.push(turn);
     });
@@ -7713,7 +7713,7 @@ window.OneHandsEnglish = Object.freeze({
     }
     mountFlights(stage, moves.filter(move => move.flight));
     for (const {round, flight, stock, target, landing} of moves) {
-      const timing = {duration:275, delay:flights.length * 84};
+      const timing = {duration:220, delay:flights.length * 52};
       if (!flight) {
         const heroFlight = hand.hero.deal(round, deck, timing);
         flights.push(heroFlight);
@@ -17257,6 +17257,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const storageKey = 'onehands.simulation.v2';
   const soundKey = 'onehands.table.sound';
   const decisionTime = 15_000;
+  const opponentDelay = 650;
+  const betweenStreetsDelay = 400;
+  const openingDelay = 120;
   const decisions = new Set(['fold','check','call','bet','raise']);
   const soundSupported = Boolean(window.AudioContext || window.webkitAudioContext);
   const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
@@ -17463,12 +17466,12 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
     return tick();
   }
-  function schedule() {
+  function schedule(afterOpeningDeal) {
     stopTimer();
     if (!atTable || document.hidden || !game || dealingGame || !['opponent','deal'].includes(game.phase)) return;
     const expected = game;
     const id = scheduleId;
-    const delay = game.phase === 'deal' && !actionEvent ? 850 : 1200;
+    const delay = afterOpeningDeal ? openingDelay : game.phase === 'deal' && !actionEvent ? betweenStreetsDelay : opponentDelay;
     function advance() {
       if (id !== scheduleId || !atTable || document.hidden || game !== expected || newerTable()) return;
       timer = undefined;
@@ -17627,7 +17630,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (last && Number.isInteger(last.seat) && last.text) detail = state.seats[last.seat].name + ' · ' + amounts.formatEvent(last);
     return [actor.name + '行动中', me.folded ? '你已弃牌。' + detail : detail];
   }
-  function render({keepSchedule = false, ...transition} = {}) {
+  function render({keepSchedule = false, afterOpeningDeal = false, ...transition} = {}) {
     if (!atTable || !game) return;
     const dealing = dealingGame === game;
     const gameChanged = drawnGame !== game;
@@ -17657,7 +17660,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         onDealComplete:() => queueMicrotask(() => {
           if (dealingGame !== expected) return;
           dealingGame = null;
-          render();
+          render({afterOpeningDeal:true});
         }),
         onAwardsComplete:() => queueMicrotask(() => {
           if (!atTable || document.hidden || game !== expected || generation !== presentationGeneration) return;
@@ -17744,7 +17747,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
           actions.querySelector('[data-action="payouts"]')?.focus({preventScroll:true});
       });
     }
-    if (!keepSchedule || timer === undefined) schedule();
+    if (!keepSchedule || timer === undefined) schedule(afterOpeningDeal);
   }
 
   function textNode(tag, value, className) {
