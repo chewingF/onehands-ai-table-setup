@@ -340,11 +340,11 @@ dialog li span {min-width:94px;} dialog li b {font-weight:450;}
   position: absolute; z-index: 2; left: var(--seat-x); top: var(--seat-y); transform: translate(-50%,-50%);
   display: grid; justify-items: center; width: clamp(65px,22cqw,110px);
 }
-.oh-seat[data-seat="1"] { --seat-x: 14%; --seat-y: 62%; }
+.oh-seat[data-seat="1"] { --seat-x: 14%; --seat-y: calc(62% + var(--six-lower-seat-shift, 0px)); }
 .oh-seat[data-seat="2"] { --seat-x: 16%; --seat-y: 23%; }
 .oh-seat[data-seat="3"] { --seat-x: 50%; --seat-y: 14%; }
 .oh-seat[data-seat="4"] { --seat-x: 84%; --seat-y: 23%; }
-.oh-seat[data-seat="5"] { --seat-x: 86%; --seat-y: 62%; }
+.oh-seat[data-seat="5"] { --seat-x: 86%; --seat-y: calc(62% + var(--six-lower-seat-shift, 0px)); }
 .oh-player { display: grid; justify-items: center; gap: 2px; }
 .oh-portrait-wrap { position: relative; display: grid; place-items: center; }
 .oh-avatar { width: var(--diameter); height: var(--diameter); border: 2px solid #98a890; box-shadow: 0 2px 5px #05180fcc; }
@@ -384,14 +384,14 @@ dialog li span {min-width:94px;} dialog li b {font-weight:450;}
 .oh-stack { font: 650 clamp(13px,3.45cqw,17px)/1 var(--figure); color: #fffae9; }
 .oh-stack small {font-size:.73em; font-weight:500;}
 .oh-action { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:1px 3px; max-width:100%;
-  min-height:21px; margin-top:3px; color:#eff1de; }
+  min-height:21px; margin-top:3px; color:#eff1de; text-shadow:0 1px 2px #07150d; }
 .oh-status { max-width:100%; overflow-wrap:anywhere; text-align:center;
   font-size:clamp(13px,3.35cqw,17px); font-weight:650; line-height:1.17; }
 .oh-wager { color: #f9db9f; font: 700 clamp(13px,3.15cqw,16px)/1 var(--figure); }
 .oh-seat[data-actor="true"] .oh-avatar { border-color: #f8da92; outline: 2px solid #d7aa57; outline-offset: 2px; }
 body[data-phase="dealing"] .oh-seat:is([data-actor="true"],[data-won="true"]) .oh-status { visibility:hidden; }
 body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color:#98a890; outline:0; }
-.oh-seat[data-actor="true"] .oh-status, .oh-seat[data-won="true"] .oh-status { padding: 2px 5px; color: #233124; font-weight: 700; border-radius: 4px; background: #e8ce92; }
+.oh-seat[data-actor="true"] .oh-status, .oh-seat[data-won="true"] .oh-status { padding: 2px 5px; color: #233124; font-weight: 700; border-radius: 4px; background: #e8ce92; text-shadow:none; }
 .oh-seat[data-folded="true"] .oh-avatar,.oh-seat[data-folded="true"] .oh-hole {filter: saturate(.32) brightness(.62);}
 .oh-seat[data-folded="true"] .oh-identity, .oh-seat[data-folded="true"] .oh-action { opacity: .82; }
 .oh-revealed-player { position:relative; display:grid; place-items:center; }
@@ -512,8 +512,8 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
   --high-x: 23%; --high-y: 23.5%; --mid-y: 46.5%;
 }
 .oh-seat[data-spot] { --diameter:clamp(24px,min(8.6cqw,6.5cqh),48px); width:clamp(58px,22cqw,100px); grid-template-columns:minmax(0,1fr); }
-.oh-seat[data-spot$="-high"] { --inset-x:var(--high-x); --seat-y:var(--high-y); }
-.oh-seat[data-spot$="-mid"] { --inset-x:var(--mid-x); --seat-y:var(--mid-y); }
+.oh-seat[data-spot$="-high"] { --inset-x:var(--high-x); --seat-y:calc(var(--high-y) + var(--high-seat-shift, 0px)); }
+.oh-seat[data-spot$="-mid"] { --inset-x:var(--mid-x); --seat-y:calc(var(--mid-y) + var(--mid-seat-shift, 0px)); }
 .oh-seat[data-spot$="-low"] { --inset-x:var(--low-x); --seat-y:var(--low-y); }
 .oh-seat[data-spot^="left-"] { --seat-x:var(--inset-x); }
 .oh-seat[data-spot^="right-"] { --seat-x:calc(100% - var(--inset-x)); }
@@ -532,6 +532,64 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 .oh-seat[data-seat="7"] .oh-monogram {background:radial-gradient(ellipse at 35% 30%,#937657,#58422e);}
 .oh-seat[data-seat="8"] .oh-monogram {background:radial-gradient(ellipse at 35% 30%,#718062,#394c37);}
 .oh-expanded .oh-board { --card-width:clamp(21px,min(9.4cqw,9cqh),60px); }
+@media (orientation: portrait) {
+  .oh-stage { --side-seat-step: min(8.6cqw, 4.8cqh, 48px); }
+  .oh-stage[data-seat-count="6"] { --six-lower-seat-shift: calc(var(--side-seat-step) * .25); }
+  .oh-expanded {
+    /* Limit the rise on shorter tables so the upper and top pairs stay apart. */
+    --high-seat-shift: calc(0px - min(var(--side-seat-step) * var(--high-seat-fraction, .5), max(0px, var(--high-seat-limit, 5cqh - 16px))));
+  }
+  .oh-expanded[data-seat-count="7"] {
+    --high-seat-fraction: .98;
+    --high-seat-limit: 12.8cqh - 45px;
+  }
+  .oh-expanded:is([data-seat-count="8"], [data-seat-count="9"]) { --mid-seat-shift: var(--side-seat-step); }
+  .oh-expanded[data-seat-count="8"] {
+    --mid-seat-shift: calc(var(--side-seat-step) * 1.17);
+    --mid-reveal-gap: 18px;
+  }
+  .oh-seat[data-spot="left-mid"] .oh-portrait-wrap .oh-dealer { left: calc(50% - 5px); }
+  .oh-seat[data-spot="right-mid"] .oh-portrait-wrap .oh-dealer { left: calc(50% + 5px); }
+
+  .oh-seat:is([data-spot^="left-"], [data-spot^="right-"]) .oh-showcard { --card-width: clamp(22px, 7.3cqw, 48px); }
+  .oh-expanded[data-seat-count="7"] .oh-seat[data-spot$="-high"]:has(.oh-showcard) {
+    --seat-y: calc(var(--high-y) + var(--high-seat-shift) - clamp(0px, 10cqh - 35px, 22px));
+  }
+  .oh-expanded[data-seat-count="7"] .oh-seat[data-spot="left-high"] .oh-showcard { translate: max(-11px, -3cqw); }
+  .oh-expanded[data-seat-count="7"] .oh-seat[data-spot="right-high"] .oh-showcard { translate: min(11px, 3cqw); }
+  .oh-expanded[data-seat-count="9"] .oh-seat[data-spot$="-high"]:has(.oh-showcard) { --inset-x: 12.5%; }
+  .oh-seat[data-spot$="-mid"]:has(.oh-showcard) {
+    --mid-seat-shift: calc(var(--side-seat-step) + var(--mid-reveal-gap, 6px));
+    --inset-x: 11%;
+  }
+  .oh-expanded:is([data-seat-count="8"], [data-seat-count="9"]) .oh-seat[data-spot$="-low"]:has(.oh-showcard) {
+    --seat-y: calc(var(--low-y) + clamp(10px, 53px - 6.3cqh, 28px));
+  }
+  .oh-board {
+    --cm-pot-width: clamp(148px, 46cqw, 192px);
+    top: 45%;
+    gap: clamp(3px, .8cqh, 6px);
+  }
+  .oh-board .oh-community { order: -1; }
+  .oh-board .pot strong { font-size: clamp(19px, min(4.8cqh, 6.8cqw), 28px); }
+  .oh-expanded .oh-board { --card-width: clamp(21px, min(12.2cqw, 8.9cqh), 62px); }
+  @container table-stage (max-height: 460px) {
+    .oh-stage[data-seat-count="6"] .oh-seat:is([data-seat="2"], [data-seat="4"]):has(.oh-showcard) { --seat-y: calc(23% - 9px); }
+    .oh-stage[data-seat-count="6"] .oh-seat:is([data-seat="1"], [data-seat="5"]):has(.oh-showcard) {
+      --seat-y: calc(62% + var(--six-lower-seat-shift) + 15px);
+    }
+    .oh-expanded[data-seat-count="7"] .oh-board { --card-width: clamp(21px, min(9.4cqw, 9cqh), 60px); }
+    .oh-expanded[data-seat-count="7"] .oh-seat[data-spot$="-high"]:has(.oh-showcard) { --seat-y: calc(var(--high-y) + 4px); }
+    .oh-expanded[data-seat-count="9"] .oh-seat[data-spot$="-high"]:has(.oh-showcard) { --high-seat-shift: -8px; }
+    .oh-seat[data-spot$="-mid"]:has(.oh-showcard) {
+      --mid-seat-shift: min(1.8cqh, 9px);
+      --inset-x: 9.5%;
+    }
+    .oh-expanded:is([data-seat-count="8"], [data-seat-count="9"]) .oh-seat[data-spot$="-low"]:has(.oh-showcard) {
+      --seat-y: calc(var(--low-y) + min(6cqh, 28px));
+    }
+  }
+}
 @media (orientation: landscape) {
   .oh-expanded {
     --high-x:21%; --mid-x:9%; --low-x:22%;
@@ -667,6 +725,10 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .pad-heading {display:flex;align-items:center;gap:8px;}.pad-heading h2 {font-size:clamp(21px,4.7vw,25px);line-height:1.25;}.pad-heading h2:focus {outline:none;}#street {margin-left:auto;white-space:nowrap;font-size:12px;color:var(--soft);}
 .pad-heading i {width:7px;height:7px;background:#c7ae7c;border-radius:50%;box-shadow:0 0 0 3px #d3bc8c15;}
 [data-phase="hero"] .pad-heading i {background:#a9ddb3;}
+@media (orientation:portrait), (max-width:559px) {
+  .pad-heading h2 {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  .pad-heading i {flex:none;}
+}
 #commands {min-height:60px;display:flex;align-items:stretch;gap:7px;margin-top:10px;}
 #commands button {flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:20px;line-height:1.15;font-weight:700;}
 #commands small {font:650 15px/1.1 var(--figure);margin-top:2px;}
@@ -1706,12 +1768,20 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   .gto-felt {min-height: 220px;}
 }
 </style>
-  <style>.hm-hole {
+  <style>@property --hero-deal-offset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.hm-hole {
   --hero-felt-margin: clamp(12px, 5.5cqh, 22px);
   position: relative;
   z-index: 2;
   translate: 0 calc(-11.65cqh - var(--hero-felt-margin));
   filter: drop-shadow(1px 4px 3px #03120d80);
+}
+@media (orientation: portrait) {
+  .hm-hole { --hero-deal-offset: calc(var(--card-width) * .62); }
 }
 @media (orientation: landscape) {
   .hm-hole { translate: 0 calc(-7cqh - var(--hero-felt-margin)); }
@@ -1834,7 +1904,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .hm-hand[data-open="true"] :is(.hm-back,.hm-curl) { display: none; }
 .hm-hand[data-open="false"] { translate: var(--hero-covered-x) var(--hero-covered-y); }
 .hm-hand:not(.hm-hero-input)[data-open="false"] {
-  translate: var(--hero-covered-x) calc(var(--hero-covered-y) + var(--hm-covered-drop, 0px));
+  translate: var(--hero-covered-x) calc(var(--hero-covered-y) + var(--hm-covered-drop, 0px) + var(--hero-deal-offset, 0px));
 }
 .hm-hand[data-open="true"][data-open-pose="flat"] .hm-sheet { rotate: x var(--table-pitch); }
 .hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback)[data-open="true"] {
@@ -1854,19 +1924,111 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   inherits: true;
   initial-value: 1;
 }
-.hm-opponent-rack {
-  --card-width: clamp(17px,min(6.6cqw,6.1cqh),38px);
+.hm-opponent-racks {
   position: absolute;
-  left: calc(50% + var(--rack-x, 0px));
-  top: calc(50% + var(--rack-y, 0px));
+  inset: 0;
   z-index: 1;
   pointer-events: none;
 }
-.hm-opponent-rack .hm-unit {
+/* The table owns each pair's center, so changes to the seat contents cannot move it. */
+.hm-opponent-rack {
+  --card-width: clamp(17px,min(6.6cqw,6.1cqh),38px);
+  --rack-yaw: calc(var(--rack-side, 1) * var(--rack-angle, 180deg));
+  /* Keep upper side pairs above the pot when the portrait table is short. */
+  --rack-high-y-limit: calc(40% - 68px);
   position: absolute;
-  left: var(--slot-x, 0px);
-  top: var(--slot-y, 0px);
+  left: var(--rack-x);
+  top: calc(var(--rack-y) + var(--rack-seat-shift, 0px));
+}
+.hm-opponent-rack:is([data-seat="1"]:not([data-spot]), [data-seat="2"]:not([data-spot]), [data-spot^="left-"], [data-spot="top-left"]) {
+  --rack-x: var(--rack-inset);
+}
+.hm-opponent-rack:is([data-seat="4"]:not([data-spot]), [data-seat="5"]:not([data-spot]), [data-spot^="right-"], [data-spot="top-right"]) {
+  --rack-side: -1;
+  --rack-x: calc(100% - var(--rack-inset));
+}
+.hm-opponent-rack:is([data-seat="1"]:not([data-spot]), [data-seat="5"]:not([data-spot])) {
+  --rack-inset: 24%;
+  --rack-y: 60%;
+  --rack-angle: 38deg;
+  --rack-seat-shift: var(--six-lower-seat-shift, 0px);
+}
+.hm-opponent-rack:is([data-seat="2"]:not([data-spot]), [data-seat="4"]:not([data-spot])) {
+  --rack-inset: 25.5%;
+  --rack-y: min(25.5%, 40% - 76px);
+  --rack-angle: 148deg;
+  --card-scale: .96;
+}
+.hm-opponent-rack:is([data-seat="3"]:not([data-spot]), [data-spot="top-center"]) {
+  --rack-x: 50%;
+  --rack-y: 18.5%;
+  --card-scale: .94;
+}
+.hm-opponent-rack[data-spot$="-low"] {
+  --rack-inset: 23.5%;
+  --rack-y: 65.5%;
+  --rack-angle: 32deg;
+  --card-scale: 1.04;
+}
+.hm-opponent-rack[data-spot$="-mid"] {
+  --rack-inset: 21%;
+  --rack-y: 51.5%;
+  --rack-angle: 76deg;
+  --rack-seat-shift: var(--mid-seat-shift, 0px);
+}
+.hm-opponent-rack[data-spot$="-high"] {
+  --rack-inset: 24.5%;
+  --rack-y: min(28%, var(--rack-high-y-limit));
+  --rack-angle: 141deg;
+  --card-scale: .96;
+  --rack-seat-shift: var(--high-seat-shift, 0px);
+}
+.hm-opponent-rack:is([data-spot="top-left"], [data-spot="top-right"]) {
+  --rack-inset: 32.5%;
+  --rack-y: 18.5%;
+  --rack-angle: 165deg;
+  --card-scale: .94;
+}
+@media (orientation: portrait) {
+  .oh-stage[data-seat-count="7"] .hm-opponent-rack[data-spot$="-high"] {
+    --rack-inset: 21%;
+    --rack-y: min(30%, var(--rack-high-y-limit));
+    --rack-angle: 120deg;
+  }
+  .oh-stage:is([data-seat-count="8"], [data-seat-count="9"]) .hm-opponent-rack[data-spot$="-high"],
+  .oh-stage[data-seat-count="9"] .hm-opponent-rack:is([data-spot="top-left"], [data-spot="top-right"]) {
+    --card-width: clamp(16px, min(5.8cqw, 6.1cqh), 34px);
+  }
+  .oh-stage[data-seat-count="8"] .hm-opponent-rack[data-spot$="-high"] {
+    --rack-inset: 29.5%;
+    --rack-y: min(26.5%, var(--rack-high-y-limit));
+  }
+  @container table-stage (max-width: 340px) {
+    .hm-opponent-rack:is([data-seat="1"]:not([data-spot]), [data-seat="5"]:not([data-spot]), [data-spot$="-low"]) {
+      --rack-inset: 22%;
+    }
+  }
+  @container table-stage (max-height: 460px) {
+    .hm-opponent-rack[data-spot$="-high"] { --rack-inset: 21%; }
+    .oh-stage[data-seat-count="7"] .hm-opponent-rack[data-spot$="-high"] {
+      --rack-inset: 16.5%;
+      --rack-y: 36.5%;
+    }
+  }
+}
+
+/* Both renderers and the flight endpoints read these same two card positions. */
+.hm-opponent-rack .hm-unit {
+  --pair-offset: calc(var(--card-width) * -.34);
+  --card-yaw: calc(var(--rack-yaw) - 8deg);
+  position: absolute;
+  left: calc(var(--pair-offset) * cos(var(--rack-yaw)));
+  top: calc(var(--pair-offset) * sin(var(--rack-yaw)) * var(--table-depth-scale));
   translate: -50% -50%;
+}
+.hm-opponent-rack .hm-unit + .hm-unit {
+  --pair-offset: calc(var(--card-width) * .34);
+  --card-yaw: calc(var(--rack-yaw) + 8deg);
 }
 .hm-opponent-rack .hm-back {
   transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw)) scale(var(--card-scale, 1));
@@ -1910,10 +2072,94 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   .oh-stage:has(.oh-showcard) .hm-muck { left: 57.5%; top: 27.8%; }
 }
 @media (orientation: landscape) {
+  .hm-opponent-rack:is([data-seat="1"]:not([data-spot]), [data-seat="5"]:not([data-spot])) {
+    --rack-inset: 20%;
+    --rack-y: 44%;
+    --rack-angle: 80deg;
+  }
+  .hm-opponent-rack:is([data-seat="2"]:not([data-spot]), [data-seat="4"]:not([data-spot])) {
+    --rack-inset: 31.5%;
+    --rack-y: 13%;
+    --rack-angle: 125deg;
+  }
+  .hm-opponent-rack:is([data-seat="3"]:not([data-spot]), [data-spot="top-center"]) {
+    --rack-x: 59.5%;
+    --rack-y: 18.5%;
+  }
+  .hm-opponent-rack[data-spot$="-low"] {
+    --rack-inset: 31%;
+    --rack-y: 64%;
+    --rack-angle: 49deg;
+  }
+  .hm-opponent-rack[data-spot$="-mid"] {
+    --rack-inset: 18%;
+    --rack-y: 47%;
+    --rack-angle: 87deg;
+  }
+  .hm-opponent-rack[data-spot$="-high"] {
+    --rack-inset: 29%;
+    --rack-y: 27%;
+    --rack-angle: 122deg;
+  }
+  .oh-stage[data-seat-count="8"] .hm-opponent-rack[data-spot$="-high"] { --rack-inset: 19%; }
+  .hm-opponent-rack:is([data-spot="top-left"], [data-spot="top-right"]) {
+    --rack-inset: 31%;
+    --rack-y: 14.5%;
+    --rack-angle: 142deg;
+  }
+  @container table-stage (height > 375px) {
+    .oh-stage[data-seat-count="7"] .hm-opponent-rack:is([data-spot="top-left"], [data-spot="top-right"]) {
+      --rack-inset: 31.25%;
+      --rack-y: 12.5%;
+      --card-width: clamp(17px, min(6.6cqw, 5.2cqh), 34px);
+    }
+    .oh-stage[data-seat-count="7"] .hm-opponent-rack[data-spot="left-high"] { --rack-inset: 28.5%; }
+    .oh-stage[data-seat-count="9"] .hm-opponent-rack[data-spot="left-high"] {
+      --rack-inset: 28.5%;
+      --rack-y: 33%;
+    }
+    .oh-stage[data-seat-count="9"] .hm-opponent-rack[data-spot="right-high"] { --rack-inset: 29.75%; }
+  }
   .hm-deck { left: 35%; top: 24%; }
   .hm-muck { left: 41.5%; top: 26.5%; }
   @container table-stage (max-height: 375px) {
     .hm-opponent-rack { --card-width: clamp(13px,min(4.6cqw,4.8cqh),28px); }
+    .hm-opponent-rack:is([data-seat="1"]:not([data-spot]), [data-seat="5"]:not([data-spot])) {
+      --rack-inset: 18%;
+      --rack-y: 42%;
+    }
+    .hm-opponent-rack:is([data-seat="2"]:not([data-spot]), [data-seat="4"]:not([data-spot])) {
+      --rack-inset: 35%;
+      --rack-y: 27%;
+    }
+    .hm-opponent-rack:is([data-seat="3"]:not([data-spot]), [data-spot="top-center"]) {
+      --rack-x: 58.5%;
+      --rack-y: 27%;
+    }
+    .hm-opponent-rack[data-spot$="-low"] {
+      --rack-inset: 22%;
+      --rack-y: 69%;
+    }
+    .hm-opponent-rack[data-spot$="-mid"] {
+      --rack-inset: 22%;
+      --rack-y: 48%;
+    }
+    .hm-opponent-rack[data-spot$="-high"] {
+      --rack-inset: 28.75%;
+      --rack-y: 27%;
+    }
+    .oh-stage[data-seat-count="8"] .hm-opponent-rack[data-spot$="-high"] {
+      --rack-inset: 35%;
+      --rack-y: 18.75%;
+    }
+    .oh-stage[data-seat-count="9"] .hm-opponent-rack[data-spot$="-high"] {
+      --rack-inset: 30.25%;
+      --rack-y: 28.75%;
+    }
+    .hm-opponent-rack:is([data-spot="top-left"], [data-spot="top-right"]) {
+      --rack-inset: 41%;
+      --rack-y: 31.5%;
+    }
     .hm-deck, .hm-muck { --card-width: clamp(14px,min(6cqw,5.8cqh),33px); }
     .hm-deck { left: 22%; top: 56%; }
     .hm-muck { left: 27%; top: 64%; }
@@ -1967,6 +2213,8 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   height: 100%;
   pointer-events: none;
 }
+/* Seat information stays above face-down cards. Revealed cards cover the avatars. */
+.oh-stage:not(:has(.oh-showcard)) .hm-table-card-canvas { z-index: 1; }
 .oh-stage.has-table-card-3d .hm-deck::before,
 .oh-stage.has-table-card-3d .hm-deck::after,
 .oh-stage.has-table-card-3d :is(.hm-deck, .hm-muck, .hm-card-flight, .hm-card-turn) > .hm-back,
@@ -1992,7 +2240,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   height: clamp(62px, 14cqh, 96px);
 }
 .hm-hero-input[data-open="false"] {
-  translate: var(--hero-covered-x) calc(var(--hero-covered-y) + var(--hero-covered-drop, 0px));
+  translate: var(--hero-covered-x) calc(var(--hero-covered-y) + var(--hero-covered-drop, 0px) + var(--hero-deal-offset, 0px));
 }
 
 .hm-hero-input:not(.hm-hero-fallback) .hm-unit { visibility: hidden; }
@@ -6266,6 +6514,7 @@ window.OneHandsEnglish = Object.freeze({
         const height = handRect.height*(handRect.height <= 56 ? 1.65 : 1.8);
         const style = getComputedStyle(button);
         const coveredY = parseFloat(style.getPropertyValue('--hero-covered-y')) || 0;
+        const dealOffset = parseFloat(style.getPropertyValue('--hero-deal-offset')) || 0;
         const closedBottom = home.top + handRect.height * 1.28 + coveredY;
         const coveredDrop = Math.max(0, Math.min(handRect.height * .36, openBottom + 12 - closedBottom));
         button.style.setProperty('--hero-covered-drop', coveredDrop + 'px');
@@ -6274,7 +6523,7 @@ window.OneHandsEnglish = Object.freeze({
           y:home.top-rect.top+handRect.height*.52-height*.67,
           width,height,openBottom: openBottom-rect.top,
           coveredX: parseFloat(style.getPropertyValue('--hero-covered-x')) || 0,
-          coveredY:coveredY + coveredDrop
+          coveredY:coveredY + coveredDrop + dealOffset
         };
         tablePitch = parseFloat(getComputedStyle(stage).getPropertyValue('--table-pitch'));
         dirtySize = false;
@@ -7099,72 +7348,34 @@ window.OneHandsEnglish = Object.freeze({
     }};
   }
 
-  function opponentCards(seat) {
-    const wrap = seat.querySelector('.oh-portrait-wrap');
-    let rack = wrap.querySelector('.hm-opponent-rack');
-    if (!rack) {
-      rack = span('hm-opponent-rack');
-      rack.setAttribute('aria-hidden', 'true');
+  function createOpponentRacks(stage, hero) {
+    const layer = span('hm-opponent-racks');
+    layer.setAttribute('aria-hidden', 'true');
+    const racks = new Map();
+    for (const seat of stage.querySelectorAll('.oh-seat')) {
+      const id = Number(seat.dataset.seat);
+      if (id === hero) continue;
+      const rack = span('hm-opponent-rack');
+      rack.dataset.seat = seat.dataset.seat;
+      if (seat.dataset.spot) rack.dataset.spot = seat.dataset.spot;
       for (let i = 0; i < 2; i++) {
         const unit = span('hm-unit');
         unit.append(back());
         rack.append(unit);
       }
-      wrap.append(rack);
+      layer.append(rack);
+      racks.set(id, rack);
     }
-    return rack;
+    stage.append(layer);
+    return racks;
   }
 
-  function rackBox(x, y, halfWidth, halfHeight) {
-    return {left:x - halfWidth, top:y - halfHeight, right:x + halfWidth, bottom:y + halfHeight};
-  }
-
-  function fitRack(x, y, halfWidth, halfHeight, avatar, felt, obstacles, onFelt) {
-    const gap = 4;
-    const side = Math.abs(avatar.x - felt.x) > halfWidth ? Math.sign(avatar.x - felt.x) : 0;
-    const reach = Math.max(66, halfHeight * 4, Math.abs(y - avatar.y) + 20);
-    const nearby = obstacles.filter(box => box.right >= x - halfWidth * 4 && box.left <= x + halfWidth * 4 &&
-      box.bottom >= y - halfHeight * 4 && box.top <= y + halfHeight * 4);
-    const xs = new Set([x]);
-    const ys = new Set([y]);
-    if (side) xs.add(felt.x + side * (halfWidth + gap));
-    for (let step = 1; step <= 8; step++) {
-      xs.add(x - step * 10).add(x + step * 10);
-      ys.add(y - step * 10).add(y + step * 10);
-    }
-    for (const box of nearby) {
-      xs.add(box.left - halfWidth - gap).add(box.right + halfWidth + gap);
-      ys.add(box.top - halfHeight - gap).add(box.bottom + halfHeight + gap);
-    }
-
-    let best = {x, y}, bestOverlap = Infinity, bestDistance = Infinity;
-    for (const cx of xs) for (const cy of ys) {
-      if (Math.abs(cy - avatar.y) > reach || (side && side * (cx - felt.x) < halfWidth + gap)) continue;
-      const distance = Math.hypot(cx - x, cy - y);
-      if (bestOverlap === 0 && distance >= bestDistance) continue;
-      const {left, top, right, bottom} = rackBox(cx, cy, halfWidth, halfHeight);
-      if (!onFelt(left, top) || !onFelt(right, top) || !onFelt(left, bottom) || !onFelt(right, bottom)) continue;
-      const overlap = obstacles.reduce((total, box) => total +
-        Math.max(0, Math.min(right, box.right + gap) - Math.max(left, box.left - gap)) *
-        Math.max(0, Math.min(bottom, box.bottom + gap) - Math.max(top, box.top - gap)), 0);
-      if (overlap === 0 && distance === 0) return {x, y};
-      if (overlap < bestOverlap || (overlap === bestOverlap && distance < bestDistance)) {
-        best = {x:cx, y:cy};
-        bestOverlap = overlap;
-        bestDistance = distance;
-      }
-    }
-    return best;
-  }
-
-  function placeTableCards(stage) {
+  function positionBoard(stage) {
     const bounds = stage.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const art = stage.querySelector('.oh-table-art');
-    const cloth = art.querySelector('.cloth');
-    const rail = cloth.parentElement;
     const style = getComputedStyle(art);
-    const [originX, originY] = style.transformOrigin.split(' ').map(parseFloat);
+    const originY = parseFloat(style.transformOrigin.split(' ')[1]);
     const matrix = new DOMMatrixReadOnly(style.transform);
     const board = stage.querySelector('.oh-board');
     const row = board.querySelector('.oh-community');
@@ -7175,97 +7386,15 @@ window.OneHandsEnglish = Object.freeze({
     row.style.setProperty('--board-camera-y', rowOrigin + 'px');
     row.style.setProperty('--board-depth-adjustment', worldDepth - screenDepth + 'px');
     row.style.setProperty('--board-card-scale', 1 / (1 + worldDepth * matrix.m24));
-    const left = rail.offsetLeft + rail.clientLeft + cloth.offsetLeft;
-    const top = rail.offsetTop + rail.clientTop + cloth.offsetTop;
-    const width = cloth.offsetWidth, height = cloth.offsetHeight;
-    const radius = getComputedStyle(cloth).borderTopLeftRadius.split(' ');
-    const rx = width * parseFloat(radius[0]) / 100;
-    const ry = height * parseFloat(radius[1] ?? radius[0]) / 100;
-    const felt = point(cloth.getBoundingClientRect());
     const pot = board.querySelector('.pot');
     pot.style.translate = '';
-    const community = row.getBoundingClientRect();
     const boardStyle = getComputedStyle(board);
     const potBelow = boardStyle.getPropertyValue('--table-pot-below').trim() === '1';
     board.toggleAttribute('data-pot-below', potBelow);
     if (potBelow) {
       const shift = boardStyle.getPropertyValue('--table-pot-shift').trim() || '0px';
-      pot.style.translate = shift + ' ' + (community.bottom - pot.getBoundingClientRect().top + 7) + 'px';
-    }
-    const potBox = pot.getBoundingClientRect();
-    const occupied = [community, potBox, ...Array.from(stage.querySelectorAll(
-      '.round-marks, .oh-portrait-wrap, .oh-showcard, .oh-identity, .oh-action, .oh-dealer, .hm-deck, .hm-muck .hm-back'
-    )).filter(node => getComputedStyle(node).visibility === 'visible').map(node => node.getBoundingClientRect())
-      .filter(box => box.width > 0 && box.height > 0)];
-    const heroHole = stage.querySelector('.oh-hole:not([data-mucked="true"])');
-    if (heroHole) {
-      const box = heroHole.getBoundingClientRect();
-      // Leave room for the actual lowered cards and either open pose underneath the input placeholder.
-      const bottom = openBottom(heroHole) + 5;
-      const top = Math.min(box.top + box.height * .35, bottom - box.height - 6);
-      occupied.push({left:box.left, right:box.right, top, bottom});
-    }
-    function onFelt(x, y) {
-      const relativeY = y - bounds.top - originY;
-      const depth = relativeY / (matrix.m22 - relativeY * matrix.m24);
-      const worldX = (x - bounds.left - originX) * (1 + matrix.m24 * depth) + originX;
-      const worldY = depth + originY;
-      const insetX = Math.abs(worldX - left - width / 2);
-      const insetY = Math.abs(worldY - top - height / 2);
-      return (Math.max(0, insetX - width / 2 + rx) / rx) ** 2 +
-        (Math.max(0, insetY - height / 2 + ry) / ry) ** 2 <= 1;
-    }
-
-    // Place the far seats first, where the curved edge leaves fewer alternatives.
-    const racks = [...stage.querySelectorAll('.hm-opponent-rack')].map(group => {
-      const seat = group.closest('.oh-seat');
-      const avatar = point(seat.querySelector('.oh-portrait-wrap').getBoundingClientRect());
-      return {group, seat, avatar};
-    }).sort((a, b) => a.avatar.y - b.avatar.y);
-    // Read all the seat geometry before writing any rack positions.
-    const placements = racks.map(({group, seat, avatar}) => {
-      const dx = avatar.x - felt.x;
-      const dy = (avatar.y - felt.y) / matrix.m22;
-      const distance = Math.hypot(dx, dy) || 1;
-      const outwardX = dx / distance;
-      const outwardY = dy / distance;
-      const yaw = Math.atan2(-outwardX, outwardY);
-      const cardWidth = group.firstElementChild.offsetWidth;
-      const scale = 1 + (avatar.y - felt.y) / bounds.height * .27;
-      let inset = Math.max(avatar.width, avatar.height) * .5 + cardWidth * 1.2;
-      if (outwardY < 0 && (Math.abs(outwardX) < .30 || seat.dataset.spot?.startsWith('top-'))) {
-        const action = seat.querySelector('.oh-action');
-        const clearY = action.getBoundingClientRect().bottom + cardWidth * .60 + 3;
-        inset = Math.max(inset, (clearY - avatar.y) / (-outwardY * matrix.m22));
-      }
-      const clearance = bounds.width > bounds.height && bounds.height <= 375 ? 7 : 3;
-      const halfWidth = cardWidth * (.93 * Math.abs(outwardY) + .76 * Math.abs(outwardX)) * scale + clearance;
-      const halfHeight = cardWidth * (.93 * Math.abs(outwardX) + .76 * Math.abs(outwardY)) * matrix.m22 * scale + clearance;
-      let x, y;
-      for (;;) {
-        x = avatar.x - outwardX * inset;
-        y = avatar.y - outwardY * inset * matrix.m22;
-        if (inset >= distance ||
-            (onFelt(x-halfWidth, y-halfHeight) && onFelt(x+halfWidth, y-halfHeight) &&
-             onFelt(x-halfWidth, y+halfHeight) && onFelt(x+halfWidth, y+halfHeight))) break;
-        inset += 3;
-      }
-      if (group.dataset.mucked !== 'true') {
-        ({x, y} = fitRack(x, y, halfWidth, halfHeight, avatar, felt, occupied, onFelt));
-        occupied.push(rackBox(x, y, halfWidth, halfHeight));
-      }
-      return {group, avatar, x, y, cardWidth, outwardX, outwardY, yaw, scale};
-    });
-    for (const {group, avatar, x, y, cardWidth, outwardX, outwardY, yaw, scale} of placements) {
-      group.style.setProperty('--rack-x', x - avatar.x + 'px');
-      group.style.setProperty('--rack-y', y - avatar.y + 'px');
-      for (const [index, unit] of [...group.children].entries()) {
-        const across = (index - .5) * cardWidth * .68;
-        unit.style.setProperty('--slot-x', outwardY * across + 'px');
-        unit.style.setProperty('--slot-y', -outwardX * across * matrix.m22 + 'px');
-        unit.firstElementChild.style.setProperty('--card-yaw', yaw * 180 / Math.PI + (index ? 8 : -8) + 'deg');
-        unit.firstElementChild.style.setProperty('--card-scale', scale);
-      }
+      const drop = row.getBoundingClientRect().bottom - pot.getBoundingClientRect().top + 7;
+      pot.style.translate = shift + ' ' + drop + 'px';
     }
   }
 
@@ -7390,9 +7519,12 @@ window.OneHandsEnglish = Object.freeze({
 
   function opponentCardBounds(element, seats) {
     const slots = new Map();
+    const racks = tables.get(element)?.opponentRacks;
     for (const seat of seats) {
-      const rack = element.querySelector('.oh-seat[data-seat="' + seat + '"] .hm-opponent-rack:not([data-mucked="true"])');
-      if (rack) slots.set(seat, [...rack.querySelectorAll('.hm-back')].map(center));
+      const rack = racks?.get(seat);
+      if (rack?.isConnected && rack.dataset.mucked !== 'true') {
+        slots.set(seat, [...rack.querySelectorAll('.hm-back')].map(center));
+      }
     }
     return slots;
   }
@@ -7489,8 +7621,33 @@ window.OneHandsEnglish = Object.freeze({
     const hand = tables.get(element);
     hand?.hero?.cancel();
     finishMotion(hand);
-    hand?.resize?.disconnect();
-    if (hand) hand.stage = null;
+    hand?.stopResize?.();
+    if (hand) hand.stopResize = null;
+  }
+
+  function observeTableResize(element, hand) {
+    const {stage} = hand;
+    const orientation = window.matchMedia('(orientation: landscape)');
+    function layoutSize() {
+      const {width, height} = stage.getBoundingClientRect();
+      return width && height ? `${width}x${height}:${orientation.matches}` : null;
+    }
+    let previous = layoutSize();
+    function resize() {
+      const next = layoutSize();
+      if (!next || next === previous) return;
+      previous = next;
+      positionBoard(stage);
+      finishDeal(element);
+      finishMotion(hand);
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(stage);
+    orientation.addEventListener('change', resize);
+    return () => {
+      observer.disconnect();
+      orientation.removeEventListener('change', resize);
+    };
   }
 
   function startDeal(element, hand, state, deck, racks, done) {
@@ -7549,6 +7706,12 @@ window.OneHandsEnglish = Object.freeze({
       finishDeal(element);
       finishMotion(hand);
     }
+    if (hand.stage !== stage) {
+      hand.stopResize?.();
+      hand.stopResize = null;
+      hand.stage = stage;
+      hand.opponentRacks = createOpponentRacks(stage, state.hero);
+    }
     const {events = [], previousState, previousRacks, onRevealComplete} = options;
     const animate = previousState && !document.hidden && !reducedMotion();
     const shows = events.filter(event => event.action === 'show');
@@ -7559,9 +7722,13 @@ window.OneHandsEnglish = Object.freeze({
     const {deck, muck} = dealerArea(stage, discarded+burned, id);
     const flights = [];
     for (const player of state.seats) {
-      if (player.sittingOut) continue;
-      const seat = stage.querySelector('.oh-seat[data-seat="' + player.id + '"]');
-      if (player.id === state.hero) {
+      if (player.id !== state.hero) {
+        const rack = hand.opponentRacks.get(player.id);
+        const concealed = !player.sittingOut && !player.cards.length;
+        rack.dataset.mucked = String(!concealed || player.folded);
+        if (concealed) racks[player.id] = rack;
+      } else if (!player.sittingOut) {
+        const seat = stage.querySelector('.oh-seat[data-seat="' + player.id + '"]');
         const hole = seat.querySelector('.oh-hole');
         if (!hole) continue;
         if (!hand.hero || !hole.contains(hand.hero.button)) {
@@ -7585,20 +7752,12 @@ window.OneHandsEnglish = Object.freeze({
         }
         hole.dataset.mucked = String(player.folded);
         hand.hero.button.disabled = Boolean(player.folded || hand.dealing);
+        if (!player.folded) openBottom(hole);
         racks[player.id] = hole;
-      } else if (!player.cards.length) {
-        const rack = opponentCards(seat);
-        rack.dataset.mucked = String(player.folded);
-        racks[player.id] = rack;
       }
     }
-    placeTableCards(stage);
-    if (hand.stage !== stage) {
-      hand.resize?.disconnect();
-      hand.stage = stage;
-      hand.resize = new ResizeObserver(() => placeTableCards(stage));
-      hand.resize.observe(stage);
-    }
+    positionBoard(stage);
+    hand.stopResize ??= observeTableResize(element, hand);
     const deal = events.find(event => event.action === 'deal');
     const fold = events.find(event => event.action === 'fold');
     if (animate && deal) flights.push(...boardMotions(stage, deck, muck, deal.cards.length));
@@ -8296,7 +8455,6 @@ window.OneHandsEnglish = Object.freeze({
       }
     }
     renderedTables.set(element, {handId, boardKey, players});
-    TableCard3D.render(element);
     const cardMotion = HandMotion.mount(element, state, {
       ...options, previousRacks,
       onHeroCardsMove(seat, bounds) {
@@ -8304,6 +8462,7 @@ window.OneHandsEnglish = Object.freeze({
         if (bubble) placeSpeech(element, seat, bubble, bounds);
       }
     });
+    TableCard3D.render(element);
     const chipDuration = ChipMotion.mount(element, state, {
       ...options, amounts, awardDelay: state.outcome ? cardMotion.duration : 0
     });
@@ -17403,7 +17562,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       resultInfo ? [resultInfo.title, resultInfo.detail] : describe(state, options, amounts);
     const detail = tableFinished ? resultDetail + ' 所有对手筹码已用完，本桌结束。' : resultDetail;
     byId('street').textContent = streets[state.street];
-    byId('turn').textContent = title;
+    const turn = byId('turn');
+    turn.textContent = title;
+    turn.title = title;
     const spokenAction = actionEvent ? state.seats[actionEvent.seat].name + '，' + amounts.formatEvent(actionEvent) + '。' : '';
     byId('announce').textContent = spokenAction + streets[state.street] + '。' + title + '。' + detail;
     const actions = byId('commands');
@@ -17696,6 +17857,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function pauseTable() {
     stopTimer();
     finishPresentation();
+    drawnGame = null;
     clearFeedback();
     ActionVoice.stop();
   }
