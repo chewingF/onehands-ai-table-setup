@@ -725,6 +725,8 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .pad-heading {display:flex;align-items:center;gap:8px;}.pad-heading h2 {font-size:clamp(21px,4.7vw,25px);line-height:1.25;}.pad-heading h2:focus {outline:none;}#street {margin-left:auto;white-space:nowrap;font-size:12px;color:var(--soft);}
 .pad-heading i {width:7px;height:7px;background:#c7ae7c;border-radius:50%;box-shadow:0 0 0 3px #d3bc8c15;}
 [data-phase="hero"] .pad-heading i {background:#a9ddb3;}
+.decision-clock {flex:none;justify-self:start;min-width:4ch;padding:3px 6px;border:1px solid #829674;border-radius:5px;color:#d5e5c0;text-align:center;white-space:nowrap;font:700 13px/1.15 var(--sans);font-variant-numeric:tabular-nums;}
+.decision-clock[data-urgent="true"] {color:#ffceb1;border-color:#c18065;}
 @media (orientation:portrait), (max-width:559px) {
   .pad-heading h2 {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
   .pad-heading i {flex:none;}
@@ -742,13 +744,15 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 #announce {inset:0 auto auto 0;}
 #sizing {box-sizing:border-box;color:var(--ink);width:min(425px,100%);max-width:100%;max-height:91svh;padding:0;border-radius:16px 16px 0 0;margin:auto auto 0;background:#1e2e24;border:1px solid #70836b;overflow:auto;overscroll-behavior:contain;box-shadow:0 -8px 35px #09130b66;}
 #sizing::backdrop {background:#06110c61;}
-#sizing header {position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:#1e2e24;border-bottom:1px solid var(--edge);padding:5px 16px;}
+#sizing header {position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;background:#1e2e24;border-bottom:1px solid var(--edge);padding:5px 16px;}
+#sizing header .decision-clock {margin-left:auto;}
+#sizing header .decision-clock[hidden] + button {margin-left:auto;}
 #sizing h2 {font-size:17px;}#sizing #close-size {width:44px;border:0;background:transparent;font-size:23px;}
 #size-form {padding:12px 16px max(16px,env(safe-area-inset-bottom));}
 .size-context,.amount-limits {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;color:var(--soft);font-size:12px;}
 .size-context b {font:650 13px var(--figure);color:#eddbac;}
 .size-step {display:flex;align-items:center;justify-content:center;gap:11px;margin:9px 0 1px;}
-#sizing .size-step button {width:44px;font-size:20px;}.size-step label {display:flex;gap:5px;align-items:center;font:650 13px var(--figure);color:var(--gold);}
+#sizing .size-step button {width:44px;font-size:20px;touch-action:none;user-select:none;-webkit-touch-callout:none;}.size-step label {display:flex;gap:5px;align-items:center;font:650 13px var(--figure);color:var(--gold);}
 #amount {inline-size:88px;padding:5px;border:1px solid #97a184;color:#f2ddad;background:#102218;border-radius:6px;font:650 25px/1 var(--figure);text-align:center;}
 #amount[aria-invalid="true"] {border-color:#ef987a;}
 #size-range {width:100%;height:31px;margin:3px 0 0;accent-color:#ccb989;}
@@ -2415,7 +2419,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       <section id="table" class="play-table" aria-label="牌桌"></section>
     </div>
     <aside class="pad" aria-label="对局操作">
-      <div class="pad-heading"><i aria-hidden="true"></i><h2 id="turn" tabindex="-1"></h2><span id="street"></span></div>
+      <div class="pad-heading"><i aria-hidden="true"></i><h2 id="turn" tabindex="-1"></h2><span id="street"></span><span class="decision-clock" role="timer" aria-label="剩余思考时间" hidden></span></div>
       <div id="commands"></div>
     </aside>
   </main>
@@ -2428,6 +2432,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     <div class="hand-preference-context">
       <strong id="table-title">标准对局</strong>
       <span id="hand-meta"></span>
+      <span class="decision-clock" role="timer" aria-label="剩余思考时间" hidden></span>
     </div>
     <div class="hand-preference-options">
       <label><span>金额显示</span><select name="amountUnit"><option value="bb">BB</option><option value="chips">筹码值</option></select></label>
@@ -2439,13 +2444,13 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     </div>
   </dialog>
   <dialog id="sizing" aria-labelledby="size-title">
-    <header><h2 id="size-title">加注至</h2><button type="button" id="close-size" aria-label="关闭金额面板">×</button></header>
+    <header><h2 id="size-title">加注至</h2><span class="decision-clock" role="timer" aria-label="剩余思考时间" hidden></span><button type="button" id="close-size" aria-label="关闭金额面板">×</button></header>
     <form id="size-form" novalidate>
       <div class="size-context"><span id="size-context"></span><b id="size-board"></b></div>
       <div class="size-step">
-        <button type="button" id="less" aria-label="减少 0.5 BB">−</button>
+        <button type="button" id="less" aria-label="减少 0.5 BB" title="长按连续减少">−</button>
         <label><input id="amount" aria-label="本轮投入总额" aria-describedby="size-unit price-preview" inputmode="decimal" autocomplete="off"> <span id="size-unit">BB</span></label>
-        <button type="button" id="more" aria-label="增加 0.5 BB">+</button>
+        <button type="button" id="more" aria-label="增加 0.5 BB" title="长按连续增加">+</button>
       </div>
       <input type="range" id="size-range" step="0.5" aria-label="本轮投入总额滑杆">
       <div class="amount-limits"><span id="min-amount"></span><span id="max-amount"></span></div>
@@ -4378,9 +4383,10 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     return s.phase === 'result' && (s.config.aiRebuyBelow > 0 || s.seats.some(p => p.id !== s.hero && p.stack > 0));
   }
 
-  function finishFolded(s) {
-    if (s.config.gameMode !== 'free' || !s.seats[s.hero].folded) throw new RangeError('只能跳过自由模式中已弃牌的牌局');
-    while (s.phase !== 'result') s = advance(s);
+  function finishFolded(s, {foldOnTurn = false} = {}) {
+    if (s.config.gameMode !== 'free' || (!s.seats[s.hero].folded && !foldOnTurn))
+      throw new RangeError('只能跳过自由模式中已弃牌或预约弃牌的牌局');
+    while (s.phase !== 'result') s = s.phase === 'hero' ? act(s, 'fold') : advance(s);
     return s;
   }
 
@@ -17250,6 +17256,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const byId = id => document.getElementById(id);
   const storageKey = 'onehands.simulation.v2';
   const soundKey = 'onehands.table.sound';
+  const decisionTime = 15_000;
   const decisions = new Set(['fold','check','call','bet','raise']);
   const soundSupported = Boolean(window.AudioContext || window.webkitAudioContext);
   const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
@@ -17258,6 +17265,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const sheet = byId('sizing');
   const payoutSheet = byId('payout-sheet');
   const table = byId('table');
+  const clocks = document.querySelectorAll('.decision-clock');
   let game = null;
   let archive = [];
   let pausedTables = [];
@@ -17266,7 +17274,11 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   let atTable = false;
   let timer;
   let afterRevealAdvance;
+  let decisionTimer;
+  let decisionDeadline = null;
+  let timeoutMessage = '';
   let draft = null;
+  let sizeHold = null;
   let focusAmountButton = false;
   let drawnGame = null;
   let drawnAmountUnit;
@@ -17325,12 +17337,17 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const current = save.current ?? save.hands.at(-1);
     return {...save, current:Hand.restore(current)};
   }
+  function validDeadline(hand, deadline) {
+    return hand.phase === 'hero' && hand.config.gameMode !== 'free' && Number.isSafeInteger(deadline) && deadline > 0 ? deadline : null;
+  }
   function adopt(save) {
     finishPresentation();
     clearFeedback();
     ActionVoice.stop();
     queuedFoldHandId = null;
     game = save.current;
+    decisionDeadline = validDeadline(game, save.decisionDeadline);
+    timeoutMessage = '';
     archive = save.hands.slice(-50);
     pausedTables = Array.isArray(save.pausedTables) ? save.pausedTables : [];
     const savedConfigs = [game.config, ...pausedTables.map(hand => hand?.config)];
@@ -17362,9 +17379,11 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       return true;
     } catch { return false; }
   }
-  function save(next) {
+  function save(next, deadline = next === game ? decisionDeadline : null) {
     if (next.handId !== game?.handId || next.phase === 'result' || next.seats[next.hero].folded) queuedFoldHandId = null;
+    if (next !== game) timeoutMessage = '';
     game = next;
+    decisionDeadline = validDeadline(game, deadline);
     const record = Hand.record(game);
     const complete = game.phase === 'result';
     if (complete && !archive.some(entry => entry.handId === game.handId)) archive = [...archive.slice(-49), record];
@@ -17372,7 +17391,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (!inMemory) {
       try {
         const current = complete && archive.at(-1)?.handId === game.handId ? null : record;
-        localStorage.setItem(storageKey, JSON.stringify({version:2, revision, current, hands:archive, pausedTables}));
+        localStorage.setItem(storageKey, JSON.stringify({version:2, revision, current, hands:archive, pausedTables, decisionDeadline}));
         notice('');
       }
       catch { inMemory = true; }
@@ -17385,13 +17404,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     afterRevealAdvance = undefined;
     scheduleId++;
   }
-  function commitStep(next) {
+  function commitStep(next, timedOut = false) {
     // A fold can write a refund and an award immediately after the player's decision.
     const previousState = Hand.view(game, {showAiCards:drawnAiCards});
     const events = next.events.slice(game.events.length);
     const first = events[0];
     clearFeedback();
     save(next);
+    if (timedOut) timeoutMessage = first.action === 'check' ? '超时，已自动过牌' : '超时，已自动弃牌';
     if (first && decisions.has(first.action) && atTable && !document.hidden) {
       actionEvent = first;
       voiceFinished = ActionVoice.play(first);
@@ -17401,6 +17421,47 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       }, 1450);
     }
     render({previousState, events});
+  }
+  function showTime(seconds) {
+    for (const clock of clocks) {
+      clock.hidden = seconds === null;
+      if (clock.hidden) continue;
+      clock.textContent = seconds + ' 秒';
+      clock.dataset.urgent = String(seconds <= 5);
+    }
+  }
+  function hideDecisionClock() {
+    clearTimeout(decisionTimer);
+    showTime(null);
+  }
+  function expireDecision(now = Date.now()) {
+    if (decisionDeadline === null || now < decisionDeadline) return false;
+    if (location.hash === '#table/size') closeSize(false);
+    else discardDraft();
+    byId('hand-preference-dialog').close();
+    commitStep(Hand.act(game, Hand.legal(game).check ? 'check' : 'fold'), true);
+    byId('turn').focus({preventScroll:true});
+    return true;
+  }
+  function updateDecisionClock(active) {
+    clearTimeout(decisionTimer);
+    if (!active || document.hidden) {
+      showTime(null);
+      return false;
+    }
+    if (decisionDeadline === null) save(game, Date.now() + decisionTime);
+    const expected = game;
+    function tick() {
+      if (game !== expected || !atTable || document.hidden) return false;
+      const now = Date.now();
+      const remaining = decisionDeadline - now;
+      if (remaining <= 0) return newerTable() || expireDecision(now);
+      const seconds = Math.ceil(remaining / 1000);
+      showTime(seconds);
+      decisionTimer = setTimeout(tick, remaining - (seconds - 1) * 1000);
+      return false;
+    }
+    return tick();
   }
   function schedule() {
     stopTimer();
@@ -17428,11 +17489,13 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
   }
   function discardDraft() {
+    stopSizeHold();
     draft = null;
     if (sheet.open) sheet.close();
   }
   function leaveStandardTable() {
     stopTimer();
+    hideDecisionClock();
     finishPresentation();
     TableCard3D.finish(table);
     clearFeedback();
@@ -17449,7 +17512,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (Hand.sameConfig(config, game?.config)) return game;
     const paused = pausedTables.find(hand => Hand.sameConfig(config, hand?.config));
     if (!paused) return null;
-    try { return Hand.restore(paused); }
+    const record = {...paused};
+    delete record.decisionDeadline;
+    try { return Hand.restore(record); }
     catch { return null; }
   }
   function updateStartButton() {
@@ -17469,9 +17534,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function switchTable(next) {
     if (next === game) return;
     const config = next.config;
+    const deadline = pausedTables.find(hand => hand?.handId === next.handId)?.decisionDeadline;
     pausedTables = pausedTables.filter(hand => !Hand.sameConfig(config, hand?.config) && !Hand.sameConfig(game?.config, hand?.config));
-    if (game && !Hand.sameConfig(config, game.config)) pausedTables.push(Hand.record(game));
-    save(next);
+    if (game && !Hand.sameConfig(config, game.config)) {
+      const record = Hand.record(game);
+      if (decisionDeadline !== null) record.decisionDeadline = decisionDeadline;
+      pausedTables.push(record);
+    }
+    save(next, deadline);
   }
   function showLobby() {
     if (atTable) LobbySetup.home();
@@ -17620,6 +17690,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       if (focusedAction === 'queue-fold') byId('turn').focus({preventScroll:true});
       return;
     }
+    if (updateDecisionClock(Boolean(options) && !freeMode)) return;
     const tableFinished = !presenting && Boolean(resultInfo) && !Hand.canNext(game);
     const [title, resultDetail] = dealing ? ['正在发底牌', '向在座牌手依次发两张底牌。'] :
       revealing ? [state.outcome ? '正在摊牌' : '正在发' + streets[state.street], ''] :
@@ -17628,10 +17699,11 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const detail = tableFinished ? resultDetail + ' 所有对手筹码已用完，本桌结束。' : resultDetail;
     byId('street').textContent = streets[state.street];
     const turn = byId('turn');
-    turn.textContent = title;
-    turn.title = title;
+    turn.textContent = resultInfo && !presenting ? title : timeoutMessage || title;
+    turn.title = turn.textContent;
     const spokenAction = actionEvent ? state.seats[actionEvent.seat].name + '，' + amounts.formatEvent(actionEvent) + '。' : '';
-    byId('announce').textContent = spokenAction + streets[state.street] + '。' + title + '。' + detail +
+    byId('announce').textContent = spokenAction + (timeoutMessage ? timeoutMessage + '。' : '') + streets[state.street] + '。' + title + '。' + detail +
+      (options && !freeMode ? '每次行动限时 ' + decisionTime / 1000 + ' 秒。' : '') +
       (foldQueued ? '已预约在轮到你时弃牌。' : '');
     const commands = [];
     if (options) {
@@ -17648,6 +17720,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       const earlyFold = command('queue-fold', foldQueued ? '取消提前弃牌' : '提前弃牌');
       earlyFold.dataset.queued = String(foldQueued);
       commands.push(earlyFold);
+      if (freeMode && foldQueued) commands.push(command('skip','跳到下一手',true));
     } else {
       const indicator = document.createElement('span');
       indicator.className = 'auto-progress';
@@ -17800,11 +17873,47 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (location.hash === '#table/size') history.back();
   }
   function adjust(amount) {
-    if (!draft) return;
+    if (!draft) return false;
     const {minTo,maxTo} = draft.options;
     const value = draft.value ?? draft.amounts.toBB(Number(byId('amount').value));
     const base = Number.isFinite(value) ? Math.round(value * 2) / 2 : minTo;
-    updateAmount(Math.max(minTo, Math.min(maxTo, base + amount)));
+    const next = Math.max(minTo, Math.min(maxTo, base + amount));
+    if (next !== draft.value) updateAmount(next);
+    return next !== (amount > 0 ? maxTo : minTo);
+  }
+  function stopSizeHold() {
+    clearTimeout(sizeHold?.timer);
+    sizeHold = null;
+  }
+  function bindSizeStep(button, step) {
+    let repeated = false;
+    button.addEventListener('pointerdown', event => {
+      if (!draft || event.button !== 0 || !event.isPrimary) return;
+      stopSizeHold();
+      repeated = false;
+      const start = performance.now();
+      const hold = {button, pointer:event.pointerId};
+      function repeat() {
+        if (sizeHold !== hold || !sheet.open) return;
+        repeated = true;
+        const duration = performance.now() - start;
+        const multiplier = duration >= 1800 ? 10 : duration >= 900 ? 4 : 1;
+        if (adjust(step * multiplier)) hold.timer = setTimeout(repeat, 80);
+      }
+      button.setPointerCapture(hold.pointer);
+      hold.timer = setTimeout(repeat, 350);
+      sizeHold = hold;
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(type, event => {
+        if (sizeHold?.button === button && sizeHold.pointer === event.pointerId) stopSizeHold();
+      });
+    }
+    button.addEventListener('contextmenu', event => event.preventDefault());
+    button.addEventListener('click', event => {
+      if (!repeated || event.detail === 0) adjust(step);
+      repeated = false;
+    });
   }
   byId('standard-format').addEventListener('setupchange', updateStartButton);
   function restartRoster(previous, opponents) {
@@ -17890,16 +17999,17 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
   byId('commands').addEventListener('click', event => {
     const button = event.target.closest('[data-action]');
-    if (!button || !atTable || event.detail > 1 || newerTable()) return;
+    if (!button || !atTable || event.detail > 1 || newerTable() || expireDecision()) return;
     const action = button.dataset.action;
+    const foldQueued = queuedFoldHandId === game.handId;
     if (action === 'queue-fold') {
-      queuedFoldHandId = queuedFoldHandId === game.handId ? null : game.handId;
+      queuedFoldHandId = foldQueued ? null : game.handId;
       render({keepSchedule:true});
       return;
     }
-    if (action === 'skip' && game.config.gameMode === 'free' && game.seats[game.hero].folded) {
+    if (action === 'skip' && game.config.gameMode === 'free' && (game.seats[game.hero].folded || foldQueued)) {
       // Settle and archive the hand through the ordinary rules before dealing again.
-      if (game.phase !== 'result') save(Hand.finishFolded(game));
+      if (game.phase !== 'result') save(Hand.finishFolded(game, {foldOnTurn:foldQueued}));
       if (Hand.canNext(game)) beginNextHand();
       else render();
       byId('turn').focus({preventScroll:true});
@@ -17922,8 +18032,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const button = event.target.closest('button');
     if (button) updateAmount(Number(button.value));
   });
-  byId('more').addEventListener('click', () => adjust(0.5));
-  byId('less').addEventListener('click', () => adjust(-0.5));
+  bindSizeStep(byId('more'), 0.5);
+  bindSizeStep(byId('less'), -0.5);
+  window.addEventListener('blur', stopSizeHold);
   byId('size-range').addEventListener('input', event => updateAmount(event.target.valueAsNumber));
   byId('amount').addEventListener('input', event => {
     if (!draft) return;
@@ -17937,7 +18048,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   payoutSheet.addEventListener('cancel', event => {event.preventDefault();closePayouts();});
   byId('size-form').addEventListener('submit', event => {
     event.preventDefault();
-    if (newerTable() || HandMotion.isRevealing(table) || !draft || draft.source !== game || draft.value === null) return;
+    if (newerTable() || expireDecision() || HandMotion.isRevealing(table) || !draft || draft.source !== game || draft.value === null) return;
     const next = Hand.act(game, draft.kind, draft.value);
     closeSize(false);
     commitStep(next);
@@ -17949,6 +18060,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   });
   function pauseTable() {
     stopTimer();
+    hideDecisionClock();
+    stopSizeHold();
     finishPresentation();
     drawnGame = null;
     clearFeedback();
