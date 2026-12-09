@@ -734,6 +734,13 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 #commands {min-height:60px;display:flex;align-items:stretch;gap:7px;margin-top:10px;}
 #commands button {flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:20px;line-height:1.15;font-weight:700;}
 #commands small {font:650 15px/1.1 var(--figure);margin-top:2px;}
+#commands [data-timeout-default] {position:relative;isolation:isolate;border-color:#c6b789;}
+#commands [data-timeout-default]::before {
+  position:absolute;inset:0;z-index:-1;pointer-events:none;content:"";border-radius:inherit;
+  background:#6c4d36;border-right:3px solid #e9c18c;
+  transform:scaleX(var(--decision-progress,0));transform-origin:left center;
+}
+#commands [data-timeout-default].primary::before {background:#c1ce9a;border-right-color:#668453;}
 #commands [data-action="size"] {background:#384e3b;border-color:#829674;color:#f1e9cc;}
 #commands [data-action="queue-fold"] {font-size:16px;}
 #commands [data-queued="true"] {border-color:var(--gold);color:#f1d69f;}
@@ -763,33 +770,46 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 #sizing #presets [aria-pressed="true"] {background:#d3d7b8;color:var(--dark-ink);}
 #price-preview {margin:9px 0 0;font-size:12px;min-height:18px;}
 #sizing #confirm-size:disabled {opacity:.48;cursor:default;}
-#payout-sheet {width:min(420px,100%);max-width:100%;max-height:85svh;margin:auto auto 0;padding:0;border:1px solid #73836d;border-radius:16px 16px 0 0;background:#1e3026;color:#f2eddb;overflow:auto;overscroll-behavior:contain;}
-#payout-sheet::backdrop {background:#07110b94;}
-#payout-sheet header {position:sticky;top:0;z-index:1;min-height:52px;padding:3px 12px 3px 20px;background:#203228;border-bottom:1px solid var(--edge);}
-#payout-heading {font-size:19px;letter-spacing:.02em;}
-#close-payouts {width:44px;height:44px;border:0;background:transparent;color:var(--paper-key);font-size:25px;}
-.payout-content {padding:16px 20px max(24px,env(safe-area-inset-bottom));}
-#payout-summary {margin:0 0 16px;color:var(--gold);font:650 16px var(--sans);}
-#payout-list section {padding:0;}
-#payout-list section+section {border-top:1px solid var(--edge);padding-top:14px;margin-top:14px;}
-#payout-list h3 {display:flex;justify-content:flex-start;gap:8px;margin:0 0 8px;color:#f5f0de;font:650 16px var(--sans);}
-#payout-list h3 strong {margin-left:auto;font:700 17px var(--figure);}
-#payout-list .payout-kind {font:600 12px var(--sans);color:#e6d6a9;border:1px solid #d4bb824d;border-radius:4px;padding:2px 6px;}
-#payout-list dl {display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:7px;margin:0;}
-#payout-list dt,#payout-list dd {margin:0;color:#d9e5d7;font-size:15px;}
-#payout-list dt small {margin-left:6px;color:var(--soft);font:500 11px var(--figure);}
-#payout-list dd {text-align:right;font:650 15px var(--figure);}
-#payout-list dd small {display:block;color:var(--gold);font:500 12px var(--sans);margin-top:2px;}
-#payout-refunds {margin:14px 0 0;padding-top:12px;border-top:1px dashed var(--edge);color:var(--soft);font-size:13px;}
+#settlement {margin-top:9px;padding:8px 10px;background:#17281e;border:1px solid var(--edge);border-radius:8px;}
+#settlement-pots {max-height:clamp(72px,19svh,160px);overflow:auto;overscroll-behavior:contain;}
+#settlement-pots:focus-visible {outline:2px solid var(--gold);outline-offset:2px;}
+:is(#settlement-heading,#review-payout-heading) {display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 6px;margin:0 0 8px;color:var(--gold);font:700 14px var(--sans);}
+:is(#settlement-heading,#review-payout-heading) span {color:var(--soft);font:650 13px var(--figure);}
+.payout-list section+section {border-top:1px solid var(--edge);padding-top:7px;margin-top:7px;}
+.payout-list h4 {display:flex;align-items:baseline;gap:6px;margin:0 0 4px;color:#f5f0de;font:650 14px var(--sans);}
+.payout-list h4 strong {margin-left:auto;font:700 14px var(--figure);white-space:nowrap;}
+.payout-list .payout-kind {font:600 11px var(--sans);color:#e6d6a9;border:1px solid #d4bb824d;border-radius:4px;padding:1px 4px;}
+.payout-list dl {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 7px;margin:0;}
+.payout-list dt,.payout-list dd {margin:0;color:#d9e5d7;font-size:13px;overflow-wrap:anywhere;}
+.payout-list dt small {margin-left:6px;color:var(--soft);font:500 11px var(--figure);}
+.payout-list dd {text-align:right;font:650 13px var(--figure);}
+.payout-list dd small {display:block;color:var(--gold);font:500 11px var(--sans);margin-top:2px;}
+#hand-review {width:min(440px,100%);max-width:100%;max-height:85svh;margin:auto auto 0;padding:0;border:1px solid #73836d;border-radius:16px 16px 0 0;background:#1e3026;color:#f2eddb;overflow:auto;overscroll-behavior:contain;}
+#hand-review::backdrop {background:#07110b94;}
+#hand-review header {position:sticky;top:0;z-index:1;min-height:52px;padding:3px 12px 3px 20px;background:#203228;border-bottom:1px solid var(--edge);}
+#review-heading {font-size:19px;letter-spacing:.02em;}
+#close-review {width:44px;height:44px;border:0;background:transparent;color:var(--paper-key);font-size:25px;}
+.review-content {padding:16px 20px max(24px,env(safe-area-inset-bottom));}
+#review-meta {margin:0 0 4px;color:var(--soft);font-size:13px;}
+#review-result {margin:0 0 12px;color:var(--gold);font:650 15px/1.5 var(--sans);}
+#review-cards {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:0;padding:10px 12px;background:#17281e;border:1px solid var(--edge);border-radius:8px;}
+#review-cards dt,#review-cards dd {margin:0;font-size:14px;overflow-wrap:anywhere;}
+#review-cards dd {text-align:right;font:700 15px var(--figure);}
+#review-streets section,.review-payouts {margin-top:16px;}
+#review-streets h3 {margin:0;color:var(--gold);font:700 14px var(--sans);}
+#review-streets ol {margin:6px 0 0;padding:0;list-style:none;}
+#review-streets li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--edge);font-size:14px;overflow-wrap:anywhere;}
+#review-streets li strong {text-align:right;font-weight:650;}
 @media (orientation:landscape) and (min-width:560px) {
   .foyer {padding:20px var(--gutter);}.invitation {width:min(100%,850px);display:grid;grid-template-columns:1fr 1fr;}
   .lobby-art {height:100%;min-height:220px;}.face-card,.back-card {height:68%;}
   .lobby-art::after {border-bottom:1px solid #c6c0913d;}.lobby-copy {align-self:center;}
   .session {display:grid;grid-template-columns:minmax(0,1fr) clamp(170px,25%,330px);gap:clamp(8px,2vw,28px);padding:0 var(--gutter) max(8px,env(safe-area-inset-bottom));min-height:260px;}
   .pad {align-self:center;max-height:100%;overflow:auto;border:1px solid var(--edge);border-radius:13px;padding:clamp(12px,2vw,24px);}
+  #settlement-pots {max-height:clamp(78px,29svh,160px);}
   #commands {flex-direction:column;}#commands button {flex-direction:row;justify-content:space-between;gap:8px;}#commands small {margin:0;}
   #sizing {width:clamp(274px,31vw,410px);border-radius:12px;margin:auto max(var(--gutter),calc((100vw - 1420px) / 2)) auto auto;}
-  #payout-sheet {width:min(390px,66vw);max-height:92svh;border-radius:12px;margin:auto max(var(--gutter),calc((100vw - 1420px) / 2)) auto auto;}
+  #hand-review {width:min(440px,66vw);max-height:92svh;border-radius:12px;margin:auto max(var(--gutter),calc((100vw - 1420px) / 2)) auto auto;}
 }
 @media (min-width:960px) and (min-height:600px) {
   .nav {height:64px;}.foyer {min-height:calc(100svh - 64px);}.invitation {width:min(82vw,975px);}.lobby-art {min-height:375px;}
@@ -842,18 +862,36 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   border-bottom: 0;
   border-radius: 13px 13px 0 0;
 }
-#lobby-title {
+.lobby-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 0 var(--setup-pad) 12px;
-  padding: 12px 16px 16px;
+  padding: 8px 16px 12px;
   border: 1px solid #73816a;
   border-top: 0;
   border-radius: 0 0 13px 13px;
   background: #24392d;
+}
+#lobby-title {
   color: #fff5da;
   font-size: clamp(30px, 8vw, 37px);
   line-height: 1.2;
 }
-#lobby[data-expanded=true] :is(.lobby-art, #lobby-title) { display: none; }
+#hand-history-button {
+  flex: none;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid #8b9277;
+  border-radius: 7px;
+  background: #283f31;
+  color: #efe3c1;
+  font-size: 14px;
+  font-weight: 650;
+}
+#hand-history-button:hover { background: #374e3b; }
+#lobby[data-expanded=true] :is(.lobby-art, .lobby-heading) { display: none; }
 #standard-format { min-width: 0; }
 #setup-summary {
   display: flex;
@@ -1115,7 +1153,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   }
   #lobby .lobby-art { height: auto; min-height: 250px; margin: 0; border: 0; border-radius: 14px 0 0 14px; }
   #lobby .lobby-copy { display: flex; flex-direction: column; align-self: stretch; justify-content: center; gap: 15px; padding: 24px 0; background: transparent; }
-  #lobby-title { margin: 0 var(--setup-pad); padding: 0; border: 0; background: transparent; }
+  .lobby-heading { margin: 0 var(--setup-pad); padding: 0; border: 0; background: transparent; }
   #lobby .lobby-actions { position: static; margin: 0; padding-block: 0; border: 0; background: transparent; }
   #lobby[data-expanded=true] .invitation { display: block; width: min(100%, 920px); }
   #lobby[data-expanded=true] .lobby-copy {
@@ -1250,6 +1288,23 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .plan-cancel { border: 1px solid #829380; background: #2a4030; color: #ede8d2; }
 .plan-commit { border: 1px solid #e5d3a8; background: #e5d3a8; color: #233526; }
 .plan-dialog-error { color: #f5b9a0; font-size: 13px; }
+#hand-history-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#hand-history-list button {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 3px 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #506754;
+  border-radius: 7px;
+  background: #23392c;
+  color: #f3efdf;
+  text-align: start;
+}
+#hand-history-list button:hover { background: #314936; }
+#hand-history-list button > span { grid-area: 1 / 2 / span 2; color: #f1d8a0; font: 650 16px var(--figure); }
+#hand-history-list small { color: #c6d2bd; font: 500 12px var(--sans); }
 .plan-management-list { display: grid; padding: 0; list-style: none; }
 .plan-management-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid #485d4a; }
 .plan-management-list li:last-child { border: 0; }
@@ -2398,7 +2453,10 @@ body[data-phase="gto"] #hand-preferences {display:none;}
         <div class="face-card"><b>A<small>♠</small></b><i></i><b>A<small>♠</small></b></div>
       </div>
       <div class="lobby-copy">
-        <h1 id="lobby-title">标准对局</h1>
+        <div class="lobby-heading">
+          <h1 id="lobby-title">标准对局</h1>
+          <button type="button" id="hand-history-button" aria-haspopup="dialog" aria-controls="hand-history">历史牌局</button>
+        </div>
         <div id="standard-format"></div>
         <div class="lobby-actions">
           <fieldset id="game-mode" aria-label="对局模式">
@@ -2420,10 +2478,25 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     </div>
     <aside class="pad" aria-label="对局操作">
       <div class="pad-heading"><i aria-hidden="true"></i><h2 id="turn" tabindex="-1"></h2><span id="street"></span><span class="decision-clock" role="timer" aria-label="剩余思考时间" hidden></span></div>
+      <section id="settlement" aria-labelledby="settlement-heading" hidden>
+        <h3 id="settlement-heading">分池明细 <span id="settlement-total"></span></h3>
+        <div id="settlement-pots" class="payout-list" tabindex="0" role="region" aria-label="各池分配"></div>
+      </section>
       <div id="commands"></div>
     </aside>
   </main>
   <main id="gto-work" aria-label="GTO 单挑练习" hidden></main>
+  <dialog id="hand-history" class="plan-dialog" aria-labelledby="hand-history-title">
+    <header class="plan-dialog-head">
+      <h2 id="hand-history-title">历史牌局</h2>
+      <form method="dialog"><button class="plan-dismiss" type="submit" aria-label="关闭历史牌局" autofocus>×</button></form>
+    </header>
+    <div class="plan-dialog-body">
+      <p class="plan-dialog-summary" id="hand-history-summary"></p>
+      <p id="hand-history-error" class="plan-dialog-error" role="status" hidden></p>
+      <ol id="hand-history-list"></ol>
+    </div>
+  </dialog>
   <dialog id="hand-preference-dialog" aria-labelledby="hand-preference-title">
     <header>
       <h2 id="hand-preference-title">对局设置</h2>
@@ -2459,12 +2532,17 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       <div class="sheet-buttons"><button type="button" id="cancel-size">取消</button><button class="primary" id="confirm-size" type="submit">确认</button></div>
     </form>
   </dialog>
-  <dialog id="payout-sheet" aria-labelledby="payout-heading">
-    <header><h2 id="payout-heading">本手分池明细</h2><button type="button" id="close-payouts" aria-label="关闭分池明细">×</button></header>
-    <div class="payout-content">
-      <p id="payout-summary"></p>
-      <div id="payout-list"></div>
-      <p id="payout-refunds" hidden></p>
+  <dialog id="hand-review" aria-labelledby="review-heading">
+    <header><h2 id="review-heading">本局回顾</h2><button type="button" id="close-review" aria-label="关闭本局回顾">×</button></header>
+    <div class="review-content">
+      <p id="review-meta"></p>
+      <p id="review-result"></p>
+      <dl id="review-cards"></dl>
+      <div id="review-streets"></div>
+      <section class="review-payouts" aria-labelledby="review-payout-heading">
+        <h3 id="review-payout-heading">分池明细 <span id="review-total"></span></h3>
+        <div id="review-pots" class="payout-list"></div>
+      </section>
     </div>
   </dialog>
   <p id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -4649,7 +4727,36 @@ window.OneHandsEnglish = Object.freeze({
     return { title, detail, seatLabels, pots };
   }
 
-  globalThis.PayoutView = Object.freeze({ describe });
+  function textNode(tag, value, className) {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function renderPots(container, state, resultInfo, format) {
+    const sections = resultInfo.pots.map(pot => {
+      const section = document.createElement('section');
+      const heading = document.createElement('h4');
+      heading.append(textNode('span', pot.label), textNode('small', pot.shared ? '平分' : '独赢', 'payout-kind'),
+        textNode('strong', format(pot.amount)));
+      const shares = document.createElement('dl');
+      const baseShare = Math.min(...pot.awards.map(award => award.amount));
+      for (const award of pot.awards) {
+        const seat = state.seats[award.seat];
+        const name = textNode('dt', seat.name);
+        name.append(textNode('small', seat.position));
+        const amount = textNode('dd', format(award.amount));
+        if (award.amount > baseShare) amount.append(textNode('small', '含 ' + format(award.amount - baseShare) + ' 零头'));
+        shares.append(name, amount);
+      }
+      section.append(heading, shares);
+      return section;
+    });
+    container.replaceChildren(...sections);
+  }
+
+  globalThis.PayoutView = Object.freeze({ describe, renderPots });
 })();
 </script>
 <script>(() => {
@@ -17262,6 +17369,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   'use strict';
   const byId = id => document.getElementById(id);
   const storageKey = 'onehands.simulation.v2';
+  const historyLimit = 20;
   const soundKey = 'onehands.table.sound';
   const decisionTime = 15_000;
   const opponentDelay = 650;
@@ -17272,8 +17380,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
   const nextStreet = {preflop:'翻牌', flop:'转牌', turn:'河牌', river:'摊牌'};
   const suits = {c:'♣', d:'♦', h:'♥', s:'♠'};
+  const reviewRoutes = ['#table/review', '#table/pots'];
   const sheet = byId('sizing');
-  const payoutSheet = byId('payout-sheet');
+  const historyDialog = byId('hand-history');
+  const reviewSheet = byId('hand-review');
   const table = byId('table');
   const clocks = document.querySelectorAll('.decision-clock');
   let game = null;
@@ -17285,6 +17395,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   let timer;
   let afterRevealAdvance;
   let decisionTimer;
+  let decisionFrame;
   let decisionDeadline = null;
   let timeoutMessage = '';
   let draft = null;
@@ -17295,6 +17406,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   let drawnAiCards = false;
   let queuedFoldHandId = null;
   let actionEvent = null;
+  let reviewOnClose;
   let actionTimeout;
   let soundEnabled = true;
   let soundReady = false;
@@ -17344,8 +17456,21 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function readSave(raw) {
     const save = JSON.parse(raw);
     if (save.version !== 2 || !Array.isArray(save.hands) || typeof save.revision !== 'string') throw Error('save');
-    const current = save.current ?? save.hands.at(-1);
-    return {...save, current:Hand.restore(current)};
+    // In older saves the active hand could be the final entry of the unfiltered archive.
+    const active = save.current ?? save.hands.at(-1);
+    const current = Hand.restore(active);
+    const hands = save.hands.filter(hand => hand?.phase === 'result' && (hand.config?.gameMode ?? 'training') === 'training' &&
+      typeof hand.handId === 'string' && Number.isFinite(hand.outcome?.net) &&
+      Array.isArray(hand.seats?.[hand.hero]?.holeCards)).slice(-historyLimit);
+    if (hands.length !== save.hands.length) {
+      try {
+        if (localStorage.getItem(storageKey) === raw) {
+          const activeInHistory = active.phase === 'result' && hands.at(-1)?.handId === active.handId;
+          localStorage.setItem(storageKey, JSON.stringify({...save, current:activeInHistory ? null : active, hands}));
+        }
+      } catch { /* The filtered history still works in this page. */ }
+    }
+    return {...save, current, hands};
   }
   function validDeadline(hand, deadline) {
     return hand.phase === 'hero' && hand.config.gameMode !== 'free' && Number.isSafeInteger(deadline) && deadline > 0 ? deadline : null;
@@ -17358,7 +17483,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     game = save.current;
     decisionDeadline = validDeadline(game, save.decisionDeadline);
     timeoutMessage = '';
-    archive = save.hands.slice(-50);
+    archive = save.hands;
     pausedTables = Array.isArray(save.pausedTables) ? save.pausedTables : [];
     const savedConfigs = [game.config, ...pausedTables.map(hand => hand?.config)];
     LobbySetup.offerDepths(savedConfigs.map(config => config?.startingStack), savedConfigs.map(config => config?.bigBlind));
@@ -17390,17 +17515,20 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     } catch { return false; }
   }
   function save(next, deadline = next === game ? decisionDeadline : null) {
+    const finishedTrainingHand = game?.handId === next.handId && game.phase !== 'result' &&
+      next.phase === 'result' && next.config.gameMode !== 'free';
     if (next.handId !== game?.handId || next.phase === 'result' || next.seats[next.hero].folded) queuedFoldHandId = null;
     if (next !== game) timeoutMessage = '';
     game = next;
     decisionDeadline = validDeadline(game, deadline);
     const record = Hand.record(game);
-    const complete = game.phase === 'result';
-    if (complete && !archive.some(entry => entry.handId === game.handId)) archive = [...archive.slice(-49), record];
+    if (finishedTrainingHand && !archive.some(hand => hand.handId === record.handId)) {
+      archive = [...archive, record].slice(-historyLimit);
+    }
     revision = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
     if (!inMemory) {
       try {
-        const current = complete && archive.at(-1)?.handId === game.handId ? null : record;
+        const current = game.phase === 'result' && archive.at(-1)?.handId === game.handId ? null : record;
         localStorage.setItem(storageKey, JSON.stringify({version:2, revision, current, hands:archive, pausedTables, decisionDeadline}));
         notice('');
       }
@@ -17442,23 +17570,28 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
   function hideDecisionClock() {
     clearTimeout(decisionTimer);
+    cancelAnimationFrame(decisionFrame);
     showTime(null);
+  }
+  function timeoutAction(options) {
+    return options.check ? 'check' : 'fold';
   }
   function expireDecision(now = Date.now()) {
     if (decisionDeadline === null || now < decisionDeadline) return false;
     if (location.hash === '#table/size') closeSize(false);
     else discardDraft();
     byId('hand-preference-dialog').close();
-    commitStep(Hand.act(game, Hand.legal(game).check ? 'check' : 'fold'), true);
+    commitStep(Hand.act(game, timeoutAction(Hand.legal(game))), true);
     byId('turn').focus({preventScroll:true});
     return true;
   }
   function updateDecisionClock(active) {
-    clearTimeout(decisionTimer);
     if (!active || document.hidden) {
-      showTime(null);
+      hideDecisionClock();
       return false;
     }
+    clearTimeout(decisionTimer);
+    cancelAnimationFrame(decisionFrame);
     if (decisionDeadline === null) save(game, Date.now() + decisionTime);
     const expected = game;
     function tick() {
@@ -17471,7 +17604,16 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       decisionTimer = setTimeout(tick, remaining - (seconds - 1) * 1000);
       return false;
     }
-    return tick();
+    if (tick()) return true;
+    const progressStyle = byId('commands').style;
+    function fill() {
+      const remaining = decisionDeadline - Date.now();
+      const progress = Math.max(0, Math.min(1, 1 - remaining / decisionTime));
+      progressStyle.setProperty('--decision-progress', progress);
+      if (remaining > 0) decisionFrame = requestAnimationFrame(fill);
+    }
+    fill();
+    return false;
   }
   function schedule(afterOpeningDeal) {
     stopTimer();
@@ -17513,7 +17655,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     drawnGame = null;
     queuedFoldHandId = null;
     discardDraft();
-    if (payoutSheet.open) payoutSheet.close();
+    if (reviewSheet.open) reviewSheet.close();
+    reviewOnClose = undefined;
     atTable = false;
     byId('work').hidden = true;
     byId('announce').textContent = '';
@@ -17565,6 +17708,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
   function route() {
     const shared = location.hash;
+    if (shared !== '#lobby' && historyDialog.open) historyDialog.close();
     if (shared.startsWith('#plan=')) {
       const dialog = document.querySelector('.plan-dialog[open]');
       if (dialog) {
@@ -17588,7 +17732,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       GtoTable.open();
       return;
     }
-    if (!game || !['#table','#table/size','#table/pots'].includes(location.hash)) {
+    if (!game || !['#table','#table/size', ...reviewRoutes].includes(location.hash)) {
       go('#lobby', true);
       showLobby();
       return;
@@ -17647,6 +17791,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const showAiCards = freeMode && !dealing && (finishingMotion ? drawnAiCards : preferences.showAiCards);
     const state = Hand.view(game, {showAiCards});
     const amounts = HandPreferences.amounts(state.config);
+    const amountUnitChanged = drawnAmountUnit !== amounts.unit;
     const resultInfo = PayoutView.describe(state, amounts.format);
     byId('lobby').hidden = true;
     byId('work').hidden = false;
@@ -17655,7 +17800,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     byId('table-title').textContent = (freeMode ? '自由模式' : '训练模式') + ' · ' + seatCount + ' 人桌';
     byId('hand-meta').textContent = '第 ' + state.handNumber + ' 手 · 盲注 ' + smallBlind + ' / ' + bigBlind + ' 筹码';
     HandPreferences.setFreeMode(freeMode);
-    if (gameChanged || drawnAmountUnit !== amounts.unit || drawnAiCards !== showAiCards) {
+    if (gameChanged || amountUnitChanged || drawnAiCards !== showAiCards) {
       drawnGame = game;
       drawnAmountUnit = amounts.unit;
       drawnAiCards = showAiCards;
@@ -17700,8 +17845,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       if (focusedAction === 'queue-fold') byId('turn').focus({preventScroll:true});
       return;
     }
-    if (updateDecisionClock(Boolean(options) && !freeMode)) return;
-    const tableFinished = !presenting && Boolean(resultInfo) && !Hand.canNext(game);
+    const automaticAction = options && !freeMode ? timeoutAction(options) : null;
+    if (updateDecisionClock(automaticAction !== null)) return;
+    const settled = !presenting && Boolean(resultInfo);
+    const tableFinished = settled && !Hand.canNext(game);
     const [title, resultDetail] = dealing ? ['正在发底牌', '向在座牌手依次发两张底牌。'] :
       revealing ? [state.outcome ? '正在摊牌' : '正在发' + streets[state.street], ''] :
       paying ? ['正在派彩', '筹码正在发给获池牌手。'] :
@@ -17713,8 +17860,17 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     turn.title = turn.textContent;
     const spokenAction = actionEvent ? state.seats[actionEvent.seat].name + '，' + amounts.formatEvent(actionEvent) + '。' : '';
     byId('announce').textContent = spokenAction + (timeoutMessage ? timeoutMessage + '。' : '') + streets[state.street] + '。' + title + '。' + detail +
-      (options && !freeMode ? '每次行动限时 ' + decisionTime / 1000 + ' 秒。' : '') +
+      (automaticAction ? '每次行动限时 ' + decisionTime / 1000 + ' 秒，超时自动' +
+        (automaticAction === 'check' ? '过牌。' : '弃牌。') : '') +
       (foldQueued ? '已预约在轮到你时弃牌。' : '');
+    const settlement = byId('settlement');
+    if (settled && (settlement.hidden || gameChanged || amountUnitChanged)) {
+      byId('settlement-total').textContent = '总底池 ' + amounts.format(state.outcome.pot);
+      const pots = byId('settlement-pots');
+      PayoutView.renderPots(pots, state, resultInfo, amounts.format);
+      if (settlement.hidden || gameChanged) pots.scrollTop = 0;
+    }
+    settlement.hidden = !settled;
     const commands = [];
     if (options) {
       if (options.fold) commands.push(command('fold','弃牌'));
@@ -17722,8 +17878,12 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       if (options.call) commands.push(command('call', options.callAmount === hero.stack ? '全下跟注' : '跟注',
         true, amounts.format(options.callAmount)));
       if (options.bet || options.raise) commands.push(command('size', options.raise ? '加注' : '下注'));
-    } else if (!presenting && state.phase === 'result') {
-      commands.push(command('payouts','分池明细'), tableFinished ? command('lobby','返回开桌',true) : command('next','下一手',true));
+      if (automaticAction) commands.find(button => button.dataset.action === automaticAction).dataset.timeoutDefault = '';
+    } else if (settled) {
+      const review = command('review','本局回顾');
+      review.setAttribute('aria-haspopup', 'dialog');
+      review.setAttribute('aria-controls', 'hand-review');
+      commands.push(review, tableFinished ? command('lobby','返回开桌',true) : command('next','下一手',true));
     } else if (freeMode && hero.folded) {
       commands.push(command('skip','跳到下一手',true));
     } else if (state.phase !== 'result' && !hero.folded && hero.stack > 0) {
@@ -17743,15 +17903,15 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       actions.replaceChildren(...commands);
       if (focusedAction) actions.querySelector(`[data-action="${focusedAction}"]`)?.focus({preventScroll:true});
     }
-    if (!resultInfo && location.hash === '#table/pots') go('#table', true);
-    if (resultInfo && !presenting && location.hash === '#table/pots') {
-      showPayouts(state, resultInfo, amounts.format);
-    } else if (payoutSheet.open) {
-      payoutSheet.close();
+    if (!resultInfo && reviewRoutes.includes(location.hash)) go('#table', true);
+    if (settled && reviewRoutes.includes(location.hash)) {
+      showHandReview(game);
+    } else if (reviewSheet.open) {
+      reviewSheet.close();
       // Fragment navigation can move focus to the table after popstate returns.
       requestAnimationFrame(() => {
-        if (atTable && location.hash === '#table' && !payoutSheet.open)
-          actions.querySelector('[data-action="payouts"]')?.focus({preventScroll:true});
+        if (atTable && location.hash === '#table' && !reviewSheet.open)
+          actions.querySelector('[data-action="review"]')?.focus({preventScroll:true});
       });
     }
     if (!keepSchedule || timer === undefined) schedule(afterOpeningDeal);
@@ -17763,38 +17923,57 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (className) node.className = className;
     return node;
   }
-  function showPayouts(state, resultInfo, format) {
-    byId('payout-summary').textContent = '总底池 ' + format(state.outcome.pot);
-    const sections = resultInfo.pots.map(pot => {
+  function showHandReview(hand, {onClose} = {}) {
+    const state = Hand.view(hand, {showAiCards:HandPreferences.current().showAiCards});
+    const amounts = HandPreferences.amounts(state.config);
+    const resultInfo = PayoutView.describe(state, amounts.format);
+    if (!resultInfo) return;
+    byId('review-meta').textContent = '第 ' + state.handNumber + ' 手 · ' + state.config.seatCount + ' 人桌';
+    byId('review-result').textContent = resultInfo.title + ' · ' + resultInfo.detail;
+    byId('review-total').textContent = '总底池 ' + amounts.format(state.outcome.pot);
+    PayoutView.renderPots(byId('review-pots'), state, resultInfo, amounts.format);
+    const cards = [
+      textNode('dt', '你的底牌'), textNode('dd', state.seats[state.hero].cards.map(formatCard).join(' ')),
+      textNode('dt', '公共牌'), textNode('dd', state.board.map(formatCard).join(' ') || '未发出')
+    ];
+    for (const seat of state.seats) {
+      if (seat.id === state.hero || !seat.cards.length) continue;
+      cards.push(textNode('dt', seat.name), textNode('dd', seat.cards.map(formatCard).join(' ')));
+    }
+    byId('review-cards').replaceChildren(...cards);
+    const playedStreets = [];
+    for (const [street, label] of Object.entries(streets)) {
+      const events = hand.events.filter(event => event.street === street &&
+        (decisions.has(event.action) || ['sb','bb','deal'].includes(event.action)));
+      if (!events.length) continue;
       const section = document.createElement('section');
-      const heading = document.createElement('h3');
-      heading.append(textNode('span', pot.label), textNode('small', pot.shared ? '平分' : '独赢', 'payout-kind'),
-        textNode('strong', format(pot.amount)));
-      const shares = document.createElement('dl');
-      const baseShare = Math.min(...pot.awards.map(award => award.amount));
-      for (const award of pot.awards) {
-        const seat = state.seats[award.seat];
-        const name = textNode('dt', seat.name);
-        name.append(textNode('small', seat.position));
-        const amount = textNode('dd', format(award.amount));
-        if (award.amount > baseShare) amount.append(textNode('small', '含 ' + format(award.amount - baseShare) + ' 零头'));
-        shares.append(name, amount);
+      const actions = document.createElement('ol');
+      for (const event of events) {
+        const row = document.createElement('li');
+        const seat = state.seats[event.seat];
+        row.append(textNode('span', seat ? seat.name + ' · ' + seat.position : event.text),
+          textNode('strong', seat ? amounts.formatEvent(event) : event.cards.map(formatCard).join(' ')));
+        actions.append(row);
       }
-      section.append(heading, shares);
-      return section;
-    });
-    byId('payout-list').replaceChildren(...sections);
-    const refunds = game.events.filter(event => event.action === 'return')
-      .map(event => state.seats[event.seat].name + ' ' + format(event.amount));
-    byId('payout-refunds').textContent = '未跟注退回 · ' + refunds.join('、');
-    byId('payout-refunds').hidden = refunds.length === 0;
-    if (!payoutSheet.open) {
-      payoutSheet.showModal();
-      payoutSheet.scrollTop = 0;
-      byId('close-payouts').focus({preventScroll:true});
+      section.append(textNode('h3', label), actions);
+      playedStreets.push(section);
+    }
+    byId('review-streets').replaceChildren(...playedStreets);
+    if (!reviewSheet.open) {
+      reviewOnClose = onClose;
+      reviewSheet.showModal();
+      reviewSheet.scrollTop = 0;
+      byId('close-review').focus({preventScroll:true});
     }
   }
-  function closePayouts() {
+  function closeHandReview() {
+    if (!reviewRoutes.includes(location.hash)) {
+      reviewSheet.close();
+      const onClose = reviewOnClose;
+      reviewOnClose = undefined;
+      onClose?.();
+      return;
+    }
     if (history.state?.from === '#table') history.back();
     else {
       go('#table', true);
@@ -17805,6 +17984,57 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const [rank, suit] = card;
     return (rank === 'T' ? '10' : rank) + suits[suit];
   }
+  function openHandHistory(selectedHand) {
+    const list = byId('hand-history-list');
+    const error = byId('hand-history-error');
+    error.hidden = true;
+    byId('hand-history-summary').textContent = archive.length ?
+      '训练模式 · 已记录 ' + archive.length + ' / ' + historyLimit + ' 手' : '还没有已结算的训练牌局。';
+    let selected;
+    const rows = archive.slice().reverse().map(hand => {
+      const {net} = hand.outcome;
+      const hero = hand.seats[hand.hero];
+      const {format} = HandPreferences.amounts(hand.config ?? hand);
+      const amount = (net > 0 ? '+' : net < 0 ? '−' : '') + format(Math.abs(net));
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.handId = hand.handId;
+      button.append(textNode('strong', '第 ' + hand.handNumber + ' 手 · ' + hero.position),
+        textNode('span', amount),
+        textNode('small', hero.holeCards.filter(card => typeof card === 'string').map(formatCard).join(' ') + ' · 盲注 ' +
+          hand.smallBlind + ' / ' + hand.bigBlind));
+      row.append(button);
+      if (selectedHand === hand.handId) selected = button;
+      return row;
+    });
+    list.replaceChildren(...rows);
+    list.hidden = rows.length === 0;
+    if (!historyDialog.open) historyDialog.showModal();
+    if (selected) selected.focus();
+    else historyDialog.scrollTop = 0;
+  }
+  byId('hand-history-button').addEventListener('click', () => {
+    newerTable();
+    openHandHistory();
+  });
+  byId('hand-history-list').addEventListener('click', event => {
+    const id = event.target.closest('[data-hand-id]')?.dataset.handId;
+    if (!id) return;
+    const saved = archive.find(hand => hand.handId === id);
+    let hand;
+    try { hand = Hand.restore(saved); }
+    catch {
+      const error = byId('hand-history-error');
+      error.textContent = '这手牌的记录无法读取。';
+      error.hidden = false;
+      return;
+    }
+    historyDialog.close();
+    showHandReview(hand, {onClose:() => {
+      if (!atTable && location.hash === '#lobby') openHandHistory(id);
+    }});
+  });
   function updateAmount(value, write = true) {
     if (!draft) return;
     const {options, seat, kind, amounts} = draft;
@@ -18018,7 +18248,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       return;
     }
     if (action === 'skip' && game.config.gameMode === 'free' && (game.seats[game.hero].folded || foldQueued)) {
-      // Settle and archive the hand through the ordinary rules before dealing again.
+      // Settle through the ordinary rules before dealing again.
       if (game.phase !== 'result') save(Hand.finishFolded(game, {foldOnTurn:foldQueued}));
       if (Hand.canNext(game)) beginNextHand();
       else render();
@@ -18028,8 +18258,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (dealingGame || HandMotion.isRevealing(table) || ChipMotion.isAwarding(table)) return;
     if (action === 'lobby') return returnToLobby();
     if (action === 'size') return openSize();
-    if (action === 'payouts' && game.phase === 'result') {
-      go('#table/pots');
+    if (action === 'review' && game.phase === 'result') {
+      go('#table/review');
       route();
       return;
     }
@@ -18054,8 +18284,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   byId('close-size').addEventListener('click', closeSize);
   byId('cancel-size').addEventListener('click', closeSize);
   sheet.addEventListener('cancel', event => {event.preventDefault();closeSize();});
-  byId('close-payouts').addEventListener('click', closePayouts);
-  payoutSheet.addEventListener('cancel', event => {event.preventDefault();closePayouts();});
+  byId('close-review').addEventListener('click', closeHandReview);
+  reviewSheet.addEventListener('cancel', event => {event.preventDefault();closeHandReview();});
   byId('size-form').addEventListener('submit', event => {
     event.preventDefault();
     if (newerTable() || expireDecision() || HandMotion.isRevealing(table) || !draft || draft.source !== game || draft.value === null) return;
