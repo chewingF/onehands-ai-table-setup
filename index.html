@@ -2493,6 +2493,654 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   .cm-equipped .oh-board .pot { --cm-pot-width: 190px; }
 }
 </style>
+  <style>#lobby {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:safe center;
+  gap:12px;
+}
+body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-area-inset-bottom));}
+@media (orientation:portrait) {
+  #lobby .invitation {min-height:0;flex:1;}
+  body[data-mode="standard"] #lobby {padding-top:8px;gap:8px;}
+}
+.lobby-modes {
+  display:flex;
+  flex:none;
+  max-width:100%;
+  padding:2px 5px;
+  border:1px solid #a0ae8c48;
+  border-radius:11px;
+  background:#14251c;
+}
+.lobby-modes a {
+  position:relative;
+  display:grid;
+  place-items:center;
+  min-height:44px;
+  min-width:105px;
+  padding-inline:12px;
+  color:#bfcfbd;
+  text-decoration:none;
+  font:650 14px/1.2 var(--sans);
+}
+.lobby-modes a:hover {color:#fff2d2;}
+.lobby-modes a[aria-current] {color:#fff2d2;}
+.lobby-modes a[aria-current]::after {
+  position:absolute;
+  inset:auto 29% 1px;
+  height:2px;
+  border-radius:2px;
+  background:#e0c88f;
+  content:"";
+}
+.practice-panel {
+  --practice-line:#9db09141;
+  --practice-gold:#e5ce9a;
+  width:min(100%,520px);
+  min-width:0;
+  overflow:hidden;
+  border:1px solid #8ca08082;
+  border-radius:16px;
+  background:#192e24;
+  color:#f4ecd9;
+  box-shadow:0 16px 48px #06140b50;
+}
+.practice-intro {
+  padding:12px 16px 8px;
+  background:radial-gradient(ellipse at 14% 0%,#3a5744,#273f31 64%,#243b2e);
+  border-bottom:1px solid var(--practice-line);
+}
+.practice-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.practice-heading h1 {font:750 clamp(27px,5vw,41px)/1.15 var(--sans);color:#fff3d8;letter-spacing:-.045em;}
+.practice-heading button {
+  min-height:44px;
+  padding:5px 0 5px 10px;
+  border:0;
+  background:transparent;
+  color:#e7e1ca;
+  font:600 13px/1.3 var(--sans);
+  text-decoration:underline;
+  text-underline-offset:4px;
+  white-space:nowrap;
+}
+.practice-lede {color:#d0decb;font-size:13px;line-height:1.5;}
+.practice-examples {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px;}
+.practice-examples button {
+  position:relative;
+  display:grid;
+  gap:6px;
+  justify-items:center;
+  align-content:center;
+  min-width:0;
+  min-height:66px;
+  padding:7px 3px;
+  border:1px solid #93a58066;
+  border-radius:8px;
+  background:#172e24b0;
+  color:#f4ecd9;
+  font:650 12px/1.2 var(--sans);
+}
+.practice-examples button:hover,
+.practice-options button:hover {background:#354b37;}
+.practice-examples button[aria-pressed=true] {border-color:#e2cb91;background:#314a35;}
+.practice-examples button[aria-pressed=true]::after {
+  content:"✓";
+  position:absolute;
+  top:4px;
+  right:5px;
+  color:var(--practice-gold);
+  font-size:11px;
+}
+.practice-example-mark {display:grid;place-items:center;align-self:center;height:23px;color:var(--practice-gold);font:700 19px/1 Georgia,serif;}
+.practice-mini-cards {display:flex;justify-content:center;}
+.practice-mini-cards b {
+  display:grid;
+  place-items:center;
+  width:19px;
+  height:23px;
+  margin-inline:-1px;
+  border:1px solid #d6c9a9;
+  border-radius:3px;
+  background:#f0e4c9;
+  box-shadow:0 2px 3px #0d1d14ae;
+  color:#23382a;
+  font:700 10px/1 Georgia,serif;
+  transform:rotate(-12deg);
+}
+.practice-mini-cards b+b {color:#883a30;transform:rotate(10deg);}
+.practice-dealer-mark {width:23px;border:1px solid #dec38b;border-radius:50%;background:#ead4a4;color:#22392b;font-size:14px;}
+.practice-custom-mark {width:23px;border:1px dashed #b5bb91;border-radius:4px;font-size:17px;line-height:.95;}
+.practice-library {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;margin-top:4px;}
+.practice-library button {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-height:44px;
+  padding:4px 6px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:#e4e9d6;
+  font:650 13px/1.2 var(--sans);
+}
+.practice-library button:hover {background:#122b206e;}
+#practice-saved small:not(:empty) {
+  display:block;
+  max-width:18ch;
+  overflow:hidden;
+  padding:3px 6px;
+  border:1px solid #98ae8861;
+  border-radius:4px;
+  color:#d8e1ca;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:11px;
+}
+#practice-saved[data-selected] small {border-color:#cfb276;color:#f3dfab;}
+#practice-save {color:#f1d8a7;text-decoration:underline;text-underline-offset:4px;}
+#practice-form {display:flex;flex-direction:column;min-width:0;min-height:0;margin:0;}
+.practice-fields {padding:0 16px;min-height:0;}
+.practice-field {
+  position:relative;
+  display:flow-root;
+  min-width:0;
+  margin:0;
+  padding:12px 0 11px;
+  border:0;
+}
+.practice-field + .practice-field {border-top:1px solid var(--practice-line);}
+.practice-field > :is(label,legend,.practice-field-label) {color:#f7efd9;font:700 15px/1.3 var(--sans);}
+.practice-field legend {float:left;padding:0;min-height:44px;display:flex;align-items:center;}
+.practice-hand-field .hand-pick-text:not([open]) {position:absolute;top:0;right:0;margin:0;}
+.practice-help,.practice-error {margin:5px 0 0;color:#c0cfbd;font:500 12px/1.4 var(--sans);}
+#practice-position-status:empty {margin:0;}
+.practice-error {color:#ffbfa6;overflow-wrap:anywhere;}
+#practice-form :is(input,select) {
+  min-width:0;
+  min-height:44px;
+  padding:7px 10px;
+  border:1px solid #8397789c;
+  border-radius:7px;
+  background:#12261d;
+  color:#fcf0d3;
+  font:600 16px/1.15 var(--sans);
+}
+#practice-form input {display:block;width:100%;margin-top:7px;}
+#practice-form input::placeholder {color:#a9bba7;opacity:1;font-size:13px;}
+#practice-form input[aria-invalid] {border-color:#f4a58a;}
+.practice-seat-controls {display:flex;justify-content:end;align-items:center;gap:6px;}
+.practice-seat-controls label {color:#bdcdbb;font-size:12px;}
+.practice-seat-controls select {cursor:pointer;}
+.practice-options {clear:both;display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+#practice-positions {display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:3px;}
+.practice-options button {
+  position:relative;
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:3px;
+  min-width:44px;
+  min-height:44px;
+  padding:4px 6px;
+  border:1px solid #91a18366;
+  border-radius:6px;
+  background:#233b2d;
+  color:#f5eed9;
+  font:650 12px/1 var(--sans);
+}
+.practice-options button[aria-pressed=true] {border-color:#cfb97e;background:#394f38;color:#fff0c7;}
+.practice-options button[aria-pressed=true]::before {content:"✓";color:#eed99c;font-size:10px;}
+#practice-positions button {padding-inline:3px;}
+#practice-positions button[aria-pressed=true]::before {position:absolute;top:3px;right:4px;}
+.practice-depth-options {margin-top:7px;}
+.practice-slider-head,.practice-slider-scale {display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+#practice-depth-slider {padding:8px 10px 6px;margin-top:8px;border:1px solid var(--practice-line);border-radius:7px;background:#14281e;}
+.practice-slider-head {color:#e4ead6;font:650 13px/1.3 var(--sans);}
+.practice-slider-head output {color:#f3dba5;font:700 16px/1 var(--figure);font-variant-numeric:tabular-nums;}
+.practice-slider-scale {color:#c4d2ba;font:600 11px/1 var(--sans);}
+#practice-form #practice-depths {margin:0;padding:0;border:0;background:transparent;accent-color:#e2c792;cursor:pointer;}
+#practice-previous-depths button {border-style:dashed;color:#e7d7b3;}
+.practice-actions {
+  margin-top:auto;
+  padding:10px 16px 14px;
+  border-top:1px solid var(--practice-line);
+  background:#20382b;
+}
+.practice-summary {
+  margin:0 0 8px;
+  color:#e9d5a5;
+  font:650 12px/1.35 var(--sans);
+  overflow-wrap:anywhere;
+}
+.practice-start-actions {display:grid;gap:7px;}
+.practice-start,.practice-resume {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:44px;
+  min-width:0;
+  text-align:start;
+}
+.practice-start {font-size:15px;}
+.practice-start [aria-hidden] {font:23px/1 var(--sans);}
+.practice-resume {
+  padding:6px 10px;
+  border:1px solid #8fa18180;
+  border-radius:7px;
+  background:#192f23;
+  color:#f4e9ca;
+  font:650 13px/1.2 var(--sans);
+}
+.practice-resume:hover {background:#324b38;}
+.practice-resume small {color:#d1dfc8;text-align:end;font:500 11px/1.25 var(--sans);overflow-wrap:anywhere;}
+.practice-panel :is(button,input,select):focus-visible,.lobby-modes a:focus-visible {
+  outline:2px solid #ead398;
+  outline-offset:2px;
+}
+.practice-table-meta {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  flex-wrap:wrap;
+  column-gap:8px;
+  row-gap:4px;
+  margin:0 0 9px;
+  padding-bottom:7px;
+  border-bottom:1px solid var(--edge);
+  color:#c7d5c1;
+  font:600 11px/1.2 var(--sans);
+}
+.practice-table-meta div {display:flex;gap:8px;align-items:baseline;}
+.practice-table-meta strong {color:#eed49d;font-size:12px;}
+.practice-table-meta p {color:#dbe3cf;}
+#practice-library-dialog .practice-saved-list {display:grid;gap:8px;margin:0;padding:0;list-style:none;}
+.practice-saved-list li {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:0 0 6px;
+  border-bottom:1px solid #84967f55;
+}
+.practice-saved-list li:last-child {border-bottom:0;}
+#practice-library-dialog .practice-plan-use {
+  display:grid;
+  flex:1;
+  gap:4px;
+  align-content:center;
+  width:auto;
+  min-width:0;
+  min-height:54px;
+  padding:7px 9px;
+  border:1px solid #869d7b8c;
+  background:#1b3327;
+  color:#f5e7c5;
+  text-align:start;
+  overflow-wrap:anywhere;
+}
+.practice-plan-use small {color:#bdcfb9;font:550 12px/1.35 var(--sans);}
+#practice-library-dialog .practice-plan-use[aria-pressed=true] {border-color:#c9b176;background:#304a36;}
+.practice-plan-actions {display:flex;gap:3px;}
+#practice-library-dialog .practice-plan-actions button {
+  width:auto;
+  padding:4px 7px;
+  border:1px solid #84967f55;
+  background:transparent;
+  color:#e7d7b6;
+  font-size:12px;
+}
+#practice-library-dialog .practice-plan-actions button:hover {background:#52624a51;}
+@media (min-width:740px) and (orientation:landscape) {
+  .practice-panel {display:grid;grid-template-columns:.84fr 1.16fr;width:min(100%,920px);}
+  .practice-intro {display:flex;flex-direction:column;justify-content:center;padding:clamp(17px,3vw,38px);border-bottom:0;border-right:1px solid var(--practice-line);}
+  .practice-heading {flex-wrap:wrap;}
+  .practice-examples {gap:8px;margin-top:22px;}
+  .practice-examples button {min-height:79px;font-size:13px;}
+  .practice-fields,.practice-actions {padding-inline:clamp(18px,3vw,32px);}
+  .practice-field {padding-block:15px;}
+}
+@media (min-width:660px) and (orientation:landscape) and (max-height:540px) {
+  #lobby {gap:6px;}
+  .practice-panel {
+    display:grid;
+    grid-template-columns:.8fr 1.2fr;
+    grid-template-rows:minmax(0,1fr) auto;
+    width:min(100%,890px);
+    height:calc(100svh - 114px);
+  }
+  .practice-intro {
+    display:flex;
+    flex-direction:column;
+    justify-content:safe center;
+    grid-area:1 / 1;
+    padding:4px 14px;
+    overflow-y:auto;
+    border-bottom:0;
+    border-right:1px solid var(--practice-line);
+  }
+  .practice-heading h1 {font-size:clamp(22px,3.9vw,32px);}
+  .practice-examples {gap:4px;margin-top:5px;}
+  .practice-examples button {min-height:50px;gap:3px;}
+  #practice-form {display:contents;}
+  .practice-fields {grid-area:1 / 2 / span 2;padding-inline:14px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8c9f81 #193126;}
+  .practice-field {padding-block:7px;}
+  .practice-actions {grid-area:2 / 1;padding:6px 14px;border-right:1px solid var(--practice-line);}
+  .practice-summary {margin-bottom:4px;}
+  .practice-start-actions:has(.practice-resume:not([hidden])) {grid-template-columns:1.2fr 1fr;}
+  .practice-resume {flex-direction:column;align-items:start;justify-content:center;gap:3px;}
+  .practice-resume small {text-align:start;}
+  .practice-table-meta {gap:3px;margin-bottom:5px;padding-bottom:5px;}
+}
+@media (orientation:portrait) and (max-height:750px) {
+  .practice-panel {overflow:clip;}
+  .practice-actions {position:sticky;bottom:0;z-index:1;}
+}
+@media (orientation:portrait) and (min-height:751px) and (max-height:900px) {
+  .practice-panel:has(:is(.practice-resume,#practice-depth-slider):not([hidden])) .practice-intro {padding-block:8px;}
+  .practice-panel:has(:is(.practice-resume,#practice-depth-slider):not([hidden])) .practice-examples {margin-top:9px;}
+  .practice-panel:has(:is(.practice-resume,#practice-depth-slider):not([hidden])) .practice-field {padding-block:7px;}
+}
+</style>
+  <style>#practice-hand-choose {
+  display: grid;
+  clear: both;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 7px;
+  padding: 5px 10px;
+  border: 1px solid #789076c7;
+  border-radius: 8px;
+  background: #14291f;
+  color: #f8efda;
+  text-align: start;
+}
+#practice-hand-choose:hover { background: #253e2e; }
+.hand-pick-current {
+  font: 700 15px/1.3 var(--sans);
+  overflow-wrap: anywhere;
+}
+.hand-pick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #e8d2a0;
+  font: 650 12px/1.2 var(--sans);
+  white-space: nowrap;
+}
+.hand-pick-link b { font: 500 22px/.9 var(--sans); }
+.hand-pick-mini {
+  display: flex;
+  align-items: center;
+  padding-inline: 1px;
+}
+.hand-pick-mini i {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 25px;
+  border: 1px solid #ded2ac;
+  border-radius: 3px;
+  background: #f2e5c7;
+  box-shadow: 0 2px 3px #0a1a12a8;
+  color: #283d31;
+  font: 700 14px/1 Georgia, serif;
+  transform: rotate(-11deg);
+}
+.hand-pick-mini i + i { margin-left: -2px; transform: rotate(10deg); }
+.hand-pick-mini i[data-empty] { background: #365240; color: #dfcca0; }
+.hand-pick-text { margin-bottom: -6px; }
+.hand-pick-text summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  padding-inline: 0 8px;
+  color: #c8d6c2;
+  font: 580 12px/1.3 var(--sans);
+  cursor: pointer;
+}
+.hand-pick-text summary::after {
+  margin-left: 8px;
+  border: solid #dfce9f;
+  border-width: 0 1.5px 1.5px 0;
+  padding: 2.5px;
+  transform: rotate(45deg) translateY(-1px);
+  content: "";
+}
+.hand-pick-text[open] summary::after { transform: rotate(225deg) translateY(-1px); }
+.hand-pick-text[open] { margin-bottom: 3px; }
+.hand-pick-text summary:focus-visible { outline: 2px solid #ead398; outline-offset: 1px; }
+#practice-form .hand-pick-text input { margin-top: 0; }
+
+#practice-card-picker {
+  --pick-edge: #81997678;
+  --pick-gold: #efd7a3;
+  --pick-top: clamp(14px, 8dvh, 64px);
+  inset: var(--pick-top) 0 auto;
+  width: min(424px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - var(--pick-top) - 14px);
+  margin: 0 auto;
+  padding: 0;
+  border-color: #819976b3;
+  background: #1b3025;
+  color: #f7eed8;
+  overflow: hidden;
+}
+#practice-card-picker[open] { display: flex; flex-direction: column; }
+#practice-card-picker::backdrop { background: #0c1912be; }
+#practice-card-picker :is(button,input):focus-visible { outline: 2px solid #ead398; outline-offset: 1px; }
+#practice-card-picker button {
+  min-width: 44px;
+  min-height: 44px;
+  width: auto;
+}
+#practice-card-picker button:disabled { opacity: .66; cursor: default; }
+#practice-card-picker .hand-pick-header {
+  flex: none;
+  padding: 5px 10px 5px 15px;
+  border-bottom: 1px solid var(--pick-edge);
+}
+.hand-pick-header h2 { font: 760 21px/1.25 var(--sans); }
+#practice-card-picker #practice-hand-close {
+  border: 0;
+  background: transparent;
+  color: var(--pick-gold);
+  font-size: 24px;
+}
+.hand-pick-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #869c7f #21382b;
+  scrollbar-width: thin;
+}
+.hand-pick-board { padding: 4px 13px 13px; }
+.hand-pick-rank-head,
+.hand-pick-choices-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#practice-card-picker h3 {
+  display: block;
+  flex: 1;
+  margin: 0;
+  color: #f1ead3;
+  font: 700 14px/1.25 var(--sans);
+}
+#practice-card-picker h3 small {
+  margin-inline-start: 5px;
+  color: #b9cbb7;
+  font: 530 12px/1.2 var(--sans);
+}
+#practice-card-picker :is(#practice-hand-select-all, #practice-hand-reset) {
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #ecd7a4;
+  font: 620 12px/1.2 var(--sans);
+}
+#practice-card-picker :is(#practice-hand-select-all, #practice-hand-reset):enabled:hover {
+  background: #2d4935;
+}
+.hand-pick-ranks,
+.hand-pick-modes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 3px;
+}
+#practice-card-picker :is([data-hand-rank], [data-hand-mode]) {
+  position: relative;
+  padding: 5px 2px;
+  border: 1px solid var(--pick-edge);
+  border-radius: 6px;
+  background: #284335;
+  color: #f5edda;
+}
+#practice-card-picker [data-hand-rank] { font: 750 17px/1 Georgia, serif; }
+#practice-card-picker :is([data-hand-rank], [data-hand-mode]):hover { background: #395742; }
+#practice-card-picker [data-hand-rank][aria-pressed="true"] {
+  border-color: #ebd49d;
+  background: #eddfbd;
+  color: #22372a;
+}
+#practice-card-picker [data-hand-rank][aria-pressed="true"]::after {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  color: #325441;
+  font: 800 10px/1 var(--sans);
+  content: "✓";
+}
+.hand-pick-filters { margin-top: 14px; }
+.hand-pick-modes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 6px;
+}
+#practice-card-picker [data-hand-mode] {
+  padding-inline: 8px;
+  font: 650 13px/1.2 var(--sans);
+}
+#practice-card-picker [data-hand-mode][aria-pressed="true"] {
+  border-color: #dbc183;
+  background: #3a513c;
+  color: #f6e4b1;
+}
+#practice-card-picker [data-hand-mode][aria-pressed="true"]::before {
+  margin-inline-end: 5px;
+  content: "✓";
+  font-size: 11px;
+}
+.hand-pick-choices {
+  padding: 9px 13px 14px;
+  border-top: 1px solid var(--pick-edge);
+  background: #182d22;
+}
+#practice-hand-count {
+  color: var(--pick-gold);
+  font: 700 13px/1.3 var(--sans);
+}
+.hand-pick-note {
+  margin-top: 7px;
+  color: #c9d8c3;
+  font: 550 12px/1.4 var(--sans);
+}
+#practice-card-list:not(:empty) {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+#practice-card-list h4 {
+  margin: 0 0 4px;
+  color: #bdcfbd;
+  font: 600 12px/1.25 var(--sans);
+}
+#practice-card-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#practice-card-list li {
+  display: grid;
+  place-items: center;
+  min-width: 37px;
+  min-height: 25px;
+  padding: 1px 5px;
+  border: 1px solid #809b816d;
+  border-radius: 5px;
+  background: #243e31;
+  color: #f6edda;
+  font: 700 12px/1 var(--sans);
+}
+#practice-card-list [data-hand-group="pairs"] li {
+  border-color: #a9915e9c;
+  background: #3b4632;
+  color: #f3dfaf;
+}
+#practice-card-picker footer {
+  flex: none;
+  padding: 9px 13px max(11px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pick-edge);
+  background: #233d2e;
+}
+#practice-card-picker #practice-hand-done {
+  width: 100%;
+  font: 750 15px/1.3 var(--sans);
+}
+@media (max-width: 383px) {
+  .hand-pick-board, .hand-pick-choices { padding-inline: 9px; }
+  .hand-pick-ranks { gap: 2px; }
+}
+@media (max-width: 368px) {
+  .hand-pick-ranks { grid-template-columns: repeat(6, minmax(44px, 1fr)); }
+}
+@media (max-width: 335px) {
+  .hand-pick-ranks { grid-template-columns: repeat(5, minmax(44px, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 610px) {
+  #practice-card-picker { width: min(740px, calc(100% - 24px)); }
+  .hand-pick-scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .hand-pick-board, .hand-pick-choices {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #869c7f #21382b;
+    scrollbar-width: thin;
+  }
+  .hand-pick-board { padding: 1px 12px 7px; }
+  .hand-pick-filters { margin-top: 8px; }
+  .hand-pick-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #practice-card-picker [data-hand-mode] { padding-inline: 2px; font-size: 12px; }
+  #practice-card-picker [data-hand-mode][aria-pressed="true"]::before {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    margin: 0;
+  }
+  .hand-pick-choices { padding-top: 12px; border-top: 0; border-left: 1px solid var(--pick-edge); }
+  #practice-card-picker footer { padding-block: 6px; }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 610px) and (max-width: 660px) {
+  .hand-pick-ranks {
+    grid-template-columns: repeat(6, minmax(44px, 1fr));
+  }
+}
+</style>
 </head>
 <body>
   <header class="nav">
@@ -2511,7 +3159,11 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   <div id="notice" class="notice" role="status" hidden></div>
 
   <main class="foyer" id="lobby">
-    <section class="invitation" aria-labelledby="lobby-title">
+    <nav class="lobby-modes" aria-label="玩法">
+      <a href="#lobby" id="choose-standard" aria-current="page">标准对局</a>
+      <a href="#practice" id="choose-scenario">情景训练</a>
+    </nav>
+    <section class="invitation" id="standard-lobby" aria-labelledby="lobby-title">
       <div class="lobby-art" aria-hidden="true">
         <span class="art-orbit"></span>
         <div class="back-card"><i>♠</i></div>
@@ -2535,6 +3187,90 @@ body[data-phase="gto"] #hand-preferences {display:none;}
         </div>
       </div>
     </section>
+    <section class="practice-panel" id="practice-lobby" aria-labelledby="practice-title" hidden>
+      <div class="practice-intro">
+        <header class="practice-heading">
+          <h1 id="practice-title">情景训练</h1>
+          <button type="button" id="practice-history" aria-haspopup="dialog" aria-controls="hand-history">历史牌局</button>
+        </header>
+        <p class="practice-lede">挑一个情景，连打多手。</p>
+        <div class="practice-examples" role="group" aria-label="训练情景">
+          <button type="button" data-practice="aces">
+            <span class="practice-example-mark practice-mini-cards" aria-hidden="true"><b>A♠</b><b>A♥</b></span>
+            <span>AA大师</span>
+          </button>
+          <button type="button" data-practice="dealer">
+            <span class="practice-example-mark practice-dealer-mark" aria-hidden="true">D</span>
+            <span>永远的D</span>
+          </button>
+          <button type="button" data-practice="custom">
+            <span class="practice-example-mark practice-custom-mark" aria-hidden="true">+</span>
+            <span>新自定义</span>
+          </button>
+        </div>
+        <div class="practice-library">
+          <button type="button" id="practice-saved" aria-haspopup="dialog" aria-controls="practice-library-dialog"><span>我的情景</span><small id="practice-saved-state"></small></button>
+          <button type="button" id="practice-save" aria-haspopup="dialog" hidden>保存情景</button>
+        </div>
+        <p class="sr" id="practice-mode-status" role="status"></p>
+      </div>
+      <form id="practice-form" novalidate>
+        <div class="practice-fields">
+          <div class="practice-field practice-hand-field">
+            <label for="practice-hands">我的起手牌</label>
+            <input type="text" id="practice-hands" placeholder="随机，或输入 AA、AKs、AKo" spellcheck="false"
+              autocapitalize="off" autocomplete="off" aria-describedby="practice-hands-hint practice-hands-error">
+            <p class="practice-help" id="practice-hands-hint">s 代表同花，o 代表不同花。用空格或逗号分隔。</p>
+            <p class="practice-error" id="practice-hands-error" hidden></p>
+          </div>
+          <fieldset class="practice-field">
+            <legend>我的位置</legend>
+            <div class="practice-seat-controls">
+              <label for="practice-seats">桌型</label>
+              <select id="practice-seats" aria-label="桌型">
+                <option value="any">不限人数</option>
+                <option value="6">6 人桌</option>
+                <option value="7">7 人桌</option>
+                <option value="8">8 人桌</option>
+                <option value="9">9 人桌</option>
+              </select>
+            </div>
+            <div class="practice-options" id="practice-positions">
+              <button type="button" data-position="" aria-pressed="true">随机</button>
+            </div>
+            <p class="practice-help" id="practice-position-status" role="status"></p>
+          </fieldset>
+          <div class="practice-field">
+            <h2 class="practice-field-label" id="practice-depth-label">开手有效筹码</h2>
+            <div class="practice-options practice-depth-options" role="group" aria-labelledby="practice-depth-label">
+              <button type="button" data-depth="" aria-pressed="true">随机</button>
+              <button type="button" data-depth="50" aria-pressed="false">50 BB</button>
+              <button type="button" data-depth="100" aria-pressed="false">100 BB</button>
+              <button type="button" data-depth="200" aria-pressed="false">200 BB</button>
+              <button type="button" id="practice-custom-depth" aria-pressed="false" aria-controls="practice-depth-slider">自定</button>
+            </div>
+            <div id="practice-depth-slider" hidden>
+              <div class="practice-slider-head">
+                <label for="practice-depths">自定深度</label>
+                <output for="practice-depths" id="practice-depth-value" aria-hidden="true">150 BB</output>
+              </div>
+              <input type="range" id="practice-depths" min="20" max="300" step="5" value="150" aria-valuetext="150 BB">
+              <div class="practice-slider-scale" aria-hidden="true"><span>20 BB</span><span>300 BB</span></div>
+            </div>
+            <div class="practice-options" id="practice-previous-depths" role="group" aria-label="已保留的深度" hidden></div>
+            <p class="practice-help" id="practice-depth-hint">随机从 50、100、200 BB 抽取。每手全桌筹码重置。</p>
+          </div>
+        </div>
+        <footer class="practice-actions">
+          <p class="practice-summary" id="practice-summary" aria-live="polite"></p>
+          <div class="practice-start-actions">
+            <button class="practice-resume" type="button" id="practice-resume" hidden><span>继续上次</span><small id="practice-resume-progress"></small></button>
+            <button class="primary practice-start" id="practice-start" type="submit"><span>开始训练</span><span aria-hidden="true">→</span></button>
+          </div>
+          <p class="practice-help" id="practice-replace" hidden>开始新训练会替换上次未打完的进度。</p>
+        </footer>
+      </form>
+    </section>
   </main>
 
   <main id="work" class="session" aria-label="标准对局" hidden>
@@ -2542,6 +3278,10 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       <section id="table" class="play-table" aria-label="牌桌"></section>
     </div>
     <aside class="pad" aria-label="对局操作">
+      <div class="practice-table-meta" id="practice-table-meta" hidden>
+        <div><strong>情景训练</strong><span id="practice-hand-number"></span></div>
+        <p id="practice-hand-context"></p>
+      </div>
       <div class="pad-heading"><i aria-hidden="true"></i><h2 id="turn" tabindex="-1"></h2><span id="street"></span><span class="decision-clock" role="timer" aria-label="剩余思考时间" hidden></span></div>
       <section id="settlement" aria-labelledby="settlement-heading" hidden>
         <h3 id="settlement-heading">分池明细 <span id="settlement-total"></span></h3>
@@ -2551,6 +3291,18 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     </aside>
   </main>
   <main id="gto-work" aria-label="GTO 单挑练习" hidden></main>
+  <dialog id="practice-library-dialog" class="plan-dialog" aria-labelledby="practice-library-title">
+    <header class="plan-dialog-head">
+      <h2 id="practice-library-title">我的情景</h2>
+      <span class="plan-dialog-count" id="practice-library-count"></span>
+      <form method="dialog"><button class="plan-dismiss" type="submit" aria-label="关闭我的情景" autofocus>×</button></form>
+    </header>
+    <div class="plan-dialog-body">
+      <ul class="practice-saved-list" id="practice-saved-list"></ul>
+      <p class="plan-manage-status" id="practice-library-status" role="status"></p>
+      <p class="plan-dialog-error" id="practice-library-error" role="alert" hidden></p>
+    </div>
+  </dialog>
   <dialog id="hand-history" class="plan-dialog" aria-labelledby="hand-history-title">
     <header class="plan-dialog-head">
       <h2 id="hand-history-title">历史牌局</h2>
@@ -4091,20 +4843,73 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   const ranks = '23456789TJQKA';
   const suits = 'cdhs';
   const validChips = amount => typeof amount === 'number' && Number.isSafeInteger(amount * 2) && amount >= 0;
+  const cards = Object.freeze(Array.from(suits).flatMap(suit => Array.from(ranks, rank => rank + suit)));
+  const highRanks = Array.from(ranks).reverse();
+  const scenarioHands = Object.freeze(highRanks.flatMap((rank, row) => highRanks.map((other, column) => {
+    if (row === column) return rank + other;
+    return row < column ? rank + other + 's' : other + rank + 'o';
+  })));
+  const scenarioPositions = preflopRanges.positionsFor;
+  const variableSeatCounts = Object.freeze([6, 7, 8, 9]);
+  const variablePositions = ['BTN', 'SB', 'BB'];
+  const combinations = new Map(scenarioHands.map(key => [key, []]));
+  cards.forEach((card, index) => {
+    for (const other of cards.slice(index + 1)) {
+      const pair = [card, other];
+      combinations.get(preflopRanges.classify(pair).key).push(pair);
+    }
+  });
+
+  function validStack(depth, seatCount) {
+    return validChips(depth) && depth >= 1 && Number.isSafeInteger(depth * 2 * seatCount);
+  }
+
+  function scenarioConfig(scenario = {}, seatCount) {
+    if (!scenario || typeof scenario !== 'object' || Array.isArray(scenario) ||
+        Object.keys(scenario).some(key => !['hands', 'positions', 'depths', 'seatCounts'].includes(key)))
+      throw new RangeError('请提供有效的情景训练设置');
+    const { hands = [], positions = [], depths = [], seatCounts = [] } = scenario;
+    if (!Array.isArray(seatCounts) || (seatCounts.length && (seatCounts.length !== variableSeatCounts.length ||
+        !variableSeatCounts.every(count => seatCounts.includes(count))))) throw new RangeError('不限人数时使用 6 至 9 人桌');
+    const variable = seatCounts.length > 0;
+    const allowedPositions = variable ? variablePositions : scenarioPositions(seatCount);
+    if (!Array.isArray(hands) || !Array.from(hands).every(hand => combinations.has(hand)))
+      throw new RangeError('请选择有效的起手牌');
+    if (!Array.isArray(positions) || !Array.from(positions).every(position => allowedPositions.includes(position)))
+      throw new RangeError('请选择当前桌型可用的位置');
+    const maxSeats = variable ? variableSeatCounts.at(-1) : seatCount;
+    if (!Array.isArray(depths) || !Array.from(depths).every(depth => validStack(depth, maxSeats)))
+      throw new RangeError('筹码深度须至少 1 BB，并按 0.5 BB 递增');
+    return Object.freeze({
+      hands: Object.freeze(scenarioHands.filter(hand => hands.includes(hand))),
+      positions: Object.freeze(allowedPositions.filter(position => positions.includes(position))),
+      depths: Object.freeze([...new Set(depths)].sort((a, b) => a - b)),
+      ...(variable ? {seatCounts:variableSeatCounts} : {})
+    });
+  }
 
   // Blinds give the table's chip denomination. Stacks, bets, pots and awards are in BB.
   function config({ seatCount = 6, smallBlind = 0.5, bigBlind = 1, startingStack = 100,
-    aiRebuyBelow = defaultRebuy, gameMode = 'training', mode = 'seats', styles, counts, preset } = {}) {
+    aiRebuyBelow = defaultRebuy, gameMode = 'training', scenario, mode, styles, counts, preset } = {}) {
     if (!Number.isInteger(seatCount) || seatCount < 6 || seatCount > seatNames.length)
       throw new RangeError('请选择 6 至 9 人桌');
     if (!Number.isFinite(smallBlind) || smallBlind <= 0 || !Number.isFinite(bigBlind) || smallBlind * 2 !== bigBlind)
       throw new RangeError('大盲必须是小盲的两倍');
-    if (!validChips(startingStack) || startingStack < 1 || !Number.isSafeInteger(startingStack * 2 * seatCount))
-      throw new RangeError('起始筹码须至少 1 BB，并按 0.5 BB 递增');
     if (!aiRebuyOptions.includes(aiRebuyBelow)) throw new RangeError('请选择有效的 AI 自动补码规则');
-    if (gameMode !== 'training' && gameMode !== 'free') throw new RangeError('请选择有效的对局模式');
+    if (!['training', 'free', 'scenario'].includes(gameMode)) throw new RangeError('请选择有效的对局模式');
+    if (scenario !== undefined && gameMode !== 'scenario') throw new RangeError('情景条件只适用于情景训练');
+    const conditions = gameMode === 'scenario' ? scenarioConfig(scenario, seatCount) : null;
+    const variable = Boolean(conditions?.seatCounts);
+    const maxSeats = variable ? variableSeatCounts.at(-1) : seatCount;
+    if (!validStack(startingStack, maxSeats))
+      throw new RangeError('起始筹码须至少 1 BB，并按 0.5 BB 递增');
+    if (mode === undefined) mode = variable ? 'preset' : 'seats';
+    if (variable && mode !== 'preset') throw new RangeError('不限人数时请选择预设牌手阵容');
+    if (variable && preset === undefined) preset = 'beginner';
     // An omitted mode keeps existing training hand records and shared tables compatible.
-    const stakes = { seatCount, smallBlind, bigBlind, startingStack, aiRebuyBelow, ...(gameMode === 'free' ? {gameMode} : {}) };
+    const stakes = { seatCount, smallBlind, bigBlind, startingStack, aiRebuyBelow,
+      ...(gameMode === 'training' ? {} : {gameMode}),
+      ...(conditions ? {scenario:conditions} : {}) };
     if (mode === 'preset') {
       if (typeof preset !== 'string' || !Object.hasOwn(opponentStyles.presets, preset) || styles !== undefined)
         throw new RangeError('请选择有效的预设牌局');
@@ -4134,9 +4939,21 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   }
 
   function sameConfig(a, b) {
-    if (!a || !b || a.seatCount !== b.seatCount || a.smallBlind !== b.smallBlind ||
+    if (!a || !b || a.smallBlind !== b.smallBlind ||
         a.bigBlind !== b.bigBlind || a.startingStack !== b.startingStack || (a.aiRebuyBelow ?? defaultRebuy) !== (b.aiRebuyBelow ?? defaultRebuy) ||
         (a.gameMode ?? 'training') !== (b.gameMode ?? 'training') || (a.mode ?? 'seats') !== (b.mode ?? 'seats')) return false;
+    let variable = false;
+    if (a.gameMode === 'scenario') {
+      let left, right;
+      try {
+        left = scenarioConfig(a.scenario, a.seatCount);
+        right = scenarioConfig(b.scenario, b.seatCount);
+      } catch { return false; }
+      if (Object.keys(left).length !== Object.keys(right).length || Object.keys(left).some(key => left[key].length !== right[key].length ||
+          left[key].some((item, index) => item !== right[key][index]))) return false;
+      variable = Boolean(left.seatCounts);
+    }
+    if (!variable && a.seatCount !== b.seatCount) return false;
     if (a.mode === 'preset') return a.preset === b.preset;
     if (a.mode === 'counts') return Boolean(a.counts && b.counts &&
       styleIds.every(id => (a.counts[id] ?? 0) === (b.counts[id] ?? 0)));
@@ -4168,9 +4985,31 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   }
 
   function deckFor(s) {
-    const cards = [];
-    for (const suit of suits) for (const rank of ranks) cards.push(rank + suit);
-    return shuffle(cards, s);
+    return shuffle(cards.slice(), s);
+  }
+
+  function scenarioOpening(table, seed) {
+    const { scenario, startingStack } = table;
+    const setupRng = {rng: (seed ^ 0xf17d2639) >>> 0};
+    const choose = choices => choices[Math.floor(random(setupRng) * choices.length)];
+    const seatCount = scenario.seatCounts ? choose(scenario.seatCounts) : table.seatCount;
+    const allowedPositions = scenarioPositions(seatCount);
+    const position = choose(scenario.positions.length ? scenario.positions : allowedPositions);
+    const depth = choose(scenario.depths.length ? scenario.depths : [startingStack]);
+    const choices = scenario.hands.flatMap(key => combinations.get(key));
+    // Each allowed concrete pair is equally likely, even when classes have different sizes.
+    const heroCards = choices.length ? choose(choices) : null;
+    const dealer = (seatCount - allowedPositions.indexOf(position)) % seatCount;
+    return { seatCount, dealer, depth, heroCards };
+  }
+
+  function reserveHeroCards(deck, heroCards, heroOffset, seatCount) {
+    const [first, second] = deck.filter(card => heroCards.includes(card));
+    const remaining = deck.filter(card => !heroCards.includes(card));
+    // Keep the shuffled order of the remaining cards and deal to every seat in normal order.
+    remaining.splice(heroOffset, 0, first);
+    remaining.splice(heroOffset + seatCount, 0, second);
+    return remaining;
   }
 
   function copy(s) {
@@ -4284,17 +5123,25 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   }
 
   function create(options = {}) {
-    const table = config(options.config);
-    const {seatCount, startingStack} = table;
-    const { seed = freshSeed(), dealer = seatCount - 2, handNumber = 1, stacks = Array(seatCount).fill(startingStack),
-      topUps = Array(seatCount).fill(0) } = options;
+    const requested = config(options.config);
+    const { seed = freshSeed(), handNumber = 1 } = options;
     if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('种子格式错误');
+    const opening = requested.scenario ? scenarioOpening(requested, seed) : null;
+    const table = opening && opening.seatCount !== requested.seatCount ? config({...requested, seatCount:opening.seatCount}) : requested;
+    const {seatCount, startingStack} = table;
+    const variable = Boolean(table.scenario?.seatCounts);
+    if (variable && (options.customOpponents?.length || options.customSeats?.some(Boolean)))
+      throw new RangeError('不限人数时使用预设牌手，无需安排自定义席位');
+    const {topUps = Array(seatCount).fill(0)} = options;
+    const { dealer = opening?.dealer ?? seatCount - 2, stacks = Array(seatCount).fill(opening?.depth ?? startingStack) } = options;
     if (!Number.isInteger(dealer) || dealer < 0 || dealer >= seatCount || !Number.isSafeInteger(handNumber) || handNumber < 1)
       throw new RangeError('庄家或手数错误');
     if (![stacks, topUps].every(list => Array.isArray(list) && list.length === seatCount && Array.from(list).every(validChips))
         || !validChips(stacks.reduce((a, b) => a + b, 0)) || topUps.some((amount, id) => amount > stacks[id])
         || !stacks[0] || !stacks[dealer] || (table.aiRebuyBelow !== 0 && stacks.includes(0)))
       throw new RangeError('每席都需要有效的开局筹码');
+    if (opening && (dealer !== opening.dealer || stacks.some(stack => stack !== opening.depth) || topUps.some(Boolean)))
+      throw new RangeError('开局位置或筹码与情景条件不符');
     // Keep physical seat IDs and profiles stable when a busted opponent sits out.
     const inHand = [];
     for (let offset = 0; offset < seatCount; offset++) {
@@ -4312,7 +5159,12 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       if (lineupSeed === undefined) lineupSeed = options.seed === undefined ? freshSeed() : (seed ^ 0x9e3779b9) >>> 0;
       if (!Number.isInteger(lineupSeed) || lineupSeed < 0 || lineupSeed > 0xffffffff) throw new RangeError('牌风分配种子格式错误');
       lineupRng = {rng: lineupSeed};
-      styles = shuffle(styleIds.flatMap(id => Array(table.counts[id]).fill(id)), lineupRng);
+      if (variable) {
+        const presetStyles = opponentStyles.presets[table.preset].styles;
+        const coreCount = variableSeatCounts[0] - 1;
+        // Randomize fixed core seats once. Extra players join in preset order as the table grows.
+        styles = [...shuffle(presetStyles.slice(0, coreCount), lineupRng), ...presetStyles.slice(coreCount, seatCount - 1)];
+      } else styles = shuffle(styleIds.flatMap(id => Array(table.counts[id]).fill(id)), lineupRng);
     }
     let lineup;
     let version = 5;
@@ -4325,7 +5177,8 @@ body[data-phase="gto"] #hand-preferences {display:none;}
       if (assigned && options.customSeats?.some(Boolean))
         throw new RangeError('请选择一种方式安排自定义牌手');
       if (options.player !== undefined || assigned || options.customSeats?.some(Boolean)) {
-        const identityRng = {rng: (seed ^ 0x85ebca6b) >>> 0};
+        const identitySeed = variable ? lineupSeed : seed;
+        const identityRng = {rng: (identitySeed ^ 0x85ebca6b) >>> 0};
         const identities = playerProfiles.lineup(styles, options.player, assigned ?? options.customSeats, () => random(identityRng));
         version = 7;
         lineup = prepareLineup(identities, styles, version);
@@ -4347,6 +5200,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     };
     if (table.counts) s.lineupSeed = lineupSeed;
     s.deck = deckFor(s);
+    if (opening?.heroCards) s.deck = reserveHeroCards(s.deck, opening.heroCards, (seatCount - dealer - 1) % seatCount, seatCount);
     for (let pass = 0; pass < 2; pass++) {
       for (let d = 1; d <= inHand.length; d++) s.seats[inHand[d % inHand.length]].cards.push(s.deck[s.deckIndex++]);
     }
@@ -4529,7 +5383,8 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   }
 
   function canNext(s) {
-    return s.phase === 'result' && (s.config.aiRebuyBelow > 0 || s.seats.some(p => p.id !== s.hero && p.stack > 0));
+    return s.phase === 'result' && (s.config.gameMode === 'scenario' || s.config.aiRebuyBelow > 0 ||
+      s.seats.some(p => p.id !== s.hero && p.stack > 0));
   }
 
   function finishFolded(s, {foldOnTurn = false} = {}) {
@@ -4542,6 +5397,11 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   function next(s, options = {}) {
     if (s.phase !== 'result') throw new RangeError('本手尚未结束');
     if (!canNext(s)) throw new RangeError('对手筹码已用尽，本桌已结束');
+    const { seed } = options;
+    const setup = {config: s.config, seed, lineupSeed: s.lineupSeed, handNumber: s.handNumber + 1};
+    if (s.config.scenario?.seatCounts) return create({...setup, player:s.version >= 6 ? s.seats[s.hero] : undefined});
+    const hand = {...setup, lineup: s.version >= 6 ? s.seats : undefined, lineupVersion: s.version};
+    if (s.config.scenario) return create(hand);
     const {startingStack, aiRebuyBelow} = s.config;
     const topUps = s.seats.map(p => {
       if (p.id === s.hero) return p.stack === 0 ? startingStack : 0;
@@ -4552,8 +5412,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     const after = id => funded.find(nextId => nextId > id) ?? funded[0];
     // When a table becomes heads-up the big blind advances first; the other seat is the button/SB.
     const dealer = funded.length === 2 ? after(after(s.seats.find(p => p.position === 'BB').id)) : after(s.dealer);
-    return create({config: s.config, seed: options.seed, lineupSeed: s.lineupSeed, dealer, handNumber: s.handNumber + 1, stacks, topUps,
-      lineup: s.version >= 6 ? s.seats : undefined, lineupVersion: s.version});
+    return create({...hand, dealer, stacks, topUps});
   }
 
   function view(s, {showAiCards = false} = {}) {
@@ -4624,7 +5483,8 @@ body[data-phase="gto"] #hand-preferences {display:none;}
     return s;
   }
 
-  globalThis.Hand = Object.freeze({ config, sameConfig, seatNames, aiRebuyOptions, create, canNext, finishFolded, next, legal, act, advance, apply, view, record, restore });
+  globalThis.Hand = Object.freeze({ config, sameConfig, seatNames, aiRebuyOptions, scenarioHands, scenarioPositions,
+    create, canNext, finishFolded, next, legal, act, advance, apply, view, record, restore });
 })();
 </script>
 <script>// Six offline English poker calls, spoken by Microsoft Zira Desktop (en-US).
@@ -15639,6 +16499,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
   const plansKey = 'onehands.table.plans.v1';
   const lastKey = 'onehands.table.last.v1';
+  const scenarioPlansKey = 'onehands.scenario.plans.v1';
   // A storage event with a null key means another tab cleared every key.
   const isStorageKey = key => key === null || key === plansKey || key === lastKey;
   const storageError = () => new Error('无法访问浏览器存储，请检查存储权限或可用空间后重试。');
@@ -15646,9 +16507,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function snapshot(raw, allowPreset) {
     if (!raw || !['seatCount', 'smallBlind', 'bigBlind', 'startingStack'].every(key => Number.isFinite(raw[key])))
       throw new Error('请先完成牌桌设置。');
+    if (raw.gameMode === 'scenario') throw new Error('请在情景训练保存这组条件。');
     const mode = raw.mode ?? 'seats';
     if (mode === 'preset' && !allowPreset) throw new Error('请从「按配置随机」或「按座位指定」保存个人方案。');
     if (mode === 'seats' && !Array.isArray(raw.styles)) throw new Error('请为每个对手指定牌风。');
+    return Hand.config(raw);
+  }
+  function scenarioSnapshot(raw) {
+    if (raw?.gameMode !== 'scenario') throw new Error('请先完成情景设置。');
     return Hand.config(raw);
   }
 
@@ -15708,15 +16574,15 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     try { return JSON.parse(value); }
     catch { return null; }
   }
-  function readPlans(env) {
-    const items = read(plansKey, env);
+  function readPlans(env, key, parse) {
+    const items = read(key, env);
     const plans = [];
     if (!Array.isArray(items)) return plans;
     for (const item of items) {
       if (typeof item?.id !== 'string' || !/^plan-[a-zA-Z0-9-]+$/.test(item.id) || typeof item.name !== 'string') continue;
       const name = item.name.trim();
       if (!name || plans.some(p => p.id === item.id || p.name === name)) continue;
-      try { plans.push({id:item.id, name, config:snapshot(item.config, false)}); }
+      try { plans.push({id:item.id, name, config:parse(item.config)}); }
       catch { continue; }
       if (plans.length === LIMIT) break;
     }
@@ -15729,14 +16595,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   // One read/write IndexedDB transaction at a time can access this store, including across tabs.
   // The data stays in localStorage so the startup choice can be read synchronously.
-  async function withDatabaseLock(env, change) {
+  async function withDatabaseLock(env, key, change) {
     let factory;
     try { factory = env.indexedDB; } catch { /* Storage permissions can hide IndexedDB. */ }
     if (!factory) return change();
     let db;
     try {
       db = await new Promise((resolve, reject) => {
-        const request = factory.open(plansKey);
+        const request = factory.open(key);
         request.onupgradeneeded = () => request.result.createObjectStore('writes');
         request.onsuccess = () => resolve(request.result);
         request.onerror = reject;
@@ -15758,15 +16624,15 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       });
     } finally { db.close(); }
   }
-  async function withPlansLock(env, change) {
+  async function withPlansLock(env, key, change) {
     let entered = false;
     try {
       const locks = env.navigator?.locks;
-      if (locks) return await locks.request(plansKey, () => { entered = true; return change(); });
+      if (locks) return await locks.request(key, () => { entered = true; return change(); });
     } catch (error) {
       if (entered) throw error;
     }
-    return withDatabaseLock(env, change);
+    return withDatabaseLock(env, key, change);
   }
 
   function defaultChoice(state) {
@@ -15780,45 +16646,58 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     })};
   }
 
-  function createStore(env) {
+  function createLibrary(env, key, parse, itemName) {
     return Object.freeze({
-      LIMIT, NAME_LIMIT, nameLength, isStorageKey, defaultChoice, encodeShare, decodeShare,
-      getState() {
-        let plans = [], last = null;
-        try { plans = readPlans(env); } catch { /* Saved choices are optional for opening the lobby. */ }
-        try { last = snapshot(read(lastKey, env), true); } catch { /* A damaged last choice does not hide valid plans. */ }
-        return {last, plans};
+      LIMIT,
+      isStorageKey: changed => changed === null || changed === key,
+      list() {
+        try { return readPlans(env, key, parse); }
+        catch { return []; }
       },
       async save(name, config) {
         if (typeof name !== 'string' || !name.trim()) throw new Error('请输入方案名称。');
         name = name.trim();
         if (nameLength(name) > NAME_LIMIT) throw new Error('方案名称最多 10 个中文字符或 20 个半角字符。');
-        const copy = snapshot(config, false);
-        return withPlansLock(env, () => {
-          const plans = readPlans(env);
+        const copy = parse(config);
+        return withPlansLock(env, key, () => {
+          const plans = readPlans(env, key, parse);
           if (plans.some(p => p.name === name)) throw new Error('此名称已使用，请换一个。');
-          if (plans.length >= LIMIT) throw new Error('已保存 5 个个人方案，请先删除一个。');
+          if (plans.length >= LIMIT) throw new Error('已保存 ' + LIMIT + ' 个' + itemName + '，请先删除一个。');
           const bytes = env.crypto.getRandomValues(new Uint32Array(4));
           const id = 'plan-' + Array.from(bytes, n => n.toString(16).padStart(8, '0')).join('');
           const plan = {id, name, config:copy};
-          write(plansKey, [plan, ...plans], env);
+          write(key, [plan, ...plans], env);
           return plan;
         });
       },
       async remove(id) {
-        return withPlansLock(env, () => {
-          const plans = readPlans(env);
+        return withPlansLock(env, key, () => {
+          const plans = readPlans(env, key, parse);
           const next = plans.filter(p => p.id !== id);
           if (next.length === plans.length) return false;
-          write(plansKey, next, env);
+          write(key, next, env);
           return true;
         });
+      }
+    });
+  }
+  function createStore(env) {
+    const library = createLibrary(env, plansKey, config => snapshot(config, false), '个人方案');
+    return Object.freeze({
+      LIMIT, NAME_LIMIT, nameLength, isStorageKey, defaultChoice, encodeShare, decodeShare,
+      getState() {
+        let last = null;
+        try { last = snapshot(read(lastKey, env), true); } catch { /* A damaged last choice does not hide valid plans. */ }
+        return {last, plans:library.list()};
       },
+      save: library.save,
+      remove: library.remove,
       remember(config) { write(lastKey, snapshot(config, true), env); }
     });
   }
 
   globalThis.TablePlans = createStore(globalThis);
+  globalThis.ScenarioPlans = createLibrary(globalThis, scenarioPlansKey, scenarioSnapshot, '个人情景');
   if (typeof module === 'object' && module.exports) module.exports = {...globalThis.TablePlans, createStore};
 })();
 </script>
@@ -15844,7 +16723,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     function close() {
       dialog.close();
       dialog.remove();
-      const fallback = ['#editor-manage', '#preset-manage', '#plan-save', '#preset-setup [aria-pressed="true"]', '#setup-summary', '#start'];
+      const fallback = ['#editor-manage', '#preset-manage', '#plan-save', '#preset-setup [aria-pressed="true"]', '#setup-summary', '#start', '#practice-saved'];
       const candidates = [opener, ...fallback.map(selector => document.querySelector(selector))];
       const target = candidates.find(el => el instanceof HTMLElement && el !== document.body && el.isConnected && !el.matches(':disabled') && el.getClientRects().length);
       target?.focus({preventScroll: true});
@@ -15901,10 +16780,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     return {dialog, count, dismiss, show, focus, close, submit};
   }
 
-  function openSave({config, describe, renderRecipe, onSave, trigger}) {
+  function openSave({config, describe, renderRecipe, onSave, trigger, title = '保存为个人方案', nameLabel = '方案名称'}) {
     const sheet = openSheet(trigger);
     if (!sheet) return;
-    const body = sheet.show('保存为个人方案', `<form class="plan-save-form">
+    const body = sheet.show(title, `<form class="plan-save-form">
       <p class="plan-dialog-summary"></p><ul class="plan-recipe"></ul>
       <label>方案名称<input id="plan-name" name="plan-name" autocomplete="off" aria-describedby="plan-name-hint plan-name-count" required></label>
       <div class="plan-name-help"><small id="plan-name-hint">最多 10 个中文字。半角英文、数字和符号各算半个，表情算一个。</small>
@@ -15913,7 +16792,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       <div class="plan-dialog-actions"><button type="button" class="plan-cancel">取消</button>
       <button type="submit" class="plan-commit" disabled>保存</button></div></form>`);
     body.querySelector('.plan-dialog-summary').textContent = describe(config);
-    renderRecipe(body.querySelector('.plan-recipe'), config);
+    const recipe = body.querySelector('.plan-recipe');
+    if (renderRecipe) renderRecipe(recipe, config);
+    else recipe.remove();
+    body.querySelector('label').firstChild.textContent = nameLabel;
     const input = body.querySelector('input');
     const save = body.querySelector('[type=submit]');
     function updateLength() {
@@ -17439,8 +18321,667 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 </script>
 <script>(() => {
   'use strict';
+
+  const ranks = 'AKQJT98765432';
+  const modes = Object.freeze(['all', 'suited', 'offsuit', 'pairs']);
+  const order = [...ranks];
+  const grid = order.flatMap((rank, row) => order.map((other, column) => {
+    if (row === column) return {key:rank + other, ranks:[rank], mode:'pairs'};
+    if (row < column) return {key:rank + other + 's', ranks:[rank, other], mode:'suited'};
+    return {key:other + rank + 'o', ranks:[rank, other], mode:'offsuit'};
+  }));
+  const byKey = new Map(grid.map(cell => [cell.key, cell]));
+
+  function expand(selectedRanks, mode = 'all') {
+    const chosen = new Set(selectedRanks);
+    if (![...chosen].every(rank => order.includes(rank))) throw new RangeError('请选择有效的起手牌点数');
+    if (!modes.includes(mode)) throw new RangeError('请选择有效的起手牌类型');
+    if (chosen.size === 1) mode = 'pairs';
+    return grid.filter(cell => cell.ranks.every(rank => chosen.has(rank)) &&
+      (mode === 'all' || cell.mode === mode || (mode === 'offsuit' && cell.mode === 'pairs'))).map(cell => cell.key);
+  }
+
+  function recognize(keys) {
+    if (!keys || typeof keys === 'string' || typeof keys[Symbol.iterator] !== 'function') return null;
+    const wanted = new Set(keys);
+    const found = new Set();
+    for (const key of wanted) {
+      const cell = byKey.get(key);
+      if (!cell) return null;
+      for (const rank of cell.ranks) found.add(rank);
+    }
+    const selectedRanks = order.filter(rank => found.has(rank));
+    for (const mode of modes) {
+      const expanded = expand(selectedRanks, mode);
+      if (expanded.length === wanted.size && expanded.every(key => wanted.has(key))) return {ranks:selectedRanks, mode};
+    }
+    return null;
+  }
+
+  globalThis.ScenarioHandRange = Object.freeze({ranks, modes, expand, recognize});
+  if (typeof module === 'object' && module.exports) module.exports = globalThis.ScenarioHandRange;
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  const input = document.getElementById('practice-hands');
+  const field = input.parentElement;
+  const range = ScenarioHandRange;
+  const ranks = range.ranks;
+  const allowed = new Set(Hand.scenarioHands);
+  const rankLabel = rank => rank === 'T' ? '10' : rank;
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.id = 'practice-hand-choose';
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.setAttribute('aria-controls', 'practice-card-picker');
+  trigger.innerHTML = '<span class="hand-pick-mini" aria-hidden="true"><i></i><i></i></span>' +
+    '<span class="hand-pick-current"></span><span class="hand-pick-link">选起手牌 <b aria-hidden="true">›</b></span>';
+
+  const textEntry = document.createElement('details');
+  textEntry.className = 'hand-pick-text';
+  textEntry.innerHTML = '<summary>按代号输入</summary>';
+  input.setAttribute('aria-label', '起手牌代号');
+  const fieldLabel = field.querySelector('label[for="practice-hands"]');
+  if (fieldLabel) fieldLabel.htmlFor = trigger.id;
+  input.before(trigger, textEntry);
+  textEntry.append(input);
+  const textHint = document.getElementById('practice-hands-hint');
+  if (textHint) textEntry.append(textHint);
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'practice-card-picker';
+  dialog.setAttribute('aria-labelledby', 'practice-card-picker-title');
+  dialog.innerHTML = `<header class="hand-pick-header">
+    <h2 id="practice-card-picker-title">选起手牌</h2>
+    <button type="button" id="practice-hand-close" aria-label="关闭起手牌选择">×</button>
+  </header>
+  <div class="hand-pick-scroll">
+    <div class="hand-pick-board">
+      <div class="hand-pick-rank-head">
+        <h3 id="practice-hand-rank-label">点数 <small>可多选</small></h3>
+        <button type="button" id="practice-hand-select-all">全选</button>
+        <button type="button" id="practice-hand-reset">清空</button>
+      </div>
+      <div class="hand-pick-ranks" role="group" aria-labelledby="practice-hand-rank-label">
+        ${[...ranks].map(rank => `<button type="button" data-hand-rank="${rank}">${rankLabel(rank)}</button>`).join('')}
+      </div>
+      <div class="hand-pick-filters" hidden>
+        <h3 id="practice-hand-filter-label">组合条件</h3>
+        <div class="hand-pick-modes" role="group" aria-labelledby="practice-hand-filter-label">
+          <button type="button" data-hand-mode="all">无所谓</button>
+          <button type="button" data-hand-mode="suited">必须同花</button>
+          <button type="button" data-hand-mode="offsuit">一定不同花</button>
+          <button type="button" data-hand-mode="pairs">仅口袋对子</button>
+        </div>
+      </div>
+    </div>
+    <section class="hand-pick-choices" aria-labelledby="practice-hand-preview-label">
+      <div class="hand-pick-choices-head">
+        <h3 id="practice-hand-preview-label">可发牌型</h3>
+        <span id="practice-hand-count" role="status"></span>
+      </div>
+      <p class="hand-pick-note" id="practice-hand-note" hidden></p>
+      <div id="practice-card-list"></div>
+    </section>
+  </div>
+  <footer><button class="primary" type="button" id="practice-hand-done">应用范围</button></footer>`;
+  document.body.append(dialog);
+
   const byId = id => document.getElementById(id);
-  const storageKey = 'onehands.simulation.v2';
+  const rankKeys = [...dialog.querySelectorAll('[data-hand-rank]')];
+  const modeKeys = [...dialog.querySelectorAll('[data-hand-mode]')];
+  const filters = dialog.querySelector('.hand-pick-filters');
+  const selectAll = byId('practice-hand-select-all');
+  const reset = byId('practice-hand-reset');
+  const previewList = byId('practice-card-list');
+  const previewCount = byId('practice-hand-count');
+  const note = byId('practice-hand-note');
+  const groups = [
+    ['pairs', '口袋对子'],
+    ['suited', '同花'],
+    ['offsuit', '非对子不同花']
+  ];
+  let selectedRanks = new Set();
+  let mode = 'all';
+  let originalKeys = [];
+  let retained = null;
+
+  function inputTokens() {
+    return input.value.normalize('NFKC').split(/[\s,、，]+/).filter(Boolean)
+      .map(token => token.slice(0, 2).toUpperCase() + token.slice(2).toLowerCase());
+  }
+
+  function refresh() {
+    const tokens = inputTokens();
+    const values = [...new Set(tokens.filter(token => allowed.has(token)))];
+    const preview = trigger.querySelector('.hand-pick-current');
+    const count = values.length;
+    if (tokens.length && tokens.some(token => !allowed.has(token))) preview.textContent = '检查手牌代号';
+    else if (count > 2) preview.textContent = values.slice(0, 2).join(' · ') + ' 等 ' + count + ' 种';
+    else preview.textContent = count ? values.join(' · ') : '随机底牌';
+
+    const sample = values[0] || '';
+    trigger.querySelectorAll('.hand-pick-mini i').forEach((card, index) => {
+      card.textContent = sample ? rankLabel(sample[index]) : '♠';
+      card.toggleAttribute('data-empty', !sample);
+    });
+  }
+
+  function preview() {
+    return retained ?? range.expand(selectedRanks, mode);
+  }
+
+  function showPreview(keys) {
+    const grouped = {pairs:[], suited:[], offsuit:[]};
+    for (const key of keys) {
+      const type = key.length === 2 ? 'pairs' : key.endsWith('s') ? 'suited' : 'offsuit';
+      grouped[type].push(key);
+    }
+    const sections = [];
+    for (const [type, title] of groups) {
+      if (!grouped[type].length) continue;
+      const section = document.createElement('div');
+      section.dataset.handGroup = type;
+      const name = document.createElement('h4');
+      name.textContent = title;
+      const list = document.createElement('ul');
+      for (const key of grouped[type]) {
+        const item = document.createElement('li');
+        item.dataset.handType = key;
+        item.textContent = key;
+        list.append(item);
+      }
+      section.append(name, list);
+      sections.push(section);
+    }
+    previewList.replaceChildren(...sections);
+  }
+
+  function renderPicker() {
+    filters.hidden = selectedRanks.size < 2;
+    selectAll.disabled = !retained && selectedRanks.size === ranks.length;
+    reset.disabled = !retained && !selectedRanks.size;
+    for (const button of rankKeys) {
+      button.setAttribute('aria-pressed', String(selectedRanks.has(button.dataset.handRank)));
+    }
+    for (const button of modeKeys) {
+      button.setAttribute('aria-pressed', String(!retained && mode === button.dataset.handMode));
+    }
+    const keys = preview();
+    previewCount.textContent = keys.length ? keys.length + ' 种' : retained ? '当前范围' : '随机底牌';
+    let message = '';
+    if (retained) {
+      message = originalKeys.some(key => !allowed.has(key))
+        ? '当前输入有无效代号。可返回检查，或在这里重新选牌。'
+        : '已保留当前范围。调整点数或组合条件后会重新生成。';
+    } else if (!selectedRanks.size) {
+      message = '未选点数时，从全副牌随机发牌。';
+    } else if (selectedRanks.size > 1 && mode === 'offsuit') {
+      message = '两张牌的花色不同，口袋对子也符合。';
+    }
+    note.hidden = !message;
+    note.textContent = message;
+    showPreview(keys);
+  }
+
+  function openPicker() {
+    originalKeys = [...new Set(inputTokens())];
+    const known = range.recognize(originalKeys);
+    retained = known ? null : originalKeys.filter(key => allowed.has(key));
+    selectedRanks = new Set(known?.ranks ?? retained.flatMap(key => [key[0], key[1]]));
+    mode = known?.mode ?? 'all';
+    renderPicker();
+    dialog.showModal();
+    dialog.querySelectorAll('.hand-pick-scroll, .hand-pick-board, .hand-pick-choices')
+      .forEach(region => { region.scrollTop = 0; });
+    (rankKeys.find(button => selectedRanks.has(button.dataset.handRank)) ?? rankKeys[0]).focus({preventScroll:true});
+  }
+
+  function showTextInput() {
+    textEntry.open = true;
+    input.focus();
+  }
+
+  trigger.addEventListener('click', openPicker);
+  byId('practice-hand-close').addEventListener('click', () => dialog.close());
+  byId('practice-hand-done').addEventListener('click', () => {
+    const keys = retained ? originalKeys : preview();
+    if (originalKeys.length !== keys.length || keys.some(key => !originalKeys.includes(key))) {
+      input.value = keys.join(', ');
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+    dialog.close();
+  });
+  dialog.addEventListener('close', () => trigger.focus({preventScroll:true}));
+
+  for (const button of rankKeys) {
+    button.addEventListener('click', () => {
+      const rank = button.dataset.handRank;
+      if (!selectedRanks.delete(rank)) selectedRanks.add(rank);
+      retained = null;
+      renderPicker();
+    });
+  }
+  for (const button of modeKeys) {
+    button.addEventListener('click', () => {
+      mode = button.dataset.handMode;
+      retained = null;
+      renderPicker();
+    });
+  }
+  selectAll.addEventListener('click', () => {
+    selectedRanks = new Set(ranks);
+    retained = null;
+    renderPicker();
+    rankKeys[0].focus();
+  });
+  reset.addEventListener('click', () => {
+    selectedRanks.clear();
+    mode = 'all';
+    retained = null;
+    renderPicker();
+    rankKeys[0].focus();
+  });
+
+  input.addEventListener('input', refresh);
+  new MutationObserver(() => {
+    if (input.getAttribute('aria-invalid') === 'true') textEntry.open = true;
+  }).observe(input, {attributes:true, attributeFilter:['aria-invalid']});
+
+  refresh();
+  globalThis.ScenarioCardPicker = Object.freeze({refresh, showTextInput});
+})();
+</script>
+<script>(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const form = byId('practice-form');
+  const hands = byId('practice-hands');
+  const seats = byId('practice-seats');
+  const positions = byId('practice-positions');
+  const depthSlider = byId('practice-depths');
+  const extraDepths = byId('practice-previous-depths');
+  const customDepthButton = byId('practice-custom-depth');
+  const quickDepths = [...form.querySelectorAll('[data-depth]')];
+  const modeButtons = [...document.querySelectorAll('[data-practice]')];
+  const libraryDialog = byId('practice-library-dialog');
+  const savedButton = byId('practice-saved');
+  const saveButton = byId('practice-save');
+  const defaultDepths = [50, 100, 200];
+  const unrestrictedSeats = [6, 7, 8, 9];
+  const unrestrictedPositions = ['BTN', 'SB', 'BB'];
+  const blankScenario = {hands:[], positions:[], depths:[], seatCounts:unrestrictedSeats};
+  const modes = {
+    aces: {...blankScenario, hands:['AA']},
+    dealer: {...blankScenario, positions:['BTN']},
+    custom: blankScenario
+  };
+  const positionLabels = {
+    BTN:'庄位', SB:'小盲位', BB:'大盲位', UTG:'枪口位', 'UTG+1':'枪口后一位',
+    MP:'中间位', LJ:'LJ 位', HJ:'HJ 位', CO:'关煞位'
+  };
+  let selectedPositions = new Set();
+  let selectedDepths = new Set();
+  let previousDepths = new Set();
+  let customDepth = false;
+  let selectedMode = 'aces';
+  let saved = ScenarioPlans.list();
+  let confirmingDelete = null;
+  let draftInitialized = false;
+  let handSignature = '';
+
+  const split = value => value.normalize('NFKC').split(/[\s,、，]+/).filter(Boolean);
+  const handTokens = () => [...new Set(split(hands.value)
+    .map(token => token.slice(0, 2).toUpperCase() + token.slice(2).toLowerCase()))];
+  const compact = values => values.length <= 3 ? values.join(' / ') :
+    values.slice(0, 2).join(' / ') + ' 等 ' + values.length + ' 项';
+  const isDefaultDepths = values => values.length === defaultDepths.length &&
+    defaultDepths.every(depth => values.includes(depth));
+  const isUnrestricted = scenario => Boolean(scenario.seatCounts?.length);
+
+  function readFields() {
+    const handList = handTokens();
+    const handError = handList.find(token => !Hand.scenarioHands.includes(token));
+    const depthList = new Set([...selectedDepths, ...previousDepths]);
+    if (customDepth) depthList.add(depthSlider.valueAsNumber);
+    const scenario = {
+      hands:handList, positions:[...selectedPositions], depths:[...depthList].sort((a,b) => a-b),
+      ...(seats.value === 'any' ? {seatCounts:unrestrictedSeats} : {})
+    };
+    return {seatCount:seats.value === 'any' ? 6 : Number(seats.value), scenario, handError};
+  }
+
+  function describe({seatCount, scenario}) {
+    const {hands:handList, positions:positionList, depths:depthList} = scenario;
+    return [
+      isUnrestricted(scenario) ? '不限人数' : seatCount + ' 人桌',
+      handList.length ? compact(handList) : '底牌随机',
+      positionList.length === 1 ? positionLabels[positionList[0]] : positionList.length ? compact(positionList) : '位置随机',
+      depthList.length && !isDefaultDepths(depthList) ? compact(depthList.map(depth => depth + ' BB')) : '深度随机'
+    ].join(' · ');
+  }
+
+  function makeConfig(seatCount, scenario) {
+    return Hand.config({
+      seatCount, smallBlind:1, bigBlind:2, startingStack:100,
+      gameMode:'scenario', mode:'preset', preset:'beginner',
+      scenario:{...scenario, depths:scenario.depths.length ? scenario.depths : defaultDepths}
+    });
+  }
+
+  function renderMode() {
+    for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.practice === selectedMode));
+    const plan = saved.find(item => item.id === selectedMode);
+    savedButton.toggleAttribute('data-selected', Boolean(plan));
+    byId('practice-saved-state').textContent = plan ? plan.name : saved.length ? String(saved.length) : '';
+    saveButton.hidden = selectedMode !== 'custom';
+  }
+
+  function render({validate = false} = {}) {
+    const {seatCount, scenario, handError} = readFields();
+    const error = byId('practice-hands-error');
+    const showError = Boolean(handError && (validate || hands.dataset.checked));
+    error.hidden = !showError;
+    error.textContent = showError ? '无法识别「' + handError + '」。请输入 AA、AKs、AKo 等牌型。' : '';
+    if (showError) hands.setAttribute('aria-invalid', 'true');
+    else hands.removeAttribute('aria-invalid');
+    for (const button of positions.querySelectorAll('[data-position]')) {
+      const value = button.dataset.position;
+      button.setAttribute('aria-pressed', String(value ? selectedPositions.has(value) : !selectedPositions.size));
+    }
+    for (const button of quickDepths) {
+      const value = button.dataset.depth;
+      button.setAttribute('aria-pressed', String(value ? selectedDepths.has(Number(value)) : !scenario.depths.length));
+    }
+    customDepthButton.setAttribute('aria-pressed', String(customDepth));
+    byId('practice-depth-slider').hidden = !customDepth;
+    const sliderValue = depthSlider.value + ' BB';
+    byId('practice-depth-value').textContent = sliderValue;
+    depthSlider.setAttribute('aria-valuetext', sliderValue);
+    byId('practice-summary').textContent = handError ? '检查起手牌后，即可开始。' : describe({seatCount, scenario});
+    renderMode();
+  }
+
+  function renderPositions() {
+    const available = seats.value === 'any' ? unrestrictedPositions : Hand.scenarioPositions(Number(seats.value));
+    const removed = [...selectedPositions].filter(position => !available.includes(position));
+    selectedPositions = new Set([...selectedPositions].filter(position => available.includes(position)));
+    byId('practice-position-status').textContent = removed.length
+      ? '已移除 ' + removed.join('、') + (selectedPositions.size ? '。' : '，位置已改为随机。') : '';
+    positions.replaceChildren(...['', ...available].map(value => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.position = value;
+      button.textContent = value || '随机';
+      if (value) button.setAttribute('aria-label', value + ' · ' + positionLabels[value]);
+      return button;
+    }));
+  }
+
+  function renderPreviousDepths() {
+    extraDepths.hidden = !previousDepths.size;
+    extraDepths.replaceChildren(...Array.from(previousDepths, depth => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = depth + ' BB ×';
+      button.setAttribute('aria-label', '移除已保留的 ' + depth + ' BB');
+      button.addEventListener('click', () => {
+        previousDepths.delete(depth);
+        markCustom();
+        renderPreviousDepths();
+        render();
+        customDepthButton.focus();
+      });
+      return button;
+    }));
+  }
+
+  function setDraft(seatCount, scenario) {
+    delete hands.dataset.checked;
+    seats.value = isUnrestricted(scenario) ? 'any' : String(seatCount);
+    hands.value = scenario.hands.join('、');
+    handSignature = handTokens().sort().join(',');
+    selectedPositions = new Set(scenario.positions);
+    const chosen = isDefaultDepths(scenario.depths) ? [] : scenario.depths;
+    selectedDepths = new Set(chosen.filter(depth => defaultDepths.includes(depth)));
+    const extra = chosen.filter(depth => !selectedDepths.has(depth));
+    const sliderChoice = extra.find(depth => depth >= 20 && depth <= 300 && depth % 5 === 0);
+    customDepth = sliderChoice !== undefined;
+    depthSlider.value = sliderChoice ?? 150;
+    previousDepths = new Set(extra.filter(depth => depth !== sliderChoice));
+    renderPositions();
+    renderPreviousDepths();
+    render();
+    globalThis.ScenarioCardPicker?.refresh();
+  }
+
+  function markCustom() {
+    draftInitialized = true;
+    if (selectedMode !== 'custom') {
+      selectedMode = 'custom';
+      byId('practice-mode-status').textContent = '已切换到新自定义。';
+    }
+  }
+
+  function read() {
+    const {seatCount, scenario, handError} = readFields();
+    if (handError) {
+      render({validate:true});
+      globalThis.ScenarioCardPicker?.showTextInput();
+      hands.focus();
+      return null;
+    }
+    return makeConfig(seatCount, scenario);
+  }
+
+  hands.addEventListener('input', () => {
+    const signature = handTokens().sort().join(',');
+    if (signature !== handSignature) markCustom();
+    handSignature = signature;
+    render();
+  });
+  hands.addEventListener('blur', () => { hands.dataset.checked = 'true'; render(); });
+  seats.addEventListener('change', () => { markCustom(); renderPositions(); render(); });
+  positions.addEventListener('click', event => {
+    const button = event.target.closest('[data-position]');
+    if (!button) return;
+    const value = button.dataset.position;
+    if (!value && !selectedPositions.size) return;
+    markCustom();
+    byId('practice-position-status').textContent = '';
+    if (!value) selectedPositions.clear();
+    else if (!selectedPositions.delete(value)) selectedPositions.add(value);
+    render();
+  });
+  for (const button of quickDepths) {
+    button.addEventListener('click', () => {
+      const value = Number(button.dataset.depth);
+      if (!value && !selectedDepths.size && !customDepth && !previousDepths.size) return;
+      markCustom();
+      if (value) {
+        if (!selectedDepths.delete(value)) selectedDepths.add(value);
+      } else {
+        selectedDepths.clear();
+        previousDepths.clear();
+        customDepth = false;
+        renderPreviousDepths();
+      }
+      render();
+    });
+  }
+  customDepthButton.addEventListener('click', () => {
+    customDepth = !customDepth;
+    markCustom();
+    render();
+  });
+  depthSlider.addEventListener('input', () => {
+    if (!customDepth) return;
+    markCustom();
+    render();
+  });
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => {
+      const mode = button.dataset.practice;
+      if (mode === selectedMode) return;
+      selectedMode = mode;
+      draftInitialized = true;
+      byId('practice-mode-status').textContent = '';
+      setDraft(6, modes[mode]);
+    });
+  }
+
+  function updateSaved() {
+    saved = ScenarioPlans.list();
+    if (selectedMode.startsWith('plan-') && !saved.some(plan => plan.id === selectedMode)) markCustom();
+    renderMode();
+  }
+
+  function optionButton(label, handler) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', handler);
+    return button;
+  }
+
+  function renderLibrary() {
+    byId('practice-library-count').textContent = saved.length + ' / ' + ScenarioPlans.LIMIT;
+    byId('practice-library-status').textContent = saved.length ? '' : '还没有保存的情景。';
+    const rows = saved.map(plan => {
+      const row = document.createElement('li');
+      row.dataset.practicePlan = plan.id;
+      const use = optionButton('', () => {
+        selectedMode = plan.id;
+        draftInitialized = true;
+        setDraft(plan.config.seatCount, plan.config.scenario);
+        byId('practice-mode-status').textContent = '已应用「' + plan.name + '」。';
+        libraryDialog.close();
+      });
+      const name = document.createElement('strong');
+      name.textContent = plan.name;
+      const detail = document.createElement('small');
+      detail.textContent = describe(plan.config);
+      use.className = 'practice-plan-use';
+      use.append(name, detail);
+      use.setAttribute('aria-pressed', String(plan.id === selectedMode));
+      const actions = document.createElement('div');
+      actions.className = 'practice-plan-actions';
+      if (confirmingDelete === plan.id) {
+        actions.append(optionButton('确认删除', async () => {
+          const controls = [...libraryDialog.querySelectorAll('button')];
+          controls.forEach(button => { button.disabled = true; });
+          const error = byId('practice-library-error');
+          error.hidden = true;
+          try {
+            await ScenarioPlans.remove(plan.id);
+            confirmingDelete = null;
+            updateSaved();
+            renderLibrary();
+            byId('practice-library-status').textContent = '已删除「' + plan.name + '」。';
+            (libraryDialog.querySelector('.practice-plan-use') ?? libraryDialog.querySelector('.plan-dismiss')).focus();
+          } catch (err) {
+            error.hidden = false;
+            error.textContent = err.message;
+          } finally {
+            controls.forEach(button => { button.disabled = false; });
+          }
+        }), optionButton('取消', () => {
+          confirmingDelete = null;
+          renderLibrary();
+          byId('practice-saved-list').querySelector('[data-practice-plan="' + plan.id + '"] .practice-plan-remove')?.focus();
+        }));
+      } else {
+        const remove = optionButton('删除', () => {
+          confirmingDelete = plan.id;
+          renderLibrary();
+          byId('practice-saved-list').querySelector('[data-practice-plan="' + plan.id + '"] .practice-plan-actions button')?.focus();
+        });
+        remove.className = 'practice-plan-remove';
+        remove.setAttribute('aria-label', '删除「' + plan.name + '」');
+        actions.append(remove);
+      }
+      row.append(use, actions);
+      return row;
+    });
+    byId('practice-saved-list').replaceChildren(...rows);
+  }
+
+  savedButton.addEventListener('click', () => {
+    updateSaved();
+    confirmingDelete = null;
+    byId('practice-library-error').hidden = true;
+    renderLibrary();
+    libraryDialog.showModal();
+  });
+  libraryDialog.addEventListener('cancel', event => {
+    if (libraryDialog.querySelector('button:disabled')) event.preventDefault();
+  });
+  saveButton.addEventListener('click', () => {
+    const config = read();
+    if (!config) return;
+    PlanDialog.openSave({
+      config, describe, trigger:saveButton, title:'保存情景', nameLabel:'情景名称',
+      async onSave(name) {
+        const plan = await ScenarioPlans.save(name, config);
+        selectedMode = plan.id;
+        updateSaved();
+        byId('practice-mode-status').textContent = '已保存「' + plan.name + '」。';
+      }
+    });
+  });
+  window.addEventListener('storage', event => {
+    if (!ScenarioPlans.isStorageKey(event.key)) return;
+    updateSaved();
+    if (libraryDialog.open && !libraryDialog.querySelector('button:disabled')) renderLibrary();
+  });
+
+  function showProgress(hand, phase) {
+    const resume = byId('practice-resume');
+    const start = byId('practice-start');
+    resume.hidden = !hand;
+    const replacesActive = Boolean(hand && hand.phase !== 'result');
+    byId('practice-replace').hidden = !replacesActive;
+    if (replacesActive) start.setAttribute('aria-describedby', 'practice-replace');
+    else start.removeAttribute('aria-describedby');
+    start.firstElementChild.textContent = hand ? '开始新训练' : '开始训练';
+    if (!hand) return;
+    resume.querySelector('span').textContent = '继续第 ' + hand.handNumber + ' 手 · ' + phase;
+    byId('practice-resume-progress').textContent = describe(hand.config);
+  }
+
+  function showHand(hand) {
+    const config = hand.config;
+    const hero = hand.seats[hand.hero];
+    byId('practice-hand-number').textContent = '第 ' + hand.handNumber + ' 手';
+    const conditions = [
+      config.scenario.hands.length ? compact(config.scenario.hands) : '底牌随机',
+      positionLabels[hero.position] || hero.position, '开手 ' + hero.startStack + ' BB'
+    ];
+    if (isUnrestricted(config.scenario)) conditions.unshift(config.seatCount + ' 人桌');
+    byId('practice-hand-context').textContent = conditions.join(' · ');
+  }
+
+  setDraft(6, modes.aces);
+  globalThis.ScenarioSetup = Object.freeze({
+    read, describe, showProgress, showHand,
+    offerDraft(config) {
+      if (draftInitialized || !config) return;
+      draftInitialized = true;
+      const savedPlan = saved.find(plan => Hand.sameConfig(config, plan.config));
+      const preset = ['aces', 'dealer'].find(mode => Hand.sameConfig(config, makeConfig(6, modes[mode])));
+      selectedMode = savedPlan?.id ?? preset ?? 'custom';
+      setDraft(config.seatCount, config.scenario);
+    }
+  });
+})();
+</script>
+<script>(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const saveKeys = {standard:'onehands.simulation.v2', scenario:'onehands.scenario.v1'};
   const historyLimit = 20;
   const soundKey = 'onehands.table.sound';
   const decisionTime = 15_000;
@@ -17452,7 +18993,15 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
   const nextStreet = {preflop:'翻牌', flop:'转牌', turn:'河牌', river:'摊牌'};
   const suits = {c:'♣', d:'♦', h:'♥', s:'♠'};
-  const reviewRoutes = ['#table/review', '#table/pots'];
+  let scope = 'standard';
+  const sessionCache = new Map();
+  const storageKey = () => saveKeys[scope];
+  const isScenario = () => scope === 'scenario';
+  const lobbyRoute = () => isScenario() ? '#practice' : '#lobby';
+  const tableRoute = () => isScenario() ? '#practice/table' : '#table';
+  const sizeRoute = () => tableRoute() + '/size';
+  const isReviewRoute = () => [tableRoute() + '/review', tableRoute() + '/pots'].includes(location.hash);
+  const isTimed = hand => (hand.config.gameMode ?? 'training') === 'training';
   const sheet = byId('sizing');
   const historyDialog = byId('hand-history');
   const reviewSheet = byId('hand-review');
@@ -17538,15 +19087,17 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     // In older saves the active hand could be the final entry of the unfiltered archive.
     const active = save.current ?? save.hands.at(-1);
     const current = Hand.restore(active);
-    const hands = save.hands.filter(hand => hand?.phase === 'result' && (hand.config?.gameMode ?? 'training') === 'training' &&
+    if ((current.config.gameMode === 'scenario') !== isScenario()) throw Error('save');
+    const archiveMode = isScenario() ? 'scenario' : 'training';
+    const hands = save.hands.filter(hand => hand?.phase === 'result' && (hand.config?.gameMode ?? 'training') === archiveMode &&
       typeof hand.handId === 'string' && Number.isFinite(hand.outcome?.net) &&
       Array.isArray(hand.seats?.[hand.hero]?.holeCards)).slice(-historyLimit);
     const completionTimes = historyCompletionTimes(hands, save.completedAtByHandId);
     if (hands.length !== save.hands.length) {
       try {
-        if (localStorage.getItem(storageKey) === raw) {
+        if (localStorage.getItem(storageKey()) === raw) {
           const activeInHistory = active.phase === 'result' && hands.at(-1)?.handId === active.handId;
-          localStorage.setItem(storageKey, JSON.stringify({...save, current:activeInHistory ? null : active, hands,
+          localStorage.setItem(storageKey(), JSON.stringify({...save, current:activeInHistory ? null : active, hands,
             completedAtByHandId:completionTimes}));
         }
       } catch { /* The filtered history still works in this page. */ }
@@ -17554,7 +19105,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     return {...save, current, hands, completedAtByHandId:completionTimes};
   }
   function validDeadline(hand, deadline) {
-    return hand.phase === 'hero' && hand.config.gameMode !== 'free' && Number.isSafeInteger(deadline) && deadline > 0 ? deadline : null;
+    return hand.phase === 'hero' && isTimed(hand) && Number.isSafeInteger(deadline) && deadline > 0 ? deadline : null;
   }
   function adopt(save) {
     finishPresentation();
@@ -17567,37 +19118,60 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     archive = save.hands;
     completedAtByHandId = save.completedAtByHandId;
     pausedTables = Array.isArray(save.pausedTables) ? save.pausedTables : [];
-    const savedConfigs = [game.config, ...pausedTables.map(hand => hand?.config)];
-    LobbySetup.offerDepths(savedConfigs.map(config => config?.startingStack), savedConfigs.map(config => config?.bigBlind));
+    if (!isScenario()) {
+      const savedConfigs = [game.config, ...pausedTables.map(hand => hand?.config)];
+      LobbySetup.offerDepths(savedConfigs.map(config => config?.startingStack), savedConfigs.map(config => config?.bigBlind));
+    }
     revision = save.revision;
   }
   function boot() {
     try { soundEnabled = localStorage.getItem(soundKey) !== 'off'; }
     catch { /* The preference still works for this visit. */ }
     applySoundPreference(soundEnabled);
+    loadSave();
+  }
+  function loadSave() {
     let raw;
-    try { raw = localStorage.getItem(storageKey); }
+    try { raw = localStorage.getItem(storageKey()); }
     catch { inMemory = true; }
     if (!raw) return;
     try { adopt(readSave(raw)); }
-    catch { notice('上次牌桌的数据无法读取，可以开始新桌。'); }
+    catch { notice(isScenario() ? '上次训练的进度无法读取，可以开始新训练。' : '上次牌桌的数据无法读取，可以开始新桌。'); }
+  }
+  function selectScope(nextScope) {
+    if (nextScope === scope) return;
+    leaveTable();
+    sessionCache.set(scope, {game, archive, completedAtByHandId, pausedTables, revision, decisionDeadline, inMemory});
+    scope = nextScope;
+    const cached = sessionCache.get(scope);
+    game = cached?.game ?? null;
+    archive = cached?.archive ?? [];
+    completedAtByHandId = cached?.completedAtByHandId ?? {};
+    pausedTables = cached?.pausedTables ?? [];
+    revision = cached?.revision ?? null;
+    decisionDeadline = cached?.decisionDeadline ?? null;
+    inMemory = cached?.inMemory ?? false;
+    timeoutMessage = '';
+    notice('');
+    if (!inMemory) loadSave();
+    else if (game) notice('本次对局保存在当前页面。');
   }
   function newerTable() {
     if (inMemory) return false;
     try {
-      const raw = localStorage.getItem(storageKey);
+      const raw = localStorage.getItem(storageKey());
       if (!raw) return false;
       const save = JSON.parse(raw);
       if (save.revision === revision) return false;
       adopt(readSave(raw));
       discardDraft();
-      if (!atTable) updateStartButton();
+      if (!atTable) updateLobbyProgress();
       render();
       return true;
     } catch { return false; }
   }
   function save(next, deadline = next === game ? decisionDeadline : null) {
-    const finishedTrainingHand = game?.handId === next.handId && game.phase !== 'result' &&
+    const finishedPracticeHand = game?.handId === next.handId && game.phase !== 'result' &&
       next.phase === 'result' && next.config.gameMode !== 'free';
     if (next.handId !== game?.handId || next.phase === 'result' || next.seats[next.hero].folded) queuedFoldHandId = null;
     if (next !== game) timeoutMessage = '';
@@ -17605,7 +19179,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     decisionDeadline = validDeadline(game, deadline);
     const record = Hand.record(game);
     const now = Date.now();
-    if (finishedTrainingHand && !archive.some(hand => hand.handId === record.handId)) {
+    if (finishedPracticeHand && !archive.some(hand => hand.handId === record.handId)) {
       archive = [...archive, record].slice(-historyLimit);
       completedAtByHandId = historyCompletionTimes(archive, {...completedAtByHandId, [record.handId]:now});
     }
@@ -17613,7 +19187,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (!inMemory) {
       try {
         const current = game.phase === 'result' && archive.at(-1)?.handId === game.handId ? null : record;
-        localStorage.setItem(storageKey, JSON.stringify({version:2, revision, current, hands:archive, completedAtByHandId,
+        localStorage.setItem(storageKey(), JSON.stringify({version:2, revision, current, hands:archive, completedAtByHandId,
           pausedTables, decisionDeadline}));
         notice('');
       }
@@ -17663,7 +19237,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
   function expireDecision(now = Date.now()) {
     if (decisionDeadline === null || now < decisionDeadline) return false;
-    if (location.hash === '#table/size') closeSize(false);
+    if (location.hash === sizeRoute()) closeSize(false);
     else discardDraft();
     byId('hand-preference-dialog').close();
     commitStep(Hand.act(game, timeoutAction(Hand.legal(game))), true);
@@ -17730,7 +19304,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     draft = null;
     if (sheet.open) sheet.close();
   }
-  function leaveStandardTable() {
+  function leaveTable() {
     stopTimer();
     hideDecisionClock();
     finishPresentation();
@@ -17781,19 +19355,35 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
     save(next, deadline);
   }
+  function updateLobbyProgress() {
+    if (isScenario()) {
+      ScenarioSetup.offerDraft(game?.config);
+      ScenarioSetup.showProgress(game, game?.phase === 'result' ? '结算' : streets[game?.street]);
+      return;
+    }
+    updateStartButton();
+  }
   function showLobby() {
-    if (atTable) LobbySetup.home();
-    leaveStandardTable();
+    if (atTable && !isScenario()) LobbySetup.home();
+    leaveTable();
     GtoTable.close();
     document.body.dataset.phase = 'lobby';
+    document.body.dataset.mode = scope;
     byId('profile-tools').hidden = false;
     byId('table-tools').hidden = true;
     byId('lobby').hidden = false;
-    updateStartButton();
+    byId('standard-lobby').hidden = isScenario();
+    byId('practice-lobby').hidden = !isScenario();
+    const active = byId(isScenario() ? 'choose-scenario' : 'choose-standard');
+    const inactive = byId(isScenario() ? 'choose-standard' : 'choose-scenario');
+    active.setAttribute('aria-current', 'page');
+    inactive.removeAttribute('aria-current');
+    updateLobbyProgress();
   }
   function route() {
     const shared = location.hash;
-    if (shared !== '#lobby' && historyDialog.open) historyDialog.close();
+    if (historyDialog.open) historyDialog.close();
+    selectScope(shared === '#practice' || shared.startsWith('#practice/') ? 'scenario' : 'standard');
     if (shared.startsWith('#plan=')) {
       const dialog = document.querySelector('.plan-dialog[open]');
       if (dialog) {
@@ -17808,7 +19398,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       return;
     }
     if (location.hash === '#gto') {
-      leaveStandardTable();
+      leaveTable();
       document.body.dataset.phase = 'gto';
       byId('lobby').hidden = true;
       byId('profile-tools').hidden = true;
@@ -17817,8 +19407,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       GtoTable.open();
       return;
     }
-    if (!game || !['#table','#table/size', ...reviewRoutes].includes(location.hash)) {
-      go('#lobby', true);
+    if (!game || !(shared === tableRoute() || shared === sizeRoute() || isReviewRoute())) {
+      go(lobbyRoute(), true);
       showLobby();
       return;
     }
@@ -17827,11 +19417,11 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     byId('sound').hidden = false;
     const entering = !atTable;
     atTable = true;
-    if (location.hash === '#table/size' && !draft) go('#table', true);
-    const fromSize = draft !== null && location.hash !== '#table/size';
-    if (location.hash !== '#table/size') discardDraft();
+    if (shared === sizeRoute() && !draft) go(tableRoute(), true);
+    const fromSize = draft !== null && location.hash !== sizeRoute();
+    if (location.hash !== sizeRoute()) discardDraft();
     render();
-    if (entering) LobbySetup.entered(game.config);
+    if (entering && !isScenario()) LobbySetup.entered(game.config);
     if (fromSize || focusAmountButton) {
       byId('commands').querySelector('[data-action="size"]')?.focus({preventScroll:true});
       focusAmountButton = false;
@@ -17880,10 +19470,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const resultInfo = PayoutView.describe(state, amounts.format);
     byId('lobby').hidden = true;
     byId('work').hidden = false;
+    byId('work').setAttribute('aria-label', isScenario() ? '情景训练' : '标准对局');
     byId('table-tools').hidden = false;
+    document.body.dataset.mode = scope;
     const {seatCount, smallBlind, bigBlind} = state.config;
-    byId('table-title').textContent = (freeMode ? '自由模式' : '训练模式') + ' · ' + seatCount + ' 人桌';
+    byId('table-title').textContent = (isScenario() ? '情景训练' : freeMode ? '自由模式' : '训练模式') + ' · ' + seatCount + ' 人桌';
     byId('hand-meta').textContent = '第 ' + state.handNumber + ' 手 · 盲注 ' + smallBlind + ' / ' + bigBlind + ' 筹码';
+    byId('practice-table-meta').hidden = !isScenario();
+    if (isScenario()) ScenarioSetup.showHand(game);
     HandPreferences.setFreeMode(freeMode);
     if (gameChanged || amountUnitChanged || drawnAiCards !== showAiCards) {
       drawnGame = game;
@@ -17930,7 +19524,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       if (focusedAction === 'queue-fold') byId('turn').focus({preventScroll:true});
       return;
     }
-    const automaticAction = options && !freeMode ? timeoutAction(options) : null;
+    const automaticAction = options && isTimed(game) ? timeoutAction(options) : null;
     if (updateDecisionClock(automaticAction !== null)) return;
     const settled = !presenting && Boolean(resultInfo);
     const tableFinished = settled && !Hand.canNext(game);
@@ -17988,14 +19582,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       actions.replaceChildren(...commands);
       if (focusedAction) actions.querySelector(`[data-action="${focusedAction}"]`)?.focus({preventScroll:true});
     }
-    if (!resultInfo && reviewRoutes.includes(location.hash)) go('#table', true);
-    if (settled && reviewRoutes.includes(location.hash)) {
+    if (!resultInfo && isReviewRoute()) go(tableRoute(), true);
+    if (settled && isReviewRoute()) {
       showHandReview(game);
     } else if (reviewSheet.open) {
       reviewSheet.close();
       // Fragment navigation can move focus to the table after popstate returns.
       requestAnimationFrame(() => {
-        if (atTable && location.hash === '#table' && !reviewSheet.open)
+        if (atTable && location.hash === tableRoute() && !reviewSheet.open)
           actions.querySelector('[data-action="review"]')?.focus({preventScroll:true});
       });
     }
@@ -18023,7 +19617,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const amounts = HandPreferences.amounts(state.config);
     const resultInfo = PayoutView.describe(state, amounts.format);
     if (!resultInfo) return;
-    byId('review-meta').textContent = state.config.seatCount + ' 人桌';
+    const scenarioHand = state.config.gameMode === 'scenario';
+    byId('review-meta').textContent = scenarioHand ? ScenarioSetup.describe(state.config) + ' · 本手开手 ' +
+      hand.seats[hand.hero].startStack + ' BB' : state.config.seatCount + ' 人桌';
     byId('review-result').textContent = resultInfo.title + ' · ' + resultInfo.detail;
     byId('review-total').textContent = '总底池 ' + amounts.format(state.outcome.pot);
     PayoutView.renderPots(byId('review-pots'), state, resultInfo, amounts.format);
@@ -18078,16 +19674,16 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
   }
   function closeHandReview() {
-    if (!reviewRoutes.includes(location.hash)) {
+    if (!isReviewRoute()) {
       reviewSheet.close();
       const onClose = reviewOnClose;
       reviewOnClose = undefined;
       onClose?.();
       return;
     }
-    if (history.state?.from === '#table') history.back();
+    if (history.state?.from === tableRoute()) history.back();
     else {
-      go('#table', true);
+      go(tableRoute(), true);
       route();
     }
   }
@@ -18110,8 +19706,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       const cards = textNode('span', '', 'history-cards');
       cards.append(...hero.holeCards.slice(0, 2).map(TableView.createCard).filter(Boolean));
       const details = textNode('span', '', 'history-details');
-      details.append(textNode('strong', hero.position),
-        textNode('small', '盲注 ' + hand.smallBlind + ' / ' + hand.bigBlind));
+      const context = isScenario() ? '第 ' + hand.handNumber + ' 手 · 开手 ' + hero.startStack + ' BB' :
+        '盲注 ' + hand.smallBlind + ' / ' + hand.bigBlind;
+      details.append(textNode('strong', hero.position), textNode('small', context));
       button.append(cards, details, textNode('span', amount, 'history-net'));
       row.append(button);
       if (selectedHand === hand.handId) selected = button;
@@ -18123,10 +19720,12 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (selected) selected.focus();
     else historyDialog.scrollTop = 0;
   }
-  byId('hand-history-button').addEventListener('click', () => {
+  function showHistory() {
     newerTable();
     openHandHistory();
-  });
+  }
+  byId('hand-history-button').addEventListener('click', showHistory);
+  byId('practice-history').addEventListener('click', showHistory);
   byId('hand-history-list').addEventListener('click', event => {
     const id = event.target.closest('[data-hand-id]')?.dataset.handId;
     if (!id) return;
@@ -18141,7 +19740,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
     historyDialog.close();
     showHandReview(hand, {onClose:() => {
-      if (!atTable && location.hash === '#lobby') openHandHistory(id);
+      if (!atTable && location.hash === lobbyRoute()) openHandHistory(id);
     }});
   });
   function updateAmount(value, write = true) {
@@ -18217,14 +19816,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       presets.append(btn);
     }
     refreshSizeAmounts();
-    go('#table/size');
+    go(sizeRoute());
     sheet.showModal();
     byId('close-size').focus({preventScroll:true});
   }
   function closeSize(focusTrigger = true) {
     focusAmountButton = focusTrigger !== false;
     discardDraft();
-    if (location.hash === '#table/size') history.back();
+    if (location.hash === sizeRoute()) history.back();
   }
   function adjust(amount) {
     if (!draft) return false;
@@ -18295,7 +19894,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   function startTable(action) {
-    if (atTable) return;
+    if (atTable || isScenario()) return;
     newerTable();
     const config = LobbySetup.read();
     const lastGameAction = action === 'continue' || action === 'restart';
@@ -18317,12 +19916,42 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     switchTable(next);
     if (action !== 'continue') dealingGame = next;
     unlockSound();
-    go('#table');
+    go(tableRoute());
     route();
     byId('turn').focus({preventScroll:true});
   }
   byId('start').addEventListener('click', event => startTable(event.currentTarget.dataset.action));
   byId('restart').addEventListener('click', () => startTable('restart'));
+  function startScenario(resume) {
+    if (atTable || !isScenario()) return;
+    if (newerTable()) return;
+    if (!resume) {
+      const config = ScenarioSetup.read();
+      if (!config) return;
+      const {player} = PlayerProfiles.read();
+      save(Hand.create({config, player}));
+      dealingGame = game;
+    }
+    if (!game) return;
+    unlockSound();
+    go(tableRoute());
+    route();
+    byId('turn').focus({preventScroll:true});
+  }
+  byId('practice-form').addEventListener('submit', event => {
+    event.preventDefault();
+    startScenario(false);
+  });
+  byId('practice-resume').addEventListener('click', () => startScenario(true));
+  for (const link of document.querySelectorAll('.lobby-modes a')) {
+    link.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (link.hash === location.hash) return;
+      go(link.hash);
+      route();
+    });
+  }
   byId('sound').addEventListener('click', () => {
     const enable = !soundEnabled || !soundReady;
     applySoundPreference(enable);
@@ -18337,9 +19966,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   document.addEventListener('pointerdown', unlockAtTable, {passive:true});
   document.addEventListener('keydown', unlockAtTable);
   function returnToLobby() {
-    go('#lobby');
+    go(lobbyRoute());
     showLobby();
-    (byId('start').disabled ? byId('restart') : byId('start')).focus({preventScroll:true});
+    const next = isScenario() ? byId('practice-resume') : byId('start').disabled ? byId('restart') : byId('start');
+    next.focus({preventScroll:true});
   }
   byId('leave').addEventListener('click', returnToLobby);
   function beginNextHand() {
@@ -18373,7 +20003,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (action === 'lobby') return returnToLobby();
     if (action === 'size') return openSize();
     if (action === 'review' && game.phase === 'result') {
-      go('#table/review');
+      go(tableRoute() + '/review');
       route();
       return;
     }
@@ -18432,7 +20062,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       applySoundPreference(event.newValue !== 'off');
       if (soundEnabled) unlockSound();
     }
-    if (event.key === storageKey && newerTable() && location.hash === '#table/size') go('#table', true);
+    if (event.key === storageKey() && newerTable() && location.hash === sizeRoute()) go(tableRoute(), true);
   });
   HandPreferences.subscribe((next, previous) => {
     if (!atTable) return;
