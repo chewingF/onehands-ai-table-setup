@@ -849,6 +849,9 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 .review-player-name small {display:block;color:var(--soft);font:600 11px var(--figure);}
 .review-card-faces {display:flex;gap:3px;}
 .review-card-faces .oh-slot {flex:none;}
+#review-streets tr[data-action="fold"] {background:#192b22;}
+#review-streets tr[data-action="fold"] :is(td,.review-player-name small) {color:#b8c3b5;}
+#review-streets tr[data-action="fold"] .review-card-faces {filter:brightness(.89) saturate(.76);}
 @media (orientation:landscape) and (min-width:560px) {
   .foyer {padding:20px var(--gutter);}.invitation {width:min(100%,850px);display:grid;grid-template-columns:1fr 1fr;}
   .lobby-art {height:100%;min-height:220px;}.face-card,.back-card {height:68%;}
@@ -2990,13 +2993,12 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
 #practice-card-picker :is(#practice-hand-select-all, #practice-hand-reset):enabled:hover {
   background: #2d4935;
 }
-.hand-pick-ranks,
-.hand-pick-modes {
+.hand-pick-ranks {
   display: grid;
   grid-template-columns: repeat(7, minmax(44px, 1fr));
   gap: 3px;
 }
-#practice-card-picker :is([data-hand-rank], [data-hand-mode]) {
+#practice-card-picker :is([data-hand-rank], [data-hand-pair], [data-hand-suit]) {
   position: relative;
   padding: 5px 2px;
   border: 1px solid var(--pick-edge);
@@ -3005,7 +3007,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   color: #f5edda;
 }
 #practice-card-picker [data-hand-rank] { font: 750 17px/1 Georgia, serif; }
-#practice-card-picker :is([data-hand-rank], [data-hand-mode]):hover { background: #395742; }
+#practice-card-picker :is([data-hand-rank], [data-hand-pair], [data-hand-suit]):hover { background: #395742; }
 #practice-card-picker [data-hand-rank][aria-pressed="true"] {
   border-color: #ebd49d;
   background: #eddfbd;
@@ -3019,25 +3021,36 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   font: 800 10px/1 var(--sans);
   content: "✓";
 }
-.hand-pick-filters { margin-top: 14px; }
-.hand-pick-modes {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.hand-pick-filters {
+  display: grid;
   gap: 5px;
-  margin-top: 6px;
+  margin-top: 12px;
 }
-#practice-card-picker [data-hand-mode] {
-  padding-inline: 8px;
-  font: 650 13px/1.2 var(--sans);
+.hand-pick-filter-row {
+  display: grid;
+  grid-template-columns: minmax(64px, .94fr) repeat(3, minmax(44px, 1fr));
+  align-items: stretch;
+  gap: 4px;
 }
-#practice-card-picker [data-hand-mode][aria-pressed="true"] {
+#practice-card-picker .hand-pick-filter-row h3 {
+  align-self: center;
+  font-size: 12px;
+}
+#practice-card-picker :is([data-hand-pair], [data-hand-suit]) {
+  padding-inline: 2px;
+  font: 650 12px/1.2 var(--sans);
+}
+#practice-card-picker :is([data-hand-pair], [data-hand-suit])[aria-pressed="true"] {
   border-color: #dbc183;
   background: #3a513c;
   color: #f6e4b1;
 }
-#practice-card-picker [data-hand-mode][aria-pressed="true"]::before {
-  margin-inline-end: 5px;
+#practice-card-picker :is([data-hand-pair], [data-hand-suit])[aria-pressed="true"]::after {
+  position: absolute;
+  top: 3px;
+  right: 4px;
   content: "✓";
-  font-size: 11px;
+  font-size: 9px;
 }
 .hand-pick-choices {
   padding: 9px 13px 14px;
@@ -3053,6 +3066,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   color: #c9d8c3;
   font: 550 12px/1.4 var(--sans);
 }
+.hand-pick-note[data-invalid] { color: #ffcbac; }
 #practice-card-list:not(:empty) {
   display: grid;
   gap: 8px;
@@ -3109,7 +3123,11 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   .hand-pick-ranks { grid-template-columns: repeat(5, minmax(44px, 1fr)); }
 }
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 610px) {
-  #practice-card-picker { width: min(740px, calc(100% - 24px)); }
+  #practice-card-picker {
+    --pick-top: clamp(8px, 3dvh, 18px);
+    width: min(740px, calc(100% - 24px));
+  }
+  #practice-card-picker .hand-pick-header { padding-block: 2px; }
   .hand-pick-scroll {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -3124,14 +3142,6 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   }
   .hand-pick-board { padding: 1px 12px 7px; }
   .hand-pick-filters { margin-top: 8px; }
-  .hand-pick-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  #practice-card-picker [data-hand-mode] { padding-inline: 2px; font-size: 12px; }
-  #practice-card-picker [data-hand-mode][aria-pressed="true"]::before {
-    position: absolute;
-    top: 3px;
-    right: 4px;
-    margin: 0;
-  }
   .hand-pick-choices { padding-top: 12px; border-top: 0; border-left: 1px solid var(--pick-edge); }
   #practice-card-picker footer { padding-block: 6px; }
 }
@@ -18624,7 +18634,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   'use strict';
 
   const ranks = 'AKQJT98765432';
-  const modes = Object.freeze(['all', 'suited', 'offsuit', 'pairs']);
+  const pairModes = Object.freeze(['all', 'pairs', 'nonpairs']);
+  const suitModes = Object.freeze(['all', 'suited', 'offsuit']);
   const order = [...ranks];
   const grid = order.flatMap((rank, row) => order.map((other, column) => {
     if (row === column) return {key:rank + other, ranks:[rank], mode:'pairs'};
@@ -18633,16 +18644,18 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }));
   const byKey = new Map(grid.map(cell => [cell.key, cell]));
 
-  function expand(selectedRanks, mode = 'all') {
+  function expandSelection(selectedRanks, pairMode = 'all', suitMode = 'all') {
     const chosen = new Set(selectedRanks);
     if (![...chosen].every(rank => order.includes(rank))) throw new RangeError('请选择有效的起手牌点数');
-    if (!modes.includes(mode)) throw new RangeError('请选择有效的起手牌类型');
-    if (chosen.size === 1) mode = 'pairs';
-    return grid.filter(cell => cell.ranks.every(rank => chosen.has(rank)) &&
-      (mode === 'all' || cell.mode === mode || (mode === 'offsuit' && cell.mode === 'pairs'))).map(cell => cell.key);
+    if (!pairModes.includes(pairMode) || !suitModes.includes(suitMode)) throw new RangeError('请选择有效的起手牌类型');
+    return grid.filter(cell => {
+      if (!cell.ranks.every(rank => chosen.has(rank))) return false;
+      if (cell.mode === 'pairs') return pairMode !== 'nonpairs';
+      return pairMode !== 'pairs' && (suitMode === 'all' || cell.mode === suitMode);
+    }).map(cell => cell.key);
   }
 
-  function recognize(keys) {
+  function recognizeSelection(keys) {
     if (!keys || typeof keys === 'string' || typeof keys[Symbol.iterator] !== 'function') return null;
     const wanted = new Set(keys);
     const found = new Set();
@@ -18652,14 +18665,17 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       for (const rank of cell.ranks) found.add(rank);
     }
     const selectedRanks = order.filter(rank => found.has(rank));
-    for (const mode of modes) {
-      const expanded = expand(selectedRanks, mode);
-      if (expanded.length === wanted.size && expanded.every(key => wanted.has(key))) return {ranks:selectedRanks, mode};
+    for (const pairMode of pairModes) {
+      for (const suitMode of suitModes) {
+        const expanded = expandSelection(selectedRanks, pairMode, suitMode);
+        if (expanded.length === wanted.size && expanded.every(key => wanted.has(key)))
+          return {ranks:selectedRanks, pairMode, suitMode};
+      }
     }
     return null;
   }
 
-  globalThis.ScenarioHandRange = Object.freeze({ranks, modes, expand, recognize});
+  globalThis.ScenarioHandRange = Object.freeze({ranks, pairModes, suitModes, expandSelection, recognizeSelection});
   if (typeof module === 'object' && module.exports) module.exports = globalThis.ScenarioHandRange;
 })();
 </script>
@@ -18710,12 +18726,17 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         ${[...ranks].map(rank => `<button type="button" data-hand-rank="${rank}">${rankLabel(rank)}</button>`).join('')}
       </div>
       <div class="hand-pick-filters" hidden>
-        <h3 id="practice-hand-filter-label">组合条件</h3>
-        <div class="hand-pick-modes" role="group" aria-labelledby="practice-hand-filter-label">
-          <button type="button" data-hand-mode="all">无所谓</button>
-          <button type="button" data-hand-mode="suited">必须同花</button>
-          <button type="button" data-hand-mode="offsuit">一定不同花</button>
-          <button type="button" data-hand-mode="pairs">仅口袋对子</button>
+        <div class="hand-pick-filter-row" role="group" aria-labelledby="practice-hand-pair-label">
+          <h3 id="practice-hand-pair-label">对子</h3>
+          <button type="button" data-hand-pair="all">不限</button>
+          <button type="button" data-hand-pair="pairs">只练对子</button>
+          <button type="button" data-hand-pair="nonpairs">排除对子</button>
+        </div>
+        <div class="hand-pick-filter-row" id="practice-hand-suit-filter" role="group" aria-labelledby="practice-hand-suit-label">
+          <h3 id="practice-hand-suit-label">非对子花色</h3>
+          <button type="button" data-hand-suit="all">不限</button>
+          <button type="button" data-hand-suit="suited">同花</button>
+          <button type="button" data-hand-suit="offsuit">不同花</button>
         </div>
       </div>
     </div>
@@ -18733,10 +18754,13 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   const byId = id => document.getElementById(id);
   const rankKeys = [...dialog.querySelectorAll('[data-hand-rank]')];
-  const modeKeys = [...dialog.querySelectorAll('[data-hand-mode]')];
+  const pairKeys = [...dialog.querySelectorAll('[data-hand-pair]')];
+  const suitKeys = [...dialog.querySelectorAll('[data-hand-suit]')];
   const filters = dialog.querySelector('.hand-pick-filters');
+  const suitFilter = byId('practice-hand-suit-filter');
   const selectAll = byId('practice-hand-select-all');
   const reset = byId('practice-hand-reset');
+  const done = byId('practice-hand-done');
   const previewList = byId('practice-card-list');
   const previewCount = byId('practice-hand-count');
   const note = byId('practice-hand-note');
@@ -18746,7 +18770,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     ['offsuit', '非对子不同花']
   ];
   let selectedRanks = new Set();
-  let mode = 'all';
+  let pairMode = 'all';
+  let suitMode = 'all';
   let originalKeys = [];
   let retained = null;
 
@@ -18772,7 +18797,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   function preview() {
-    return retained ?? range.expand(selectedRanks, mode);
+    return retained ?? range.expandSelection(selectedRanks, pairMode, suitMode);
   }
 
   function showPreview(keys) {
@@ -18802,38 +18827,51 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   function renderPicker() {
-    filters.hidden = selectedRanks.size < 2;
-    selectAll.disabled = !retained && selectedRanks.size === ranks.length;
-    reset.disabled = !retained && !selectedRanks.size;
+    const rankCount = selectedRanks.size;
+    const filtered = pairMode !== 'all' || suitMode !== 'all';
+    filters.hidden = rankCount < 2 && pairMode === 'all';
+    suitFilter.hidden = rankCount < 2 || pairMode === 'pairs';
+    selectAll.disabled = !retained && rankCount === ranks.length;
+    reset.disabled = !retained && !rankCount && !filtered;
     for (const button of rankKeys) {
       button.setAttribute('aria-pressed', String(selectedRanks.has(button.dataset.handRank)));
     }
-    for (const button of modeKeys) {
-      button.setAttribute('aria-pressed', String(!retained && mode === button.dataset.handMode));
+    for (const button of pairKeys) {
+      button.setAttribute('aria-pressed', String(!retained && pairMode === button.dataset.handPair));
+    }
+    for (const button of suitKeys) {
+      button.setAttribute('aria-pressed', String(!retained && suitMode === button.dataset.handSuit));
     }
     const keys = preview();
-    previewCount.textContent = keys.length ? keys.length + ' 种' : retained ? '当前范围' : '随机底牌';
+    const blocked = !retained && filtered && !keys.length;
+    done.disabled = blocked;
+    if (blocked) done.setAttribute('aria-describedby', note.id);
+    else done.removeAttribute('aria-describedby');
+    previewCount.textContent = keys.length || blocked ? keys.length + ' 种' : retained ? '当前范围' : '随机底牌';
     let message = '';
     if (retained) {
       message = originalKeys.some(key => !allowed.has(key))
         ? '当前输入有无效代号。可返回检查，或在这里重新选牌。'
         : '已保留当前范围。调整点数或组合条件后会重新生成。';
-    } else if (!selectedRanks.size) {
+    } else if (blocked) {
+      message = pairMode === 'nonpairs' ? '排除对子需要至少选两个点数。' :
+        pairMode === 'pairs' ? '只练对子需要至少选一个点数。' : '请选点数，或清空条件以随机发牌。';
+    } else if (!rankCount) {
       message = '未选点数时，从全副牌随机发牌。';
-    } else if (selectedRanks.size > 1 && mode === 'offsuit') {
-      message = '两张牌的花色不同，口袋对子也符合。';
     }
     note.hidden = !message;
+    note.toggleAttribute('data-invalid', blocked);
     note.textContent = message;
     showPreview(keys);
   }
 
   function openPicker() {
     originalKeys = [...new Set(inputTokens())];
-    const known = range.recognize(originalKeys);
+    const known = range.recognizeSelection(originalKeys);
     retained = known ? null : originalKeys.filter(key => allowed.has(key));
     selectedRanks = new Set(known?.ranks ?? retained.flatMap(key => [key[0], key[1]]));
-    mode = known?.mode ?? 'all';
+    pairMode = known?.pairMode ?? 'all';
+    suitMode = known?.suitMode ?? 'all';
     renderPicker();
     dialog.showModal();
     dialog.querySelectorAll('.hand-pick-scroll, .hand-pick-board, .hand-pick-choices')
@@ -18848,7 +18886,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   trigger.addEventListener('click', openPicker);
   byId('practice-hand-close').addEventListener('click', () => dialog.close());
-  byId('practice-hand-done').addEventListener('click', () => {
+  done.addEventListener('click', () => {
     const keys = retained ? originalKeys : preview();
     if (originalKeys.length !== keys.length || keys.some(key => !originalKeys.includes(key))) {
       input.value = keys.join(', ');
@@ -18866,9 +18904,16 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       renderPicker();
     });
   }
-  for (const button of modeKeys) {
+  for (const button of pairKeys) {
     button.addEventListener('click', () => {
-      mode = button.dataset.handMode;
+      pairMode = button.dataset.handPair;
+      retained = null;
+      renderPicker();
+    });
+  }
+  for (const button of suitKeys) {
+    button.addEventListener('click', () => {
+      suitMode = button.dataset.handSuit;
       retained = null;
       renderPicker();
     });
@@ -18881,7 +18926,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   });
   reset.addEventListener('click', () => {
     selectedRanks.clear();
-    mode = 'all';
+    pairMode = 'all';
+    suitMode = 'all';
     retained = null;
     renderPicker();
     rankKeys[0].focus();
@@ -19969,6 +20015,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
         const potBefore = hand.events[event.seq - 1]?.pot ?? 0;
         const row = group.insertRow();
         row.dataset.seat = seat.id;
+        row.dataset.action = event.action;
         row.append(playerCell, textNode('td', amounts.format(potBefore)), textNode('td', amounts.formatEvent(event)));
       }
     }
