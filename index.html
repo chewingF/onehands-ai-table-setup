@@ -3296,16 +3296,16 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
 #lan-create [aria-hidden] { font-size: 19px; }
 .lan-join { margin-top: 20px; padding-top: 15px; border-top: 1px solid #d7ba7d36; }
 .lan-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-#lan-code { text-transform: uppercase; letter-spacing: .1em; }
+#lan-code.lan-short-code { text-transform: uppercase; letter-spacing: .1em; }
 #lan-code::placeholder { letter-spacing: normal; }
-#lan-unavailable code {
-  display: block;
-  padding: 12px;
-  border-radius: 8px;
-  background: #10231b;
-  overflow-wrap: anywhere;
-}
-#lan-retry { margin-top: 12px; }
+.lan-exchange-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#lan-exchange { margin-top: 14px; padding: 12px; border: 1px solid #d7ba7d45; border-radius: 10px; }
+#lan-exchange h2 { font-size: 17px; }
+#lan-exchange-hint { margin: 4px 0 10px; }
+#lan-answer-form { margin-block: 12px 8px; }
+#lan-cancel-exchange, #lan-retry-guest { margin-top: 8px; }
+#lan-new-invite { width: 100%; }
+#lan-room-footer { margin-top: 10px; }
 .lan-room-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 16px; }
 .lan-room-heading span { display: block; color: #d8cbaa; font-size: 12px; }
 #lan-room-code { font: 700 clamp(26px, 7vw, 36px)/1.1 ui-monospace, monospace; letter-spacing: .1em; }
@@ -3479,35 +3479,56 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     <section class="lan-panel" id="lan-lobby" aria-labelledby="lan-title" hidden>
       <header class="lan-header">
         <h1 id="lan-title">本地联机</h1>
-        <p>和同一 Wi-Fi 下的好友一起打牌。</p>
+        <p>同一 Wi-Fi 下，两部手机就能开桌。</p>
       </header>
       <div id="lan-loading"><p>正在连接联机服务…</p></div>
       <div id="lan-unavailable" hidden>
-        <p>由一台电脑开启联机服务。其他设备打开这台电脑提供的邀请链接即可加入。</p>
-        <p class="lan-hint">在项目根目录运行</p>
-        <code>node scripts/lan-play.cjs</code>
-        <button id="lan-retry" type="button">重新连接</button>
+        <p>当前浏览器无法建立设备直连。请用手机自带浏览器打开试玩网页，再进入「本地联机」。</p>
       </div>
       <form id="lan-entry" hidden>
         <label for="lan-name">牌桌昵称</label>
         <input id="lan-name" maxlength="20" autocomplete="nickname" placeholder="输入昵称" required>
         <button id="lan-create" class="primary" type="submit" value="create"><span>创建房间</span><span aria-hidden="true">→</span></button>
         <div class="lan-join">
-          <label for="lan-code">好友房间码</label>
+          <label for="lan-code" id="lan-code-label">好友邀请</label>
           <div class="lan-input-row">
-            <input id="lan-code" maxlength="6" placeholder="6 位房间码" autocapitalize="characters" autocomplete="off" spellcheck="false">
+            <input id="lan-code" maxlength="21000" placeholder="粘贴邀请链接或代码" autocapitalize="none" autocomplete="off" spellcheck="false">
             <button id="lan-join" type="submit" value="join">加入房间</button>
           </div>
         </div>
       </form>
       <div id="lan-room" hidden>
-        <div class="lan-room-heading"><div><span>房间码</span><strong id="lan-room-code"></strong></div><p id="lan-room-count"></p></div>
+        <div class="lan-room-heading"><div><span id="lan-room-code-label">房间码</span><strong id="lan-room-code"></strong></div><p id="lan-room-count"></p></div>
         <ol id="lan-members" aria-label="房间座位"></ol>
-        <label for="lan-invite">邀请链接</label>
-        <div class="lan-input-row">
-          <input id="lan-invite" type="text" readonly>
-          <button id="lan-copy" type="button">复制链接</button>
+        <div id="lan-http-invite" hidden>
+          <label for="lan-invite">邀请链接</label>
+          <div class="lan-input-row">
+            <input id="lan-invite" type="text" readonly>
+            <button id="lan-copy" type="button">复制链接</button>
+          </div>
         </div>
+      </div>
+      <button id="lan-new-invite" type="button" hidden>生成好友邀请</button>
+      <section id="lan-exchange" aria-labelledby="lan-exchange-title" hidden>
+        <h2 id="lan-exchange-title"></h2>
+        <p class="lan-hint" id="lan-exchange-hint"></p>
+        <label class="sr" for="lan-exchange-code" id="lan-exchange-label"></label>
+        <input id="lan-exchange-code" type="text" readonly>
+        <div class="lan-exchange-actions">
+          <button id="lan-share-code" type="button">分享</button>
+          <button id="lan-copy-code" type="button">复制</button>
+        </div>
+        <form id="lan-answer-form">
+          <label for="lan-answer">好友发回的应答码</label>
+          <div class="lan-input-row">
+            <input id="lan-answer" maxlength="20000" placeholder="粘贴应答码" autocapitalize="none" autocomplete="off" spellcheck="false">
+            <button id="lan-accept" type="submit">确认连接</button>
+          </div>
+        </form>
+        <button id="lan-cancel-exchange" type="button"></button>
+        <button id="lan-retry-guest" type="button" hidden>重试入座</button>
+      </section>
+      <div id="lan-room-footer" hidden>
         <p class="lan-hint" id="lan-waiting"></p>
         <div class="lan-room-actions">
           <button id="lan-leave-room" type="button">离开房间</button>
@@ -5877,6 +5898,296 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
 
   globalThis.Hand = Object.freeze({ config, sameConfig, seatNames, aiRebuyOptions, scenarioHands, scenarioPositions,
     create, canNext, finishFolded, next, legal, act, advance, apply, view, record, restore, replay });
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  const commonJS = typeof module === 'object' && module.exports;
+  if (commonJS) require('./hand.js');
+  const { Hand } = globalThis;
+  const secureRandom = commonJS ? require('node:crypto').webcrypto : globalThis.crypto;
+  const wordRange = 2 ** 32;
+
+  const seatCount = 6;
+  const startingStack = 100;
+  const maxRooms = 64;
+  const idleTime = 2 * 60 * 60 * 1000;
+  const presenceTime = 10_000;
+  const turnTime = 30_000;
+  const botDelay = 650;
+  const dealDelay = 400;
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const avatars = ['panther', 'ram', 'owl', 'crane', 'fox', 'wolf'];
+  const tableConfig = Hand.config({ seatCount, smallBlind: 10, bigBlind: 20, startingStack,
+    aiRebuyBelow: 0, gameMode: 'free' });
+  const actions = new Set(['fold', 'check', 'call', 'bet', 'raise']);
+  const humanRules = Object.freeze({ allowFreeFold: true });
+
+  class RoomError extends Error {
+    constructor(status, code, message) {
+      super(message);
+      this.status = status;
+      this.code = code;
+    }
+  }
+
+  function randomWord() {
+    return secureRandom.getRandomValues(new Uint32Array(1))[0];
+  }
+
+  function randomIndex(bound) {
+    const limit = wordRange - wordRange % bound;
+    let word;
+    do { word = randomWord(); } while (word >= limit);
+    return word % bound;
+  }
+
+  function seatToken() {
+    const bytes = secureRandom.getRandomValues(new Uint8Array(24));
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+  }
+
+  function playerName(value) {
+    const name = typeof value === 'string' ? value.trim() : '';
+    if (!name || [...name].length > 20 || /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(name)) {
+      throw new RoomError(400, 'invalid_name', '请输入 1 至 20 个字符的昵称。');
+    }
+    return name;
+  }
+
+  function connected(member, time) {
+    return time - member.lastSeen <= presenceTime;
+  }
+
+  function canStart(room, time) {
+    return !room.hand && Array.from(room.members.values()).filter(member => connected(member, time)).length >= 2;
+  }
+
+  function publicHand(room, member, time) {
+    const hand = room.hand;
+    const state = Hand.view({ ...hand, hero: member.seat });
+    const relative = seat => seat === null ? null : (seat - member.seat + seatCount) % seatCount;
+    const rotate = values => [...values.slice(member.seat), ...values.slice(0, member.seat)];
+    const events = hand.events.map(event => ({ ...event, seat: relative(event.seat), cards: event.cards.slice() }));
+    const seats = rotate(state.seats.map(seat => {
+      const person = room.members.get(seat.id);
+      const departed = room.departed.has(seat.id);
+      return { ...seat, id: relative(seat.id), startStack: hand.seats[seat.id].startStack, topUp: hand.seats[seat.id].topUp,
+        style: person || departed ? null : seat.style, human: Boolean(person) || departed,
+        connected: person ? connected(person, time) : departed ? false : null, departed };
+    }));
+    const outcome = state.outcome;
+    if (outcome) {
+      const viewer = hand.seats[member.seat];
+      outcome.net = viewer.stack - viewer.startStack;
+      outcome.winners = outcome.winners.map(relative);
+      outcome.payouts = rotate(outcome.payouts);
+      outcome.handNames = rotate(outcome.handNames);
+      for (const pot of outcome.pots) {
+        pot.eligible = pot.eligible.map(relative);
+        pot.winners = pot.winners.map(relative);
+        for (const award of pot.awards) award.seat = relative(award.seat);
+      }
+    }
+    const actor = relative(state.actor);
+    const phase = actor === null ? state.phase : actor === 0 ? 'hero' : 'opponent';
+    return { ...state, hero: 0, actor, phase, dealer: relative(state.dealer), seats, outcome, events,
+      handId: `${room.code}-${hand.handNumber}`, lastEvent: events.at(-1) ?? null };
+  }
+
+  function snapshot(room, member, time) {
+    const host = room.host === member.seat;
+    const hand = room.hand;
+    const members = Array.from(room.members.values(), person => ({
+      seat: person.seat, name: person.name, host: room.host === person.seat, connected: connected(person, time),
+    })).sort((left, right) => left.seat - right.seat);
+    return { code: room.code, revision: room.revision, status: hand ? 'playing' : 'waiting', members, host,
+      seat: member.seat, canStart: host && canStart(room, time), canNext: host && hand?.phase === 'result',
+      hand: hand ? publicHand(room, member, time) : null,
+      legal: hand?.actor === member.seat ? Hand.legal(hand, humanRules) : null,
+      deadline: room.members.has(hand?.actor) ? room.nextAt : null, serverNow: time };
+  }
+
+  function commit(room, hand, time) {
+    room.hand = hand;
+    room.revision++;
+    if (hand.phase === 'result') room.nextAt = null;
+    else if (hand.phase === 'deal') room.nextAt = time + dealDelay;
+    else if (room.members.has(hand.actor)) room.nextAt = time + turnTime;
+    else if (room.departed.has(hand.actor)) room.nextAt = time;
+    else room.nextAt = time + botDelay;
+  }
+
+  function deal(room, time) {
+    const prior = room.hand;
+    const topUps = prior?.seats.map(seat => seat.stack === 0 ? startingStack : 0);
+    const lineup = avatars.map((avatar, seat) => ({ avatar,
+      name: room.members.get(seat)?.name ?? (seat === 0 ? '黑豹' : Hand.seatNames[seat]),
+      style: tableConfig.styles[seat - 1],
+    }));
+    const hand = Hand.create({ config: tableConfig, lineup, lineupVersion: 7,
+      seed: randomWord(), randomDeckIndex: randomIndex,
+      handNumber: prior ? prior.handNumber + 1 : 1,
+      dealer: prior ? (prior.dealer + 1) % seatCount : randomIndex(seatCount),
+      ...(prior ? { topUps, stacks: prior.seats.map(seat => seat.stack + topUps[seat.id]) } : {}),
+    });
+    room.departed.clear();
+    commit(room, hand, time);
+  }
+
+  function applyAction(hand, kind, total) {
+    return Hand.apply(hand, { seat: hand.actor, kind, total }, undefined, humanRules);
+  }
+
+  function advanceDue(room, time) {
+    if (room.nextAt === null || time < room.nextAt) return;
+    const hand = room.hand;
+    let next;
+    if (hand.phase === 'deal') next = Hand.advance(hand);
+    else if (room.departed.has(hand.actor)) next = applyAction(hand, 'fold');
+    else if (room.members.has(hand.actor)) next = applyAction(hand, Hand.legal(hand).check ? 'check' : 'fold');
+    else next = Hand.advance({ ...hand, phase: 'opponent' });
+    commit(room, next, time);
+  }
+
+  function requireHost(room, member) {
+    if (room.host !== member.seat) throw new RoomError(403, 'host_only', '只有房主可以执行此操作。');
+  }
+
+  function requireRevision(room, revision) {
+    if (room.revision !== revision) throw new RoomError(409, 'stale_room', '桌况已更新，请根据当前牌桌操作。');
+  }
+
+  function createRooms({ now = Date.now } = {}) {
+    if (!secureRandom?.getRandomValues) {
+      throw new RoomError(503, 'crypto_unavailable', '此浏览器无法安全发牌。');
+    }
+    const rooms = new Map();
+    const sessions = new Map();
+
+    function removeRoom(room) {
+      rooms.delete(room.code);
+      for (const member of room.members.values()) sessions.delete(member.token);
+    }
+
+    function findRoom(code, time) {
+      const room = rooms.get(code);
+      if (!room || room.expiresAt > time) return room;
+      removeRoom(room);
+      return undefined;
+    }
+
+    function addMember(room, name, time) {
+      let seat = 0;
+      while (room.members.has(seat)) seat++;
+      const token = seatToken();
+      const member = { name, seat, token, lastSeen: time };
+      room.members.set(seat, member);
+      room.revision++;
+      room.expiresAt = time + idleTime;
+      sessions.set(token, { room, member });
+      return { token, room: snapshot(room, member, time) };
+    }
+
+    function access(token) {
+      const time = now();
+      const session = sessions.get(token);
+      if (!session || !findRoom(session.room.code, time)) {
+        throw new RoomError(401, 'invalid_session', '座位已失效，请重新创建或加入房间。');
+      }
+      const { room, member } = session;
+      member.lastSeen = time;
+      room.expiresAt = time + idleTime;
+      advanceDue(room, time);
+      return { room, member, time };
+    }
+
+    return {
+      create({ name } = {}) {
+        const time = now();
+        name = playerName(name);
+        for (const code of rooms.keys()) findRoom(code, time);
+        if (rooms.size >= maxRooms) throw new RoomError(503, 'rooms_full', '本机的联机房间已满。');
+        let code;
+        do {
+          code = Array.from({ length: 6 }, () => alphabet[randomIndex(alphabet.length)]).join('');
+        } while (rooms.has(code));
+        const room = { code, host: 0, revision: 0, members: new Map(), departed: new Set(), hand: null, nextAt: null };
+        rooms.set(code, room);
+        return addMember(room, name, time);
+      },
+      join({ code, name } = {}) {
+        const time = now();
+        const room = findRoom(typeof code === 'string' ? code.trim().toUpperCase() : '', time);
+        if (!room) throw new RoomError(404, 'room_missing', '找不到房间，请检查房间码。');
+        if (room.hand) throw new RoomError(409, 'room_started', '房间已开局，请联系房主另开一桌。');
+        if (room.members.size >= seatCount) throw new RoomError(409, 'room_full', '房间已满。');
+        return addMember(room, playerName(name), time);
+      },
+      state(token) {
+        const { room, member, time } = access(token);
+        return snapshot(room, member, time);
+      },
+      start(token, { revision } = {}) {
+        const { room, member, time } = access(token);
+        requireHost(room, member);
+        requireRevision(room, revision);
+        if (room.hand) throw new RoomError(409, 'room_started', '房间已开局。');
+        if (!canStart(room, time)) throw new RoomError(409, 'need_players', '至少需要两位在线玩家才能开局。');
+        deal(room, time);
+        return snapshot(room, member, time);
+      },
+      act(token, { revision, kind, total } = {}) {
+        const { room, member, time } = access(token);
+        requireRevision(room, revision);
+        if (room.hand?.actor !== member.seat) throw new RoomError(409, 'not_your_turn', '此时尚未轮到你。');
+        if (!actions.has(kind)) throw new RoomError(400, 'invalid_action', '请选择合法的动作。');
+        let hand;
+        try { hand = applyAction(room.hand, kind, total); }
+        catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          throw new RoomError(400, 'invalid_action', error.message);
+        }
+        commit(room, hand, time);
+        return snapshot(room, member, time);
+      },
+      next(token, { revision } = {}) {
+        const { room, member, time } = access(token);
+        requireHost(room, member);
+        requireRevision(room, revision);
+        if (room.hand?.phase !== 'result') throw new RoomError(409, 'hand_unfinished', '本手牌尚未结算。');
+        deal(room, time);
+        return snapshot(room, member, time);
+      },
+      leave(token) {
+        const { room, member, time } = access(token);
+        sessions.delete(token);
+        room.members.delete(member.seat);
+        if (room.members.size === 0) removeRoom(room);
+        else {
+          if (room.host === member.seat) room.host = Math.min(...room.members.keys());
+          if (room.hand) {
+            room.departed.add(member.seat);
+            if (room.hand.actor === member.seat) room.nextAt = time;
+          }
+          room.revision++;
+        }
+        return null;
+      },
+      tick() {
+        const time = now();
+        for (const code of rooms.keys()) {
+          const room = findRoom(code, time);
+          if (room) advanceDue(room, time);
+        }
+      },
+    };
+  }
+
+  const authority = Object.freeze({ createRooms, RoomError });
+  if (commonJS) module.exports = authority;
+  else globalThis.LanRooms = authority;
 })();
 </script>
 <script>// Six offline English poker calls, spoken by Microsoft Zira Desktop (en-US).
@@ -21059,16 +21370,579 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 <script>(() => {
   'use strict';
 
+  const alphabet = /^[A-Za-z0-9_-]+$/;
+  const prefix = { offer:'OH1O', answer:'OH1A' };
+  const label = 'onehands-lan-v1';
+  const codeLimit = 20_000;
+  const descriptionLimit = 12_000;
+  const frameLimit = 240_000;
+  const chunkSize = 8_000;
+  const requestTimeout = 4500;
+  const encoding = new TextEncoder();
+  const decoding = new TextDecoder('utf-8', { fatal:true });
+  const peerError = (code, message) => Object.assign(new Error(message), {code});
+  const invalid = type => peerError('invalid_' + type, type === 'offer' ? '这不是有效的联机邀请。' : '这不是有效的连接回应。');
+  const unavailable = () => peerError('unsupported', '此浏览器无法创建本地直连。');
+  const lostConnection = () => peerError('peer_unavailable', '本地直连未就绪，请检查好友设备。');
+
+  function available() {
+    return typeof RTCPeerConnection === 'function' && typeof globalThis.crypto?.getRandomValues === 'function';
+  }
+
+  function base64url(bytes) {
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function unbase64url(value) {
+    return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+  }
+
+  async function transform(bytes, stream, limit) {
+    const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > limit) throw new RangeError('Signaling code exceeds its limit');
+        chunks.push(value);
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+    const result = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      result.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return result;
+  }
+
+  function localAddress(address) {
+    if (/^[a-z0-9-]{1,63}\.local$/i.test(address)) return true;
+    if (address === '::1' || /^(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]+$/i.test(address)) return true;
+    if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(address)) return false;
+    const octets = address.split('.').map(Number);
+    if (octets.some(octet => octet > 255)) return false;
+    const [first, second] = octets;
+    return first === 10 || first === 127 || (first === 172 && second >= 16 && second <= 31) ||
+      (first === 192 && second === 168) || (first === 169 && second === 254) ||
+      (first === 100 && second >= 64 && second <= 127);
+  }
+
+  function localCandidate(line) {
+    const [, component, transport, , address, port, field, type] = line.split(/ +/);
+    return component === '1' && transport?.toLowerCase() === 'udp' && field === 'typ' && type === 'host' &&
+      /^\d{1,5}$/.test(port ?? '') && Number(port) >= 1 && Number(port) <= 65535 && localAddress(address);
+  }
+
+  function localDescription(sdp) {
+    if (typeof sdp !== 'string' || sdp.length > descriptionLimit) return null;
+    const lines = sdp.trim().split(/\r?\n/);
+    const media = lines.filter(line => line.startsWith('m='));
+    if (lines[0] !== 'v=0' || media.length !== 1 || !/^m=application\s+.*/.test(media[0])) return null;
+    const candidates = lines.filter(line => line.startsWith('a=candidate:') && localCandidate(line));
+    if (candidates.length === 0) return null;
+    const cleaned = lines.filter(line => !line.startsWith('a=remote-candidates:') &&
+      (!line.startsWith('a=candidate:') || candidates.includes(line)));
+    return cleaned.join('\r\n') + '\r\n';
+  }
+
+  async function pack(type, id, sdp) {
+    const bytes = encoding.encode(JSON.stringify({id, sdp}));
+    if (bytes.length > descriptionLimit) throw invalid(type);
+    if (typeof CompressionStream === 'function' && typeof DecompressionStream === 'function') {
+      try {
+        const compressed = await transform(bytes, new CompressionStream('deflate'), descriptionLimit);
+        if (compressed.length < bytes.length) return prefix[type] + 'z' + base64url(compressed);
+      } catch {
+        // Older implementations can still exchange the uncompressed code.
+      }
+    }
+    return prefix[type] + 'u' + base64url(bytes);
+  }
+
+  async function unpack(type, value) {
+    const code = typeof value === 'string' ? value.trim() : '';
+    const mode = code[4];
+    if (!matches(type, code)) throw invalid(type);
+    if (mode === 'z' && typeof DecompressionStream !== 'function') {
+      throw peerError('unsupported_compression', '此浏览器版本无法打开联机代码，请更新浏览器。');
+    }
+    try {
+      let bytes = unbase64url(code.slice(5));
+      if (mode === 'z') bytes = await transform(bytes, new DecompressionStream('deflate'), descriptionLimit);
+      else if (mode !== 'u' || bytes.length > descriptionLimit) throw invalid(type);
+      const {id, sdp} = JSON.parse(decoding.decode(bytes));
+      const description = localDescription(sdp);
+      if (typeof id !== 'string' || id.length !== 16 || !alphabet.test(id) || !description) throw invalid(type);
+      return {id, description:{type, sdp:description}};
+    } catch {
+      throw invalid(type);
+    }
+  }
+
+  function matches(type, value) {
+    if (typeof value !== 'string') return false;
+    const code = value.trim();
+    return code.length <= codeLimit && code.startsWith(prefix[type]) &&
+      (code[4] === 'z' || code[4] === 'u') && alphabet.test(code.slice(5));
+  }
+
+  function waitForCandidates(pc) {
+    if (pc.iceGatheringState === 'complete') return Promise.resolve();
+    return new Promise(resolve => {
+      const timer = setTimeout(done, 5500);
+      function done() {
+        clearTimeout(timer);
+        pc.removeEventListener('icegatheringstatechange', check);
+        resolve();
+      }
+      function check() {
+        if (pc.iceGatheringState === 'complete') done();
+      }
+      pc.addEventListener('icegatheringstatechange', check);
+    });
+  }
+
+  async function readLocal(pc, type, id) {
+    await waitForCandidates(pc);
+    const description = localDescription(pc.localDescription?.sdp);
+    if (!description) throw peerError('no_local_candidates', '未取得可用的本地网络地址。请确认设备已连接同一 Wi-Fi。');
+    return pack(type, id, description);
+  }
+
+  function connect(id, { onRequest, onState } = {}) {
+    if (!available()) throw unavailable();
+    const pc = new RTCPeerConnection({ iceServers:[] });
+    const requests = new Map();
+    let channel;
+    let state = 'connecting';
+    let nextId = 0;
+    let input = '';
+    let serving = 0;
+
+    const peer = {
+      id, code:'',
+      get state() { return state; },
+      request(endpoint, body) {
+        if (state !== 'connected') return Promise.reject(lostConnection());
+        if (requests.size >= 8) return Promise.reject(new Error('正在同步联机房间，请稍后重试。'));
+        const serial = ++nextId;
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            requests.delete(serial);
+            reject(peerError('request_timeout', '请求未确认，请检查连接后重试。'));
+          }, requestTimeout);
+          requests.set(serial, {resolve, reject, timer});
+          try {
+            send({type:'request', serial, endpoint, body});
+          } catch (error) {
+            clearTimeout(timer);
+            requests.delete(serial);
+            reject(error);
+          }
+        });
+      },
+      close() {
+        if (state === 'closed') return;
+        changeState('closed');
+        channel?.close();
+        pc.close();
+      }
+    };
+
+    function changeState(next) {
+      if (next === state || state === 'closed') return;
+      state = next;
+      if (state === 'closed') {
+        for (const request of requests.values()) {
+          clearTimeout(request.timer);
+          request.reject(lostConnection());
+        }
+        requests.clear();
+      }
+      onState?.(state);
+    }
+
+    function checkState() {
+      const connection = pc.connectionState;
+      const ice = pc.iceConnectionState;
+      if (['closed','failed'].includes(connection) || ['closed','failed'].includes(ice) || channel?.readyState === 'closed') {
+        peer.close();
+      } else if (connection === 'disconnected' || ice === 'disconnected') {
+        changeState('disconnected');
+      } else if (channel?.readyState === 'open') {
+        changeState('connected');
+      }
+    }
+
+    function send(message) {
+      if (channel?.readyState !== 'open') throw lostConnection();
+      const frame = JSON.stringify(message);
+      if (frame.length > frameLimit || channel.bufferedAmount > frameLimit * 2) {
+        throw new Error('联机消息过长，请稍后重试。');
+      }
+      for (let start = 0; start < frame.length;) {
+        let end = Math.min(start + chunkSize, frame.length);
+        const last = frame.charCodeAt(end - 1);
+        if (last >= 0xd800 && last <= 0xdbff) end--;
+        channel.send((end < frame.length ? '+' : '=') + frame.slice(start, end));
+        start = end;
+      }
+    }
+
+    async function serve({serial, endpoint, body}) {
+      if (!onRequest || typeof endpoint !== 'string' || !/^[a-z-]{1,20}$/.test(endpoint)) return;
+      if (serving >= 8) {
+        reply({type:'error', serial, status:429, message:'请求过于频繁，请稍后重试。'});
+        return;
+      }
+      serving++;
+      let response;
+      try {
+        const value = await onRequest(endpoint, body, peer);
+        response = {type:'response', serial, value};
+      } catch (error) {
+        response = {type:'error', serial, status:error?.status, code:error?.code,
+          message:error?.message || '未能执行联机操作。'};
+      } finally {
+        serving--;
+      }
+      reply(response);
+    }
+
+    function reply(message) {
+      if (channel?.readyState !== 'open') return;
+      try { send(message); }
+      catch { /* The guest will time out or refresh the current room. */ }
+    }
+
+    function receive(event) {
+      const chunk = event.data;
+      if (typeof chunk !== 'string' || !/^[+=]/.test(chunk) || input.length + chunk.length - 1 > frameLimit) {
+        peer.close();
+        return;
+      }
+      input += chunk.slice(1);
+      if (chunk[0] === '+') return;
+      let message;
+      try {
+        message = JSON.parse(input);
+      } catch {
+        peer.close();
+      } finally {
+        input = '';
+      }
+      const serial = message?.serial;
+      if (!Number.isSafeInteger(serial) || serial < 1) return;
+      if (message.type === 'request') {
+        void serve(message);
+        return;
+      }
+      const request = requests.get(serial);
+      if (!request || !['response','error'].includes(message.type)) return;
+      clearTimeout(request.timer);
+      requests.delete(serial);
+      if (message.type === 'response') request.resolve(message.value);
+      else request.reject(Object.assign(new Error(message.message), {status:message.status, code:message.code}));
+    }
+
+    function attach(candidate) {
+      if (channel || candidate.label !== label || !candidate.ordered) {
+        candidate.close();
+        return;
+      }
+      channel = candidate;
+      channel.addEventListener('open', checkState);
+      channel.addEventListener('close', checkState);
+      channel.addEventListener('message', receive);
+      checkState();
+    }
+
+    pc.addEventListener('connectionstatechange', checkState);
+    pc.addEventListener('iceconnectionstatechange', checkState);
+    return {pc, peer, attach};
+  }
+
+  async function offer(handlers) {
+    if (!available()) throw unavailable();
+    const id = base64url(crypto.getRandomValues(new Uint8Array(12)));
+    const {pc, peer, attach} = connect(id, handlers);
+    let accepting = false;
+    try {
+      attach(pc.createDataChannel(label));
+      await pc.setLocalDescription(await pc.createOffer());
+      peer.code = await readLocal(pc, 'offer', id);
+      peer.acceptAnswer = async code => {
+        if (accepting || pc.currentRemoteDescription || peer.state === 'closed') {
+          throw peerError('used_invite', '此邀请已使用，请新建邀请。');
+        }
+        accepting = true;
+        try {
+          const answer = await unpack('answer', code);
+          if (answer.id !== id) throw peerError('wrong_answer', '这份连接回应不属于当前邀请。');
+          await pc.setRemoteDescription(answer.description);
+        } finally {
+          accepting = false;
+        }
+      };
+      return peer;
+    } catch (error) {
+      peer.close();
+      throw error;
+    }
+  }
+
+  async function join(code, handlers) {
+    const invitation = await unpack('offer', code);
+    const {pc, peer, attach} = connect(invitation.id, handlers);
+    try {
+      pc.addEventListener('datachannel', event => attach(event.channel));
+      await pc.setRemoteDescription(invitation.description);
+      await pc.setLocalDescription(await pc.createAnswer());
+      peer.code = await readLocal(pc, 'answer', invitation.id);
+      return peer;
+    } catch (error) {
+      peer.close();
+      throw error;
+    }
+  }
+
+  globalThis.LanPeer = Object.freeze({
+    available, offer, join,
+    isOffer:value => matches('offer', value),
+    isAnswer:value => matches('answer', value)
+  });
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  const connectTimeout = 18_000;
+
+  function create({ changed, joined }) {
+    let rooms;
+    let ownToken;
+    let roomCode;
+    let tickTimer;
+    let invite;
+    let guest;
+    const peers = new Set();
+
+    function callRoom(endpoint, token, body) {
+      if (endpoint === 'room') return rooms.state(token);
+      if (endpoint === 'act') return rooms.act(token, body);
+      if (endpoint === 'start') return rooms.start(token, body);
+      if (endpoint === 'next') return rooms.next(token, body);
+      if (endpoint === 'leave') return rooms.leave(token);
+      throw new LanRooms.RoomError(400, 'invalid_request', '联机请求无效。');
+    }
+
+    function requestFrom(entry, endpoint, body) {
+      if (endpoint === 'join') {
+        const result = entry.token ? { room: rooms.state(entry.token) } : rooms.join({ code: roomCode, name: body.name });
+        entry.token ??= result.token;
+        if (invite === entry) {
+          clearTimeout(entry.timer);
+          invite = null;
+          changed('好友已入座。');
+        }
+        // The seat credential stays on the host. The channel identifies this guest.
+        return result.room;
+      }
+      if (!entry.token) throw new LanRooms.RoomError(401, 'unseated', '请先加入房间。');
+      if (endpoint !== 'room' && endpoint !== 'act' && endpoint !== 'leave') {
+        throw new LanRooms.RoomError(403, 'host_only', '只有房主可以执行此操作。');
+      }
+      const result = callRoom(endpoint, entry.token, body);
+      if (endpoint === 'leave') {
+        entry.token = null;
+        // Let the transport write the leave response before closing the channel.
+        setTimeout(() => removePeer(entry), 100);
+      }
+      return result;
+    }
+
+    function removePeer(entry) {
+      clearTimeout(entry.timer);
+      if (invite === entry) invite = null;
+      peers.delete(entry);
+      entry.peer?.close();
+    }
+
+    function retireGuest(entry) {
+      if (!peers.has(entry)) return;
+      if (entry.token) {
+        try { rooms.leave(entry.token); }
+        catch (error) { if (error.code !== 'invalid_session') throw error; }
+      }
+      const awaiting = invite === entry;
+      removePeer(entry);
+      changed(awaiting ? '连接已关闭，请重新生成邀请。' : '一位好友已断开连接。');
+    }
+
+    function cancelInvite() {
+      if (!invite) return;
+      removePeer(invite);
+      changed();
+    }
+
+    function closeGuest() {
+      const entry = guest;
+      guest = null;
+      entry?.peer?.close();
+    }
+
+    function close() {
+      clearInterval(tickTimer);
+      for (const entry of peers) removePeer(entry);
+      closeGuest();
+      rooms = ownToken = roomCode = null;
+    }
+
+    async function makeInvite() {
+      cancelInvite();
+      const entry = { peer: null, token: null, accepted: false, timer: null };
+      invite = entry;
+      peers.add(entry);
+      try {
+        const peer = await LanPeer.offer({
+          onRequest: (endpoint, body) => requestFrom(entry, endpoint, body ?? {}),
+          onState(state) {
+            if (state === 'closed') retireGuest(entry);
+          },
+        });
+        if (invite !== entry) peer.close();
+        else entry.peer = peer;
+      } catch (error) {
+        removePeer(entry);
+        throw error;
+      }
+    }
+
+    async function acceptAnswer(code) {
+      const entry = invite;
+      if (!entry?.peer || entry.accepted) return;
+      entry.accepted = true;
+      try {
+        await entry.peer.acceptAnswer(code);
+      } catch (error) {
+        entry.accepted = false;
+        throw error;
+      }
+      if (invite !== entry) return;
+      entry.timer = setTimeout(() => {
+        if (invite !== entry) return;
+        removePeer(entry);
+        changed('连接超时。请确认双方使用同一 Wi-Fi，再生成新的邀请。');
+      }, connectTimeout);
+      changed();
+    }
+
+    async function seatGuest(entry) {
+      if (guest !== entry || !entry.peer || entry.seated || entry.seating || entry.peer.state !== 'connected') return;
+      entry.seating = true;
+      entry.retry = false;
+      try {
+        const room = await entry.peer.request('join', { name: entry.name });
+        if (guest !== entry) return;
+        entry.seated = true;
+        joined({ token: 'phone-guest', room });
+      } catch (error) {
+        if (guest !== entry) return;
+        if (error.status) {
+          closeGuest();
+          changed(error.message);
+        } else {
+          entry.retry = true;
+          changed('连接暂未确认，请重试或向房主要新的邀请。');
+        }
+      } finally {
+        entry.seating = false;
+      }
+    }
+
+    async function prepareGuest(code, name) {
+      closeGuest();
+      const entry = { peer: null, name, seated: false, seating: false };
+      guest = entry;
+      try {
+        const peer = await LanPeer.join(code, {
+          onState(state) {
+            if (guest !== entry) return;
+            if (state === 'connected') void seatGuest(entry);
+            if (!entry.seated && state === 'closed') changed('连接已关闭，请向房主要新的邀请。');
+            else changed();
+          },
+        });
+        if (guest !== entry) peer.close();
+        else {
+          entry.peer = peer;
+          void seatGuest(entry);
+        }
+      } catch (error) {
+        if (guest === entry) closeGuest();
+        throw error;
+      }
+    }
+
+    return {
+      createRoom(name) {
+        rooms = LanRooms.createRooms();
+        const result = rooms.create({ name });
+        ownToken = result.token;
+        roomCode = result.room.code;
+        tickTimer = setInterval(() => rooms?.tick(), 150);
+        return result;
+      },
+      async request(endpoint, body) {
+        if (rooms) {
+          if (endpoint === 'leave') { close(); return null; }
+          return callRoom(endpoint, ownToken, body);
+        }
+        if (endpoint === 'leave' && guest?.peer?.state !== 'connected') {
+          closeGuest();
+          return null;
+        }
+        if (!guest?.peer) throw new Error('连接已中断。');
+        return guest.peer.request(endpoint, body);
+      },
+      makeInvite, acceptAnswer, prepareGuest, cancelInvite, closeGuest, close,
+      guestClosed() { return guest?.peer?.state === 'closed'; },
+      retryGuest() { if (guest) void seatGuest(guest); },
+      exchange() {
+        if (invite?.peer) return { side: 'host', code: invite.peer.code, accepted: invite.accepted };
+        if (guest?.peer && !guest.seated) return {
+          side: 'guest', code: guest.peer.code, state: guest.peer.state,
+          retry: guest.retry && guest.peer.state === 'connected',
+        };
+        return null;
+      },
+    };
+  }
+
+  window.LanPhone = { create };
+})();
+</script>
+<script>(() => {
+  'use strict';
+
   const byId = id => document.getElementById(id);
   const panel = byId('lan-lobby');
   const name = byId('lan-name');
   const code = byId('lan-code');
   const invite = byId('lan-invite');
   const status = byId('lan-status');
+  const exchangeCode = byId('lan-exchange-code');
   const storageKey = 'onehands.lan.seat';
   const routePattern = /^#lan(?:=(.*))?$/i;
   let token = '';
-  try { token = sessionStorage.getItem(storageKey) || ''; } catch {}
+  let storedToken = '';
+  try { storedToken = sessionStorage.getItem(storageKey) || ''; } catch {}
   let room = null;
   let service = null;
   let probing = false;
@@ -21081,9 +21955,31 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   let pollTimer;
   let pollVersion = 0;
   let previousRoster = '';
+  const phone = LanPhone.create({
+    changed(message) {
+      if (token && phone.guestClosed()) {
+        ++pollVersion;
+        forgetRoom('与房主的连接已关闭，请重新获取邀请。');
+      } else if (message) setFeedback(message, Boolean(room));
+      render();
+      if (token && !busy && active) schedule();
+    },
+    joined(result) {
+      storeToken(result.token);
+      room = result.room;
+      connected = true;
+      setFeedback('');
+      if (routePattern.test(location.hash)) history.replaceState(null, '', '#lan');
+      render();
+      schedule();
+    },
+  });
+  const isPhone = () => service?.kind === 'peer';
 
   function storeToken(value) {
     token = value;
+    if (service?.kind !== 'http') return;
+    storedToken = value;
     try {
       if (value) sessionStorage.setItem(storageKey, value);
       else sessionStorage.removeItem(storageKey);
@@ -21104,6 +22000,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   function renderRoom() {
+    text(byId('lan-room-code-label'), isPhone() ? '桌号' : '房间码');
     text(byId('lan-room-code'), room.code);
     text(byId('lan-room-count'), `${room.members.length} / 6 位真人`);
     const roster = JSON.stringify([room.seat, room.members]);
@@ -21124,20 +22021,56 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       byId('lan-members').replaceChildren(...seats);
       previousRoster = roster;
     }
-    const url = new URL(service.addresses[0] || location.origin);
-    url.hash = 'lan=' + room.code;
-    if (invite.value !== url.href) invite.value = url.href;
+    if (!isPhone()) {
+      const url = new URL(service.addresses[0] || location.origin);
+      url.hash = 'lan=' + room.code;
+      if (invite.value !== url.href) invite.value = url.href;
+    }
     const waiting = room.canStart ? '开局后，空位由电脑牌手补齐。'
       : room.host ? '至少两位在线真人才能开局。' : '等待房主开局。';
-    text(byId('lan-waiting'), waiting);
+    text(byId('lan-waiting'), isPhone() && room.host ? waiting + ' 请保持房主页打开。' : waiting);
     byId('lan-start').hidden = !room.host;
     byId('lan-start').disabled = busy || !connected || !room.canStart;
     byId('lan-leave-room').disabled = busy;
   }
 
+  function inviteLink(value) {
+    if (location.protocol !== 'https:') return value;
+    const url = new URL(location.href);
+    url.hash = 'lan=' + value;
+    return url.href;
+  }
+
+  function renderExchange(exchange) {
+    byId('lan-exchange').hidden = !exchange;
+    if (!exchange) return;
+    const host = exchange.side === 'host';
+    const closed = exchange.state === 'closed';
+    const canShare = !closed && (!host || !exchange.accepted);
+    const value = host ? inviteLink(exchange.code) : exchange.code;
+    const label = host ? (value.startsWith('https:') ? '邀请链接' : '邀请码') : '应答码';
+    text(byId('lan-exchange-title'), host ? '邀请一位好友' : '把应答码发给房主');
+    text(byId('lan-exchange-label'), label);
+    text(byId('lan-exchange-hint'), host
+      ? exchange.accepted ? '正在建立连接…' : '把邀请发给一位好友，再粘贴对方发回的应答码。'
+      : closed ? '请返回联机，并向房主要新的邀请。'
+        : '房主在原房间粘贴并确认后，你会自动入座。请保留当前页面。');
+    if (exchangeCode.value !== value) exchangeCode.value = value;
+    exchangeCode.hidden = !canShare;
+    byId('lan-share-code').hidden = !canShare || typeof navigator.share !== 'function';
+    byId('lan-copy-code').hidden = !canShare;
+    text(byId('lan-share-code'), '分享' + label);
+    text(byId('lan-copy-code'), '复制' + label);
+    byId('lan-answer-form').hidden = !host || exchange.accepted;
+    byId('lan-accept').disabled = busy;
+    text(byId('lan-cancel-exchange'), host ? '取消这次邀请' : '返回联机');
+    byId('lan-retry-guest').hidden = !exchange.retry;
+  }
+
   function render() {
     if (!active) return;
-    const message = connected ? feedback : '联机连接中断，正在重连…';
+    const message = connected ? feedback : isPhone()
+      ? '连接中断。请回到原标签页并保持房主页打开。' : '联机连接中断，正在重连…';
     if (room?.hand) {
       if (!opened) {
         LanTable.open(room, {
@@ -21154,20 +22087,28 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       LanTable.close();
       opened = false;
     }
+    const exchange = isPhone() ? phone.exchange() : null;
     byId('lan-loading').hidden = service !== null && (!service || !token || Boolean(room));
     byId('lan-unavailable').hidden = service !== false;
-    byId('lan-entry').hidden = !service || Boolean(token);
+    byId('lan-entry').hidden = !service || Boolean(token) || exchange?.side === 'guest';
     byId('lan-room').hidden = !room;
-    byId('lan-retry').hidden = location.protocol !== 'http:';
+    byId('lan-room-footer').hidden = !room;
+    byId('lan-http-invite').hidden = isPhone();
+    byId('lan-new-invite').hidden = !isPhone() || !room?.host || room.members.length >= 6 || Boolean(exchange);
+    byId('lan-new-invite').disabled = busy;
     byId('lan-create').disabled = busy;
     byId('lan-join').disabled = busy;
+    text(byId('lan-code-label'), isPhone() ? '好友邀请' : '好友房间码');
+    code.placeholder = isPhone() ? '粘贴邀请链接或代码' : '6 位房间码';
+    code.classList.toggle('lan-short-code', !isPhone());
+    renderExchange(exchange);
     if (room) renderRoom();
     text(status, message);
     status.toggleAttribute('data-error', !connected);
     status.hidden = !message;
   }
 
-  async function request(endpoint, body, seatToken = token) {
+  async function httpRequest(endpoint, body, seatToken = token) {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 4500);
     const headers = {};
@@ -21192,7 +22133,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
   }
 
+  const request = (endpoint, body) => isPhone() ? phone.request(endpoint, body) : httpRequest(endpoint, body);
+
   function forgetRoom(message) {
+    if (isPhone()) phone.close();
     storeToken('');
     room = null;
     connected = true;
@@ -21233,16 +22177,19 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     probing = true;
     service = null;
     render();
-    try {
-      const info = location.protocol === 'http:' ? await request('info', undefined, '') : null;
-      service = info?.lan === true && Array.isArray(info.addresses) ? info : false;
-    } catch {
-      service = false;
-    } finally {
-      probing = false;
-      render();
-      if (service && token) void poll();
+    let info;
+    if (location.protocol === 'http:') {
+      try { info = await httpRequest('info', undefined, ''); } catch {}
     }
+    if (info?.lan === true && Array.isArray(info.addresses)) {
+      service = { kind: 'http', addresses: info.addresses };
+      token = storedToken;
+    } else {
+      service = LanPeer.available() ? { kind: 'peer' } : false;
+    }
+    probing = false;
+    render();
+    if (service && token) void poll();
   }
 
   async function change(endpoint, body = {}) {
@@ -21253,20 +22200,37 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     setFeedback('');
     render();
     try {
-      const result = await request(endpoint, { revision: room?.revision, ...body });
+      if (isPhone() && endpoint === 'join') {
+        setFeedback('正在生成应答码…');
+        render();
+        await phone.prepareGuest(body.code, body.name);
+        setFeedback('');
+        return;
+      }
+      const result = isPhone() && endpoint === 'rooms' ? phone.createRoom(body.name)
+        : await request(endpoint, { revision: room?.revision, ...body });
       if (endpoint === 'leave') {
         forgetRoom('已离开房间。');
       } else {
         if (result.token) storeToken(result.token);
         room = result.room ?? result;
         connected = true;
+        if (isPhone() && endpoint === 'rooms') {
+          setFeedback('正在生成好友邀请…');
+          render();
+          await phone.makeInvite();
+          setFeedback('');
+        }
+        if (isPhone() && endpoint === 'start') phone.cancelInvite();
       }
     } catch (error) {
       if (token && [401, 404, 410].includes(error.status)) {
         forgetRoom('房间已失效，请重新创建或加入。');
       } else {
         if (token && !error.status) connected = false;
-        setFeedback(error.status ? error.message : '请求未确认，请检查连接后重试。', Boolean(room));
+        const pairing = isPhone() && (endpoint === 'rooms' || endpoint === 'join');
+        const message = error.status || pairing && error.code ? error.message : '请求未确认，请检查连接后重试。';
+        setFeedback(message, Boolean(room) && !pairing);
       }
     } finally {
       busy = false;
@@ -21276,7 +22240,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   function leave() {
-    if (room?.hand && !window.confirm('离桌后将放弃此席位。确定离开？')) return;
+    if (isPhone() && room?.host) {
+      if (!window.confirm('离开会结束这间房的联机。确定离开？')) return;
+    } else if (room?.hand && !window.confirm('离桌后将放弃此席位。确定离开？')) return;
     return change('leave');
   }
 
@@ -21295,10 +22261,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       }
       return;
     }
-    if (!token && /^[A-Za-z0-9]{6}$/.test(match[1] ?? '')) code.value = match[1].toUpperCase();
+    if (!token && match[1]) code.value = match[1];
     if (active) return;
     active = true;
-    if (!token && match[1] && !code.value) setFeedback('邀请链接中的房间码无效，请检查后重新输入。');
     render();
     if (service === null || service === false) void detect();
     else if (token) void poll();
@@ -21314,9 +22279,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       return;
     }
     if (event.submitter?.value !== 'join') return void change('rooms', { name: nickname });
-    const value = code.value.trim().toUpperCase();
-    if (!/^[A-Z0-9]{6}$/.test(value)) {
-      setFeedback('请输入 6 位房间码。');
+    const value = isPhone() ? readInvite(code.value) : code.value.trim().toUpperCase();
+    if (isPhone() ? !value : !/^[A-Z0-9]{6}$/.test(value)) {
+      setFeedback(isPhone() ? '请粘贴完整的好友邀请链接或代码。' : '请输入 6 位房间码。');
       render();
       code.focus();
       return;
@@ -21330,22 +22295,80 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   });
   byId('lan-start').addEventListener('click', () => void change('start'));
   byId('lan-leave-room').addEventListener('click', leave);
-  byId('lan-retry').addEventListener('click', detect);
-  byId('lan-copy').addEventListener('click', async () => {
+  function readInvite(value) {
+    const raw = value.trim();
+    if (LanPeer.isOffer(raw)) return raw;
+    try {
+      const match = routePattern.exec(new URL(raw).hash);
+      if (match && LanPeer.isOffer(match[1])) return match[1];
+    } catch {}
+    return null;
+  }
+
+  async function exchangeAction(action) {
+    if (busy) return;
+    busy = true;
+    setFeedback('');
+    render();
+    try { await action(); }
+    catch (error) { setFeedback(error.message); }
+    finally { busy = false; render(); schedule(); }
+  }
+
+  byId('lan-new-invite').addEventListener('click', () => {
+    byId('lan-answer').value = '';
+    void exchangeAction(phone.makeInvite);
+  });
+  byId('lan-answer-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const answer = byId('lan-answer').value.trim();
+    if (!LanPeer.isAnswer(answer)) {
+      setFeedback('请粘贴好友发回的完整应答码。');
+      render();
+      return;
+    }
+    void exchangeAction(() => phone.acceptAnswer(answer));
+  });
+  byId('lan-cancel-exchange').addEventListener('click', () => {
+    if (phone.exchange()?.side === 'host') {
+      phone.cancelInvite();
+    } else {
+      phone.closeGuest();
+      code.value = '';
+      history.replaceState(null, '', '#lan');
+    }
+    setFeedback('');
+    render();
+  });
+  byId('lan-retry-guest').addEventListener('click', phone.retryGuest);
+
+  async function copy(input, label) {
     let copied = false;
     try {
       if (navigator.clipboard) {
-        await navigator.clipboard.writeText(invite.value);
+        await navigator.clipboard.writeText(input.value);
         copied = true;
       }
     } catch {}
     if (!copied) {
-      invite.focus();
-      invite.select();
+      input.focus();
+      input.select();
       try { copied = document.execCommand('copy'); } catch {}
     }
-    setFeedback(copied ? '邀请链接已复制。' : '邀请链接已选中，可手动复制。', true);
+    setFeedback(copied ? label + '已复制。' : label + '已选中，可手动复制。', true);
     render();
+  }
+  byId('lan-copy').addEventListener('click', () => void copy(invite, '邀请链接'));
+  byId('lan-copy-code').addEventListener('click', () => {
+    void copy(exchangeCode, phone.exchange()?.side === 'host' ? '邀请' : '应答码');
+  });
+  byId('lan-share-code').addEventListener('click', async () => {
+    const value = exchangeCode.value;
+    try {
+      await navigator.share(value.startsWith('https://') ? { url: value } : { text: value });
+    } catch (error) {
+      if (error.name !== 'AbortError') void copy(exchangeCode, '联机代码');
+    }
   });
   window.addEventListener('hashchange', route);
   window.addEventListener('online', poll);
