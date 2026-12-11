@@ -2977,10 +2977,12 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   color: #f1ead3;
   font: 700 14px/1.25 var(--sans);
 }
-#practice-card-picker h3 small {
-  margin-inline-start: 5px;
+.hand-pick-rank-copy { flex: 1; min-width: 0; }
+#practice-hand-rank-hint {
+  display: block;
+  margin-top: 3px;
   color: #b9cbb7;
-  font: 530 12px/1.2 var(--sans);
+  font: italic 530 12px/1.2 var(--sans);
 }
 #practice-card-picker :is(#practice-hand-select-all, #practice-hand-reset) {
   padding: 4px 7px;
@@ -3006,7 +3008,12 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   background: #284335;
   color: #f5edda;
 }
-#practice-card-picker [data-hand-rank] { font: 750 17px/1 Georgia, serif; }
+#practice-card-picker [data-hand-rank] {
+  font: 750 17px/1 Georgia, serif;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 #practice-card-picker :is([data-hand-rank], [data-hand-pair], [data-hand-suit]):hover { background: #395742; }
 #practice-card-picker [data-hand-rank][aria-pressed="true"] {
   border-color: #ebd49d;
@@ -3020,6 +3027,21 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   color: #325441;
   font: 800 10px/1 var(--sans);
   content: "✓";
+}
+#practice-card-picker [data-hand-rank][data-locked] {
+  border-color: #c99855;
+  background: #f1d390;
+  box-shadow: inset 0 0 0 1px #c6995b;
+}
+#practice-card-picker [data-hand-rank][data-locked] > span {
+  display: inline-block;
+  transform: translateY(-5px);
+}
+#practice-card-picker [data-hand-rank][data-locked]::after {
+  inset: auto 0 4px;
+  color: #473420;
+  font: 700 9px/1 var(--sans);
+  content: "锁定";
 }
 .hand-pick-filters {
   display: grid;
@@ -4939,6 +4961,57 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
 <script>(() => {
   'use strict';
 
+  const ranks = 'AKQJT98765432';
+  const pairModes = Object.freeze(['all', 'pairs', 'nonpairs']);
+  const suitModes = Object.freeze(['all', 'suited', 'offsuit']);
+  const order = [...ranks];
+  const grid = order.flatMap((rank, row) => order.map((other, column) => {
+    if (row === column) return {key:rank + other, ranks:[rank], mode:'pairs'};
+    if (row < column) return {key:rank + other + 's', ranks:[rank, other], mode:'suited'};
+    return {key:other + rank + 'o', ranks:[rank, other], mode:'offsuit'};
+  }));
+  const byKey = new Map(grid.map(cell => [cell.key, cell]));
+
+  function expandSelection(selectedRanks, pairMode = 'all', suitMode = 'all', lockedRank = null) {
+    const chosen = new Set(selectedRanks);
+    if (![...chosen].every(rank => order.includes(rank))) throw new RangeError('请选择有效的起手牌点数');
+    if (!pairModes.includes(pairMode) || !suitModes.includes(suitMode)) throw new RangeError('请选择有效的起手牌类型');
+    if (lockedRank !== null && !chosen.has(lockedRank)) throw new RangeError('锁定点数必须在已选点数内');
+    return grid.filter(cell => {
+      if (!cell.ranks.every(rank => chosen.has(rank))) return false;
+      if (lockedRank !== null && !cell.ranks.includes(lockedRank)) return false;
+      if (cell.mode === 'pairs') return pairMode !== 'nonpairs';
+      return pairMode !== 'pairs' && (suitMode === 'all' || cell.mode === suitMode);
+    }).map(cell => cell.key);
+  }
+
+  function recognizeSelection(keys) {
+    if (!keys || typeof keys === 'string' || typeof keys[Symbol.iterator] !== 'function') return null;
+    const wanted = new Set(keys);
+    const found = new Set();
+    for (const key of wanted) {
+      const cell = byKey.get(key);
+      if (!cell) return null;
+      for (const rank of cell.ranks) found.add(rank);
+    }
+    const selectedRanks = order.filter(rank => found.has(rank));
+    for (const pairMode of pairModes) {
+      for (const suitMode of suitModes) {
+        const expanded = expandSelection(selectedRanks, pairMode, suitMode);
+        if (expanded.length === wanted.size && expanded.every(key => wanted.has(key)))
+          return {ranks:selectedRanks, pairMode, suitMode};
+      }
+    }
+    return null;
+  }
+
+  globalThis.ScenarioHandRange = Object.freeze({ranks, pairModes, suitModes, expandSelection, recognizeSelection});
+  if (typeof module === 'object' && module.exports) module.exports = globalThis.ScenarioHandRange;
+})();
+</script>
+<script>(() => {
+  'use strict';
+
   const opponentStyles = typeof module === 'object' && module.exports ? require('./opponent-styles.js') : globalThis.OpponentStyles;
   const playerProfiles = typeof module === 'object' && module.exports ? require('./player-profiles.js') : globalThis.PlayerProfiles;
   const preflopRanges = typeof module === 'object' && module.exports ? require('./preflop-ranges.js') : globalThis.PreflopRanges;
@@ -4946,6 +5019,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   const postflop = typeof module === 'object' && module.exports ? require('./postflop.js') : globalThis.Postflop;
   const gtoPolicy = typeof module === 'object' && module.exports ? require('./gto-policy.js') : globalThis.GtoPolicy;
   const handReader = typeof module === 'object' && module.exports ? require('./postflop-hand.js') : globalThis.PostflopHand;
+  const scenarioHandRange = typeof module === 'object' && module.exports ? require('./scenario-hand-range.js') : globalThis.ScenarioHandRange;
   const seatNames = Object.freeze(['你', '岩羊', '灰鸮', '青鹤', '赤狐', '灰狼', '雪豹', '棕熊', '玄鹿']);
   const defaultStyles = ['岩羊', '灰鸮', '青鹤', '赤狐', '灰狼'];
   const styleIds = Object.keys(opponentStyles.labels);
@@ -4958,11 +5032,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   const suits = 'cdhs';
   const validChips = amount => typeof amount === 'number' && Number.isSafeInteger(amount * 2) && amount >= 0;
   const cards = Object.freeze(Array.from(suits).flatMap(suit => Array.from(ranks, rank => rank + suit)));
-  const highRanks = Array.from(ranks).reverse();
-  const scenarioHands = Object.freeze(highRanks.flatMap((rank, row) => highRanks.map((other, column) => {
-    if (row === column) return rank + other;
-    return row < column ? rank + other + 's' : other + rank + 'o';
-  })));
+  const scenarioHands = Object.freeze(scenarioHandRange.expandSelection(scenarioHandRange.ranks));
   const scenarioPositions = preflopRanges.positionsFor;
   const variableSeatCounts = Object.freeze([6, 7, 8, 9]);
   const variablePositions = ['BTN', 'SB', 'BB'];
@@ -4978,11 +5048,27 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     return validChips(depth) && depth >= 1 && Number.isSafeInteger(depth * 2 * seatCount);
   }
 
+  function sameList(left, right) {
+    return left.length === right.length && left.every((item, index) => item === right[index]);
+  }
+
+  function normalizeHandSelection(raw, hands) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        Object.keys(raw).some(key => !['ranks', 'pairMode', 'suitMode', 'lockedRank'].includes(key)))
+      throw new RangeError('请提供有效的锁定点数设置');
+    const {ranks:selected, pairMode = 'all', suitMode = 'all', lockedRank} = raw;
+    if (!Array.isArray(selected) || typeof lockedRank !== 'string') throw new RangeError('请提供有效的锁定点数设置');
+    const expanded = scenarioHandRange.expandSelection(selected, pairMode, suitMode, lockedRank);
+    if (!expanded.length || !sameList(expanded, hands)) throw new RangeError('锁定点数设置与起手牌范围不符');
+    const ordered = Object.freeze([...scenarioHandRange.ranks].filter(rank => selected.includes(rank)));
+    return Object.freeze({ranks:ordered, pairMode, suitMode, lockedRank});
+  }
+
   function scenarioConfig(scenario = {}, seatCount) {
     if (!scenario || typeof scenario !== 'object' || Array.isArray(scenario) ||
-        Object.keys(scenario).some(key => !['hands', 'positions', 'depths', 'seatCounts'].includes(key)))
+        Object.keys(scenario).some(key => !['hands', 'positions', 'depths', 'seatCounts', 'handSelection'].includes(key)))
       throw new RangeError('请提供有效的情景训练设置');
-    const { hands = [], positions = [], depths = [], seatCounts = [] } = scenario;
+    const { hands = [], positions = [], depths = [], seatCounts = [], handSelection } = scenario;
     if (!Array.isArray(seatCounts) || (seatCounts.length && (seatCounts.length !== variableSeatCounts.length ||
         !variableSeatCounts.every(count => seatCounts.includes(count))))) throw new RangeError('不限人数时使用 6 至 9 人桌');
     const variable = seatCounts.length > 0;
@@ -4994,11 +5080,13 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     const maxSeats = variable ? variableSeatCounts.at(-1) : seatCount;
     if (!Array.isArray(depths) || !Array.from(depths).every(depth => validStack(depth, maxSeats)))
       throw new RangeError('筹码深度须至少 1 BB，并按 0.5 BB 递增');
+    const orderedHands = Object.freeze(scenarioHands.filter(hand => hands.includes(hand)));
     return Object.freeze({
-      hands: Object.freeze(scenarioHands.filter(hand => hands.includes(hand))),
+      hands: orderedHands,
       positions: Object.freeze(allowedPositions.filter(position => positions.includes(position))),
       depths: Object.freeze([...new Set(depths)].sort((a, b) => a - b)),
-      ...(variable ? {seatCounts:variableSeatCounts} : {})
+      ...(variable ? {seatCounts:variableSeatCounts} : {}),
+      ...(handSelection === undefined ? {} : {handSelection:normalizeHandSelection(handSelection, orderedHands)})
     });
   }
 
@@ -5063,8 +5151,10 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
         left = scenarioConfig(a.scenario, a.seatCount);
         right = scenarioConfig(b.scenario, b.seatCount);
       } catch { return false; }
-      if (Object.keys(left).length !== Object.keys(right).length || Object.keys(left).some(key => left[key].length !== right[key].length ||
-          left[key].some((item, index) => item !== right[key][index]))) return false;
+      if (['hands', 'positions', 'depths', 'seatCounts'].some(key => !sameList(left[key] ?? [], right[key] ?? []))) return false;
+      const [aSelection, bSelection] = [left.handSelection, right.handSelection];
+      if (aSelection?.lockedRank !== bSelection?.lockedRank || aSelection?.pairMode !== bSelection?.pairMode ||
+          aSelection?.suitMode !== bSelection?.suitMode || !sameList(aSelection?.ranks ?? [], bSelection?.ranks ?? [])) return false;
       variable = Boolean(left.seatCounts);
     }
     if (!variable && a.seatCount !== b.seatCount) return false;
@@ -18633,61 +18723,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 <script>(() => {
   'use strict';
 
-  const ranks = 'AKQJT98765432';
-  const pairModes = Object.freeze(['all', 'pairs', 'nonpairs']);
-  const suitModes = Object.freeze(['all', 'suited', 'offsuit']);
-  const order = [...ranks];
-  const grid = order.flatMap((rank, row) => order.map((other, column) => {
-    if (row === column) return {key:rank + other, ranks:[rank], mode:'pairs'};
-    if (row < column) return {key:rank + other + 's', ranks:[rank, other], mode:'suited'};
-    return {key:other + rank + 'o', ranks:[rank, other], mode:'offsuit'};
-  }));
-  const byKey = new Map(grid.map(cell => [cell.key, cell]));
-
-  function expandSelection(selectedRanks, pairMode = 'all', suitMode = 'all') {
-    const chosen = new Set(selectedRanks);
-    if (![...chosen].every(rank => order.includes(rank))) throw new RangeError('请选择有效的起手牌点数');
-    if (!pairModes.includes(pairMode) || !suitModes.includes(suitMode)) throw new RangeError('请选择有效的起手牌类型');
-    return grid.filter(cell => {
-      if (!cell.ranks.every(rank => chosen.has(rank))) return false;
-      if (cell.mode === 'pairs') return pairMode !== 'nonpairs';
-      return pairMode !== 'pairs' && (suitMode === 'all' || cell.mode === suitMode);
-    }).map(cell => cell.key);
-  }
-
-  function recognizeSelection(keys) {
-    if (!keys || typeof keys === 'string' || typeof keys[Symbol.iterator] !== 'function') return null;
-    const wanted = new Set(keys);
-    const found = new Set();
-    for (const key of wanted) {
-      const cell = byKey.get(key);
-      if (!cell) return null;
-      for (const rank of cell.ranks) found.add(rank);
-    }
-    const selectedRanks = order.filter(rank => found.has(rank));
-    for (const pairMode of pairModes) {
-      for (const suitMode of suitModes) {
-        const expanded = expandSelection(selectedRanks, pairMode, suitMode);
-        if (expanded.length === wanted.size && expanded.every(key => wanted.has(key)))
-          return {ranks:selectedRanks, pairMode, suitMode};
-      }
-    }
-    return null;
-  }
-
-  globalThis.ScenarioHandRange = Object.freeze({ranks, pairModes, suitModes, expandSelection, recognizeSelection});
-  if (typeof module === 'object' && module.exports) module.exports = globalThis.ScenarioHandRange;
-})();
-</script>
-<script>(() => {
-  'use strict';
-
   const input = document.getElementById('practice-hands');
   const field = input.parentElement;
   const range = ScenarioHandRange;
   const ranks = range.ranks;
   const allowed = new Set(Hand.scenarioHands);
   const rankLabel = rank => rank === 'T' ? '10' : rank;
+  const lockDelay = 500;
+  const moveTolerance = 8;
 
   const trigger = document.createElement('button');
   trigger.type = 'button';
@@ -18718,13 +18761,17 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   <div class="hand-pick-scroll">
     <div class="hand-pick-board">
       <div class="hand-pick-rank-head">
-        <h3 id="practice-hand-rank-label">点数 <small>可多选</small></h3>
+        <div class="hand-pick-rank-copy">
+          <h3 id="practice-hand-rank-label">点数</h3>
+          <small id="practice-hand-rank-hint">可多选；长按可锁定一个点数</small>
+        </div>
         <button type="button" id="practice-hand-select-all">全选</button>
         <button type="button" id="practice-hand-reset">清空</button>
       </div>
-      <div class="hand-pick-ranks" role="group" aria-labelledby="practice-hand-rank-label">
-        ${[...ranks].map(rank => `<button type="button" data-hand-rank="${rank}">${rankLabel(rank)}</button>`).join('')}
+      <div class="hand-pick-ranks" role="group" aria-labelledby="practice-hand-rank-label" aria-describedby="practice-hand-rank-hint">
+        ${[...ranks].map(rank => `<button type="button" data-hand-rank="${rank}" aria-keyshortcuts="Shift+Enter Shift+Space"><span>${rankLabel(rank)}</span></button>`).join('')}
       </div>
+      <p class="sr" id="practice-hand-lock-status" role="status"></p>
       <div class="hand-pick-filters" hidden>
         <div class="hand-pick-filter-row" role="group" aria-labelledby="practice-hand-pair-label">
           <h3 id="practice-hand-pair-label">对子</h3>
@@ -18764,30 +18811,47 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const previewList = byId('practice-card-list');
   const previewCount = byId('practice-hand-count');
   const note = byId('practice-hand-note');
+  const lockStatus = byId('practice-hand-lock-status');
   const groups = [
     ['pairs', '口袋对子'],
     ['suited', '同花'],
     ['offsuit', '非对子不同花']
   ];
   let selectedRanks = new Set();
+  let lockedRank = null;
   let pairMode = 'all';
   let suitMode = 'all';
   let originalKeys = [];
   let retained = null;
+  let appliedSelection = null;
+  let rankPress = null;
+  let suppressedClick = null;
 
   function inputTokens() {
-    return input.value.normalize('NFKC').split(/[\s,、，]+/).filter(Boolean)
-      .map(token => token.slice(0, 2).toUpperCase() + token.slice(2).toLowerCase());
+    return [...new Set(input.value.normalize('NFKC').split(/[\s,、，]+/).filter(Boolean)
+      .map(token => token.slice(0, 2).toUpperCase() + token.slice(2).toLowerCase()))];
+  }
+
+  const sameKeys = (left, right) => left.length === right.length && left.every(key => right.includes(key));
+
+  function setSelection(selection) {
+    appliedSelection = selection ?? null;
+    refresh();
+  }
+
+  function selectionSignature(selection) {
+    return selection ? [selection.ranks.join(''), selection.pairMode, selection.suitMode, selection.lockedRank].join('/') : '';
   }
 
   function refresh() {
     const tokens = inputTokens();
-    const values = [...new Set(tokens.filter(token => allowed.has(token)))];
+    const values = tokens.filter(token => allowed.has(token));
     const preview = trigger.querySelector('.hand-pick-current');
     const count = values.length;
-    if (tokens.length && tokens.some(token => !allowed.has(token))) preview.textContent = '检查手牌代号';
-    else if (count > 2) preview.textContent = values.slice(0, 2).join(' · ') + ' 等 ' + count + ' 种';
-    else preview.textContent = count ? values.join(' · ') : '随机底牌';
+    const description = count > 2 ? values.slice(0, 2).join(' · ') + ' 等 ' + count + ' 种' :
+      count ? values.join(' · ') : '随机底牌';
+    const locked = appliedSelection ? '锁定 ' + rankLabel(appliedSelection.lockedRank) + ' · ' : '';
+    preview.textContent = tokens.length !== count ? '检查手牌代号' : locked + description;
 
     const sample = values[0] || '';
     trigger.querySelectorAll('.hand-pick-mini i').forEach((card, index) => {
@@ -18797,7 +18861,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   function preview() {
-    return retained ?? range.expandSelection(selectedRanks, pairMode, suitMode);
+    return retained ?? range.expandSelection(selectedRanks, pairMode, suitMode, lockedRank);
   }
 
   function showPreview(keys) {
@@ -18834,7 +18898,11 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     selectAll.disabled = !retained && rankCount === ranks.length;
     reset.disabled = !retained && !rankCount && !filtered;
     for (const button of rankKeys) {
-      button.setAttribute('aria-pressed', String(selectedRanks.has(button.dataset.handRank)));
+      const rank = button.dataset.handRank;
+      const locked = rank === lockedRank;
+      button.setAttribute('aria-pressed', String(selectedRanks.has(rank)));
+      button.setAttribute('aria-label', rankLabel(rank) + (locked ? '，锁定' : ''));
+      button.toggleAttribute('data-locked', locked);
     }
     for (const button of pairKeys) {
       button.setAttribute('aria-pressed', String(!retained && pairMode === button.dataset.handPair));
@@ -18866,12 +18934,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   function openPicker() {
-    originalKeys = [...new Set(inputTokens())];
-    const known = range.recognizeSelection(originalKeys);
+    originalKeys = inputTokens();
+    const known = appliedSelection ?? range.recognizeSelection(originalKeys);
     retained = known ? null : originalKeys.filter(key => allowed.has(key));
     selectedRanks = new Set(known?.ranks ?? retained.flatMap(key => [key[0], key[1]]));
     pairMode = known?.pairMode ?? 'all';
     suitMode = known?.suitMode ?? 'all';
+    lockedRank = known?.lockedRank ?? null;
+    lockStatus.textContent = '';
     renderPicker();
     dialog.showModal();
     dialog.querySelectorAll('.hand-pick-scroll, .hand-pick-board, .hand-pick-choices')
@@ -18888,17 +18958,81 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   byId('practice-hand-close').addEventListener('click', () => dialog.close());
   done.addEventListener('click', () => {
     const keys = retained ? originalKeys : preview();
-    if (originalKeys.length !== keys.length || keys.some(key => !originalKeys.includes(key))) {
-      input.value = keys.join(', ');
+    const selection = lockedRank ? {
+      ranks:[...ranks].filter(rank => selectedRanks.has(rank)), pairMode, suitMode, lockedRank
+    } : null;
+    const keysChanged = !sameKeys(originalKeys, keys);
+    if (keysChanged || selectionSignature(selection) !== selectionSignature(appliedSelection)) {
+      appliedSelection = selection;
+      if (keysChanged) input.value = keys.join(', ');
       input.dispatchEvent(new Event('input', {bubbles:true}));
     }
     dialog.close();
   });
-  dialog.addEventListener('close', () => trigger.focus({preventScroll:true}));
+  dialog.addEventListener('close', () => {
+    cancelRankPress();
+    suppressedClick = null;
+    trigger.focus({preventScroll:true});
+  });
+
+  function cancelRankPress() {
+    if (rankPress) clearTimeout(rankPress.timeout);
+    rankPress = null;
+  }
+
+  function toggleRankLock(rank) {
+    retained = null;
+    if (lockedRank === rank) {
+      lockedRank = null;
+      lockStatus.textContent = '已解除 ' + rankLabel(rank) + ' 的锁定。';
+    } else {
+      lockedRank = rank;
+      selectedRanks.add(rank);
+      lockStatus.textContent = '已锁定 ' + rankLabel(rank) + '，每手至少发一张。';
+    }
+    renderPicker();
+  }
 
   for (const button of rankKeys) {
-    button.addEventListener('click', () => {
-      const rank = button.dataset.handRank;
+    const rank = button.dataset.handRank;
+    button.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      cancelRankPress();
+      suppressedClick = null;
+      const press = {id:event.pointerId, x:event.clientX, y:event.clientY};
+      press.timeout = setTimeout(() => {
+        if (rankPress !== press || !dialog.open) return;
+        suppressedClick = button;
+        toggleRankLock(rank);
+      }, lockDelay);
+      rankPress = press;
+    });
+    button.addEventListener('pointermove', event => {
+      if (rankPress?.id !== event.pointerId) return;
+      const {clientX:x, clientY:y} = event;
+      const bounds = button.getBoundingClientRect();
+      const outside = x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom;
+      if (!outside && Math.hypot(x - rankPress.x, y - rankPress.y) <= moveTolerance) return;
+      suppressedClick = button;
+      cancelRankPress();
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+      button.addEventListener(type, event => {
+        if (rankPress?.id === event.pointerId) cancelRankPress();
+      });
+    }
+    button.addEventListener('contextmenu', event => { event.preventDefault(); });
+    button.addEventListener('keydown', event => {
+      if (!event.shiftKey || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      if (!event.repeat) toggleRankLock(rank);
+    });
+    button.addEventListener('click', event => {
+      if (event.detail && suppressedClick === button) {
+        suppressedClick = null;
+        return;
+      }
+      if (lockedRank === rank) return;
       if (!selectedRanks.delete(rank)) selectedRanks.add(rank);
       retained = null;
       renderPicker();
@@ -18926,6 +19060,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   });
   reset.addEventListener('click', () => {
     selectedRanks.clear();
+    lockedRank = null;
+    lockStatus.textContent = '';
     pairMode = 'all';
     suitMode = 'all';
     retained = null;
@@ -18933,13 +19069,21 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     rankKeys[0].focus();
   });
 
-  input.addEventListener('input', refresh);
+  input.addEventListener('input', () => {
+    if (appliedSelection) {
+      const {ranks, pairMode, suitMode, lockedRank} = appliedSelection;
+      if (!sameKeys(inputTokens(), range.expandSelection(ranks, pairMode, suitMode, lockedRank))) appliedSelection = null;
+    }
+    refresh();
+  });
+  window.addEventListener('blur', cancelRankPress);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelRankPress(); });
   new MutationObserver(() => {
     if (input.getAttribute('aria-invalid') === 'true') textEntry.open = true;
   }).observe(input, {attributes:true, attributeFilter:['aria-invalid']});
 
   refresh();
-  globalThis.ScenarioCardPicker = Object.freeze({refresh, showTextInput});
+  globalThis.ScenarioCardPicker = Object.freeze({getSelection:() => appliedSelection, setSelection, showTextInput});
 })();
 </script>
 <script>(() => {
@@ -18988,24 +19132,33 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const isDefaultDepths = values => values.length === defaultDepths.length &&
     defaultDepths.every(depth => values.includes(depth));
   const isUnrestricted = scenario => Boolean(scenario.seatCounts?.length);
+  const currentHandSignature = () => JSON.stringify([handTokens().sort(), ScenarioCardPicker.getSelection()]);
 
   function readFields() {
     const handList = handTokens();
     const handError = handList.find(token => !Hand.scenarioHands.includes(token));
     const depthList = new Set([...selectedDepths, ...previousDepths]);
     if (customDepth) depthList.add(depthSlider.valueAsNumber);
+    const handSelection = ScenarioCardPicker.getSelection();
     const scenario = {
       hands:handList, positions:[...selectedPositions], depths:[...depthList].sort((a,b) => a-b),
+      ...(handSelection ? {handSelection} : {}),
       ...(seats.value === 'any' ? {seatCounts:unrestrictedSeats} : {})
     };
     return {seatCount:seats.value === 'any' ? 6 : Number(seats.value), scenario, handError};
   }
 
+  function handSummary(scenario) {
+    const lockedRank = scenario.handSelection?.lockedRank;
+    const summary = scenario.hands.length ? compact(scenario.hands) : '底牌随机';
+    return lockedRank ? '锁定 ' + (lockedRank === 'T' ? '10' : lockedRank) + ' · ' + summary : summary;
+  }
+
   function describe({seatCount, scenario}) {
-    const {hands:handList, positions:positionList, depths:depthList} = scenario;
+    const {positions:positionList, depths:depthList} = scenario;
     return [
       isUnrestricted(scenario) ? '不限人数' : seatCount + ' 人桌',
-      handList.length ? compact(handList) : '底牌随机',
+      handSummary(scenario),
       positionList.length === 1 ? positionLabels[positionList[0]] : positionList.length ? compact(positionList) : '位置随机',
       depthList.length && !isDefaultDepths(depthList) ? compact(depthList.map(depth => depth + ' BB')) : '深度随机'
     ].join(' · ');
@@ -19090,7 +19243,8 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     delete hands.dataset.checked;
     seats.value = isUnrestricted(scenario) ? 'any' : String(seatCount);
     hands.value = scenario.hands.join('、');
-    handSignature = handTokens().sort().join(',');
+    ScenarioCardPicker.setSelection(scenario.handSelection);
+    handSignature = currentHandSignature();
     selectedPositions = new Set(scenario.positions);
     const chosen = isDefaultDepths(scenario.depths) ? [] : scenario.depths;
     selectedDepths = new Set(chosen.filter(depth => defaultDepths.includes(depth)));
@@ -19102,7 +19256,6 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     renderPositions();
     renderPreviousDepths();
     render();
-    globalThis.ScenarioCardPicker?.refresh();
   }
 
   function markCustom() {
@@ -19117,7 +19270,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const {seatCount, scenario, handError} = readFields();
     if (handError) {
       render({validate:true});
-      globalThis.ScenarioCardPicker?.showTextInput();
+      ScenarioCardPicker.showTextInput();
       hands.focus();
       return null;
     }
@@ -19125,7 +19278,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   hands.addEventListener('input', () => {
-    const signature = handTokens().sort().join(',');
+    const signature = currentHandSignature();
     if (signature !== handSignature) markCustom();
     handSignature = signature;
     render();
@@ -19304,7 +19457,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const hero = hand.seats[hand.hero];
     byId('practice-hand-number').textContent = '第 ' + hand.handNumber + ' 手';
     const conditions = [
-      config.scenario.hands.length ? compact(config.scenario.hands) : '底牌随机',
+      handSummary(config.scenario),
       positionLabels[hero.position] || hero.position, '开手 ' + hero.startStack + ' BB'
     ];
     if (isUnrestricted(config.scenario)) conditions.unshift(config.seatCount + ' 人桌');
