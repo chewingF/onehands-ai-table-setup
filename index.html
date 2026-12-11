@@ -873,6 +873,9 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   .foyer {min-height:calc(100svh - 38px);padding-block:10px;}.lobby-copy {padding:14px 20px;}.lobby-art {min-height:170px;}.lobby-copy h1 {font-size:31px;}
   .session {padding-bottom:3px;}
   .pad {padding:10px;}.pad-heading h2 {font-size:18px;}#street {font-size:11px;}#commands {gap:5px;margin-top:8px;}#commands button {font-size:18px;}
+  body[data-mode="lan"] .pad-heading:has(.decision-clock:not([hidden])) #street {display:none;}
+  body[data-mode="lan"] .pad-heading .decision-clock {margin-inline-start:auto;}
+  body[data-mode="lan"] .pad-heading h2 {overflow-wrap:anywhere;}
   #sizing {max-height:96svh;}#size-form {padding:6px 12px 9px;}#sizing header {padding:1px 12px;}
   .size-step {margin-top:4px;}#price-preview,#presets,.sheet-buttons {margin-top:5px;}
 }
@@ -3245,6 +3248,103 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   #hand-replay {width:min(calc(100% - 48px),1120px);height:min(calc(100dvh - 48px),880px);border:1px solid var(--edge);border-radius:14px;}
 }
 </style>
+  <style>.lan-panel {
+  width: min(100%, 590px);
+  padding: clamp(16px, 4vw, 32px);
+  color: #f6e9ca;
+  background: linear-gradient(145deg, #263d32, #192b24 72%);
+  border: 1px solid #d7ba7d45;
+  border-radius: 20px;
+  box-shadow: 0 24px 64px #0005;
+}
+
+.lan-header { margin-bottom: 18px; }
+.lan-header h1 { margin: 0; font-size: clamp(30px, 6vw, 44px); line-height: 1.12; }
+.lan-header p { margin: 7px 0 0; color: #d3c6a7; font-size: 14px; }
+.lan-panel label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+.lan-panel input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid #d7ba7d60;
+  border-radius: 9px;
+  color: #fff2d4;
+  background: #10231b;
+  font: inherit;
+  font-size: 16px;
+}
+.lan-panel input::placeholder { color: #b2aa8e; }
+.lan-panel button {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #d7ba7d66;
+  border-radius: 9px;
+  color: #f6e9ca;
+  background: #24392e;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lan-panel button.primary { background: #dfc696; border-color: #dfc696; color: #251d13; }
+.lan-panel button:not(:disabled):hover { filter: brightness(1.13); }
+.lan-panel button:disabled { opacity: .52; cursor: default; }
+.lan-panel :is(button, input):focus-visible { outline: 2px solid #ffe4a8; outline-offset: 3px; }
+.lan-panel p { line-height: 1.45; }
+#lan-create { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 10px; }
+#lan-create [aria-hidden] { font-size: 19px; }
+.lan-join { margin-top: 20px; padding-top: 15px; border-top: 1px solid #d7ba7d36; }
+.lan-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#lan-code { text-transform: uppercase; letter-spacing: .1em; }
+#lan-code::placeholder { letter-spacing: normal; }
+#lan-unavailable code {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  background: #10231b;
+  overflow-wrap: anywhere;
+}
+#lan-retry { margin-top: 12px; }
+.lan-room-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 16px; }
+.lan-room-heading span { display: block; color: #d8cbaa; font-size: 12px; }
+#lan-room-code { font: 700 clamp(26px, 7vw, 36px)/1.1 ui-monospace, monospace; letter-spacing: .1em; }
+#lan-room-count { margin: 0; font-size: 13px; color: #e4d5ae; }
+#lan-members {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+#lan-members li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-height: 38px;
+  padding: 5px 8px;
+  border: 1px solid #d7ba7d2c;
+  border-radius: 7px;
+  background: #10231b55;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#lan-members small { color: #d8cbaa; font-size: 11px; }
+#lan-invite { font-size: 16px; }
+.lan-room-actions { display: flex; justify-content: space-between; gap: 8px; }
+.lan-room-actions .primary { flex-basis: 55%; }
+.lan-hint, #lan-status { color: #e4d5ae; font-size: 13px; }
+#lan-status { margin: 12px 0 0; }
+#lan-status[data-error], #lan-table-message { color: #ffdbb9; }
+#lan-table-message { margin: 3px 0 0; font-size: 13px; }
+.lan-next-status { margin: auto 0; color: var(--soft); font-size: 14px; }
+
+@media (max-width: 360px) {
+  .foyer .lobby-modes a { min-width: 0; padding-inline: 9px; white-space: nowrap; }
+}
+</style>
 </head>
 <body>
   <header class="nav">
@@ -3266,6 +3366,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     <nav class="lobby-modes" aria-label="玩法">
       <a href="#lobby" id="choose-standard" aria-current="page">标准对局</a>
       <a href="#practice" id="choose-scenario">情景训练</a>
+      <a href="#lan" id="choose-lan">本地联机</a>
     </nav>
     <section class="invitation" id="standard-lobby" aria-labelledby="lobby-title">
       <div class="lobby-art" aria-hidden="true">
@@ -3375,6 +3476,46 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
         </footer>
       </form>
     </section>
+    <section class="lan-panel" id="lan-lobby" aria-labelledby="lan-title" hidden>
+      <header class="lan-header">
+        <h1 id="lan-title">本地联机</h1>
+        <p>和同一 Wi-Fi 下的好友一起打牌。</p>
+      </header>
+      <div id="lan-loading"><p>正在连接联机服务…</p></div>
+      <div id="lan-unavailable" hidden>
+        <p>由一台电脑开启联机服务。其他设备打开这台电脑提供的邀请链接即可加入。</p>
+        <p class="lan-hint">在项目根目录运行</p>
+        <code>node scripts/lan-play.cjs</code>
+        <button id="lan-retry" type="button">重新连接</button>
+      </div>
+      <form id="lan-entry" hidden>
+        <label for="lan-name">牌桌昵称</label>
+        <input id="lan-name" maxlength="20" autocomplete="nickname" placeholder="输入昵称" required>
+        <button id="lan-create" class="primary" type="submit" value="create"><span>创建房间</span><span aria-hidden="true">→</span></button>
+        <div class="lan-join">
+          <label for="lan-code">好友房间码</label>
+          <div class="lan-input-row">
+            <input id="lan-code" maxlength="6" placeholder="6 位房间码" autocapitalize="characters" autocomplete="off" spellcheck="false">
+            <button id="lan-join" type="submit" value="join">加入房间</button>
+          </div>
+        </div>
+      </form>
+      <div id="lan-room" hidden>
+        <div class="lan-room-heading"><div><span>房间码</span><strong id="lan-room-code"></strong></div><p id="lan-room-count"></p></div>
+        <ol id="lan-members" aria-label="房间座位"></ol>
+        <label for="lan-invite">邀请链接</label>
+        <div class="lan-input-row">
+          <input id="lan-invite" type="text" readonly>
+          <button id="lan-copy" type="button">复制链接</button>
+        </div>
+        <p class="lan-hint" id="lan-waiting"></p>
+        <div class="lan-room-actions">
+          <button id="lan-leave-room" type="button">离开房间</button>
+          <button id="lan-start" class="primary" type="button" hidden>开始对局</button>
+        </div>
+      </div>
+      <p id="lan-status" role="status" hidden></p>
+    </section>
   </main>
 
   <main id="work" class="session" aria-label="标准对局" hidden>
@@ -3391,6 +3532,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
         <h3 id="settlement-heading">分池明细 <span id="settlement-total"></span></h3>
         <div id="settlement-pots" class="payout-list" tabindex="0" role="region" aria-label="各池分配"></div>
       </section>
+      <p id="lan-table-message" role="status" hidden></p>
       <div id="commands"></div>
     </aside>
   </main>
@@ -5180,16 +5322,16 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     return ((value ^ value >>> 14) >>> 0) / 4294967296;
   }
 
-  function shuffle(values, s) {
+  function shuffle(values, s, randomIndex) {
     for (let end = values.length - 1; end > 0; end--) {
-      const other = Math.floor(random(s) * (end + 1));
+      const other = randomIndex ? randomIndex(end + 1) : Math.floor(random(s) * (end + 1));
       [values[end], values[other]] = [values[other], values[end]];
     }
     return values;
   }
 
-  function deckFor(s) {
-    return shuffle(cards.slice(), s);
+  function deckFor(s, randomIndex) {
+    return shuffle(cards.slice(), s, randomIndex);
   }
 
   function scenarioOpening(table, seed) {
@@ -5403,7 +5545,8 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
       }))
     };
     if (table.counts) s.lineupSeed = lineupSeed;
-    s.deck = deckFor(s);
+    // Hosted hands can use a secure deck source. Seeded local hands remain reproducible.
+    s.deck = deckFor(s, options.randomDeckIndex);
     if (opening?.heroCards) s.deck = reserveHeroCards(s.deck, opening.heroCards, (seatCount - dealer - 1) % seatCount, seatCount);
     for (let pass = 0; pass < 2; pass++) {
       for (let d = 1; d <= inHand.length; d++) s.seats[inHand[d % inHand.length]].cards.push(s.deck[s.deckIndex++]);
@@ -5421,7 +5564,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     return selectActor(s, bigBlindSeat);
   }
 
-  function legal(s) {
+  function legal(s, {allowFreeFold = false} = {}) {
     const options = { fold: false, check: false, call: false, bet: false, raise: false,
       callAmount: 0, minTo: 0, maxTo: 0 };
     if (s.actor === null || !['hero', 'opponent'].includes(s.phase)) return options;
@@ -5429,7 +5572,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     options.callAmount = Math.min(p.stack, Math.max(0, s.currentBet - p.inStreet));
     options.check = options.callAmount === 0;
     options.call = !options.check;
-    options.fold = s.actor === s.hero || options.call;
+    options.fold = allowFreeFold || s.actor === s.hero || options.call;
     const cap = p.inStreet + p.stack;
     const reopened = p.actedAt === null || s.currentBet - p.actedAt >= s.increment;
     const responder = s.seats.some(other => other !== p && !other.folded && other.stack > 0);
@@ -5476,13 +5619,13 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   }
 
   // This headless entry also lets an event consumer replay an already recorded decision.
-  function apply(s, action, observe) {
+  function apply(s, action, observe, rules) {
     if (s.actor === null) throw new RangeError('当前应发牌或结算');
     const updated = copy(s);
     // Every computer decision consumes one roll. Replaying a saved action must leave
     // the same random state for the next live decision, even if its policy changes.
     if (s.phase === 'opponent') random(updated);
-    return applyAction(updated, action, legal(s), observe);
+    return applyAction(updated, action, legal(s, rules), observe);
   }
 
   function act(s, kind, total) {
@@ -9593,8 +9736,9 @@ window.OneHandsEnglish = Object.freeze({
     const hero = seat.id === state.hero;
     const current = seat.id === state.actor;
     const won = state.outcome?.winners.includes(seat.id);
+    const absence = seat.departed ? '已离桌' : seat.connected === false ? '掉线' : '';
     const text = seat.sittingOut ? '停打' : won ? resultInfo.seatLabels[seat.id] : seat.folded ? '弃牌' : state.outcome?.showdown ? (hero ? '摊牌' : '') : seat.allIn ? '全下' :
-      current ? '行动中' : (actions[seat.lastKind] || amounts.formatEvent({text:seat.lastAction || ''}));
+      absence || (current ? '行动中' : (actions[seat.lastKind] || amounts.formatEvent({text:seat.lastAction || ''})));
     const canShow = seat.cards.length > 0;
     let portrait;
     if (seat.avatar) {
@@ -19480,6 +19624,266 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 </script>
 <script>(() => {
   'use strict';
+
+  const byId = id => document.getElementById(id);
+  const table = byId('table');
+  const commands = byId('commands');
+  const status = byId('lan-table-message');
+  const decisions = new Set(['fold','check','call','bet','raise']);
+  const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
+  let ui;
+  let room;
+  let handlers;
+  let connection;
+  let deadline;
+  let clockTimer;
+  let sending = false;
+  let draftTurn = null;
+  let dealing = false;
+
+  const turnKey = hand => hand.handId + ':' + hand.events.length;
+  const active = () => Boolean(handlers);
+  const connected = () => connection.connected;
+  const busy = () => connection.busy || sending;
+  const expired = () => deadline !== null && performance.now() >= deadline;
+  const presenting = () => dealing || HandMotion.isRevealing(table) || ChipMotion.isAwarding(table);
+
+  function syncClock() {
+    clearTimeout(clockTimer);
+    if (!active() || !connected() || deadline === null || !room.legal || document.hidden) {
+      ui.showTime(null);
+      return;
+    }
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) {
+      dismissSize();
+      ui.showTime(0);
+      renderPad();
+      return;
+    }
+    const seconds = Math.ceil(remaining / 1000);
+    ui.showTime(seconds);
+    clockTimer = setTimeout(syncClock, remaining - (seconds - 1) * 1000);
+  }
+
+  function dismissSize() {
+    if (draftTurn === null) return;
+    draftTurn = null;
+    ui.discardDraft();
+  }
+
+  function renderPad() {
+    if (!active() || !room) return;
+
+    const {hand, legal, canNext, host} = room;
+    const motion = presenting();
+    const amounts = HandPreferences.amounts(hand.config);
+    const result = PayoutView.describe(hand, amounts.format);
+    const settled = result && !motion;
+    const actor = hand.seats[hand.actor];
+    const [title, detail] = dealing ? ['正在发底牌', ''] :
+      HandMotion.isRevealing(table) ? [result ? '正在摊牌' : '正在发' + streets[hand.street], ''] :
+      ChipMotion.isAwarding(table) ? ['正在派彩', ''] :
+      result ? [result.title, result.detail] :
+      actor?.connected === false && !actor.departed ? ['等待 ' + actor.name + ' 重连', ''] :
+      ui.describe(hand, legal, amounts);
+    const turn = byId('turn');
+    const timeout = expired() && legal;
+    const turnText = timeout ? '等待服务器确认' : title;
+    document.body.dataset.phase = motion ? 'dealing' : timeout ? 'deal' : hand.phase;
+    if (turn.textContent !== turnText) {
+      turn.textContent = turnText;
+      turn.title = turnText;
+    }
+    if (byId('street').textContent !== streets[hand.street]) byId('street').textContent = streets[hand.street];
+
+    const message = connection.message || (!connected() ? '连接中断，正在重连…' : '');
+    if (status.textContent !== message) status.textContent = message;
+    status.hidden = !message;
+    const feedback = ui.currentAction();
+    const spoken = feedback ? hand.seats[feedback.seat].name + '，' + amounts.formatEvent(feedback) + '。' : '';
+    const announcement = spoken + streets[hand.street] + '。' + turnText + '。' + detail;
+    if (byId('announce').textContent !== announcement) byId('announce').textContent = announcement;
+
+    const buttons = [];
+    const command = ui.command;
+    if (legal && !motion) {
+      const hero = hand.seats[hand.hero];
+      if (legal.fold) buttons.push(command('fold','弃牌'));
+      if (legal.check) buttons.push(command('check','过牌',true));
+      if (legal.call) buttons.push(command('call', legal.callAmount === hero.stack ? '全下跟注' : '跟注', true, amounts.format(legal.callAmount)));
+      if (legal.bet || legal.raise) buttons.push(command('size', legal.raise ? '加注' : '下注'));
+    } else if (settled && canNext) {
+      buttons.push(command('next','下一手',true));
+    }
+    for (const button of buttons) button.disabled = !connected() || busy() || Boolean(timeout);
+    if (buttons.length === 0 && settled) {
+      const waiting = document.createElement('p');
+      waiting.className = 'lan-next-status';
+      waiting.textContent = host ? '正在同步桌况…' : '等待房主开始下一手';
+      buttons.push(waiting);
+    }
+    if (buttons.length !== commands.childElementCount || !buttons.every((node, i) => node.isEqualNode(commands.children[i]))) {
+      const focused = commands.contains(document.activeElement) && document.activeElement.dataset.action;
+      commands.replaceChildren(...buttons);
+      if (focused) commands.querySelector('[data-action="' + focused + '"]')?.focus({preventScroll:true});
+    }
+
+    const settlement = byId('settlement');
+    settlement.hidden = !settled;
+  }
+
+  function renderTable(previous) {
+    const {hand} = room;
+    const sameHand = previous?.handId === hand.handId;
+    const events = sameHand ? hand.events.slice(previous.events.length) : [];
+    const amounts = HandPreferences.amounts(hand.config);
+    const resultInfo = PayoutView.describe(hand, amounts.format);
+    if (events.length || !sameHand) {
+      ui.clearFeedback();
+      ui.playFeedback(events.findLast(event => decisions.has(event.action)));
+    }
+    if (!sameHand && !document.hidden && hand.events.length === 2 && !hand.outcome) dealing = true;
+    const afterMotion = () => queueMicrotask(() => {
+      if (room?.hand.handId === hand.handId) renderPad();
+    });
+    TableView.render(table, hand, {
+      actionEvent:ui.currentAction(), amounts, resultInfo, handId:hand.handId,
+      previousState:sameHand ? previous : undefined, events, deal:dealing,
+      onDealComplete() {
+        if (room?.hand.handId !== hand.handId) return;
+        dealing = false;
+        afterMotion();
+      },
+      onRevealComplete() {
+        if (room?.hand.handId !== hand.handId) return;
+        ChipMotion.revealComplete(table);
+        afterMotion();
+      },
+      onAwardsComplete:afterMotion
+    });
+    const {seatCount, smallBlind, bigBlind} = hand.config;
+    byId('table-title').textContent = '同 Wi-Fi 联机 · ' + seatCount + ' 人桌';
+    byId('hand-meta').textContent = '第 ' + hand.handNumber + ' 手 · 盲注 ' + smallBlind + ' / ' + bigBlind + ' 筹码';
+    if (resultInfo) {
+      byId('settlement-total').textContent = '总底池 ' + amounts.format(hand.outcome.pot);
+      const pots = byId('settlement-pots');
+      PayoutView.renderPots(pots, hand, resultInfo, amounts.format);
+      if (!previous?.outcome) pots.scrollTop = 0;
+    }
+  }
+
+  function update(snapshot, {connected = true, busy = false, message = ''} = {}) {
+    if (!active()) return;
+    connection = {connected, busy, message};
+    const previous = room;
+    if (snapshot !== previous && snapshot?.hand && (!previous || snapshot.revision > previous.revision ||
+        (snapshot.revision === previous.revision && snapshot.serverNow >= previous.serverNow))) {
+      room = snapshot;
+      deadline = Number.isFinite(room.deadline) && Number.isFinite(room.serverNow) ?
+        performance.now() + room.deadline - room.serverNow : null;
+    }
+    if (!room) return;
+    if (!connected || !room.legal || draftTurn !== turnKey(room.hand)) dismissSize();
+    const handChanged = !previous || previous.hand.handId !== room.hand.handId ||
+      previous.hand.events.length !== room.hand.events.length;
+    const presenceChanged = previous?.hand.seats.some((before, index) => {
+      const after = room.hand.seats[index];
+      return before.connected !== after.connected || before.departed !== after.departed;
+    });
+    if (handChanged || presenceChanged) {
+      renderTable(previous?.hand);
+    }
+    renderPad();
+    syncClock();
+  }
+
+  function open(snapshot, callbacks) {
+    if (!snapshot?.hand) return;
+    if (!active()) {
+      handlers = callbacks;
+      ui.enter();
+    }
+    update(snapshot);
+  }
+
+  function close() {
+    if (!active()) return;
+    clearTimeout(clockTimer);
+    dismissSize();
+    handlers = null;
+    room = null;
+    sending = false;
+    dealing = false;
+    status.hidden = true;
+    ui.exit();
+  }
+
+  async function send(callback, ...args) {
+    if (busy()) return;
+    const expected = handlers;
+    sending = true;
+    renderPad();
+    try {
+      await callback(...args);
+    } catch {
+      if (handlers === expected) connection.message = '操作未完成，请重试。';
+    } finally {
+      if (handlers === expected) {
+        sending = false;
+        renderPad();
+      }
+    }
+  }
+
+  function command(action) {
+    if (!room || !connected() || busy() || expired() || presenting()) return;
+    if (action === 'next' && room.canNext) {
+      send(handlers.onNext);
+      return;
+    }
+    if (!room.legal) return;
+    if (action === 'size') {
+      draftTurn = turnKey(room.hand);
+      ui.openSize(room.hand, room.legal, draftTurn);
+    } else if (room.legal[action] && decisions.has(action)) {
+      send(handlers.onAction, action);
+    }
+  }
+
+  function submit(draft) {
+    if (!room?.legal || draft.source !== turnKey(room.hand) || !connected() || busy() || expired()) return;
+    dismissSize();
+    send(handlers.onAction, draft.kind, draft.value);
+  }
+
+  HandPreferences.subscribe((next, previous) => {
+    if (!active() || next.amountUnit === previous.amountUnit) return;
+    ui.refreshSizeAmounts();
+    renderTable(room.hand);
+    renderPad();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!active()) return;
+    if (document.hidden) {
+      dealing = false;
+      ui.finishPresentation();
+      ui.clearFeedback();
+      ActionVoice.stop();
+    }
+    syncClock();
+    if (!document.hidden) renderPad();
+  });
+
+  window.LanTable = Object.freeze({
+    attach(controls) { ui = controls; },
+    active, open, update, close, command, submit,
+    leave() { if (active()) send(handlers.onLeave); }
+  });
+})();
+</script>
+<script>(() => {
+  'use strict';
   const byId = id => document.getElementById(id);
   const saveKeys = {standard:'onehands.simulation.v2', scenario:'onehands.scenario.v1'};
   const historyLimit = 20;
@@ -19497,6 +19901,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   const sessionCache = new Map();
   const storageKey = () => saveKeys[scope];
   const isScenario = () => scope === 'scenario';
+  const isLanRoute = (hash = location.hash) => /^#lan(?:=|$)/i.test(hash);
   const lobbyRoute = () => isScenario() ? '#practice' : '#lobby';
   const tableRoute = () => isScenario() ? '#practice/table' : '#table';
   const sizeRoute = () => tableRoute() + '/size';
@@ -19710,15 +20115,17 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     clearFeedback();
     save(next);
     if (timedOut) timeoutMessage = first.action === 'check' ? '超时，已自动过牌' : '超时，已自动弃牌';
-    if (first && decisions.has(first.action) && atTable && !document.hidden) {
-      actionEvent = first;
-      voiceFinished = ActionVoice.play(first);
-      actionTimeout = setTimeout(async () => {
-        await voiceFinished;
-        if (actionEvent === first) clearFeedback();
-      }, 1450);
-    }
+    if (atTable) playFeedback(first);
     render({previousState, events});
+  }
+  function playFeedback(event) {
+    if (!event || !decisions.has(event.action) || document.hidden) return;
+    actionEvent = event;
+    voiceFinished = ActionVoice.play(event);
+    actionTimeout = setTimeout(async () => {
+      await voiceFinished;
+      if (actionEvent === event) clearFeedback();
+    }, 1450);
   }
   function showTime(seconds) {
     for (const clock of clocks) {
@@ -19864,26 +20271,39 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
     updateStartButton();
   }
-  function showLobby() {
+  function showLobby({lan = false} = {}) {
     if (atTable && !isScenario()) LobbySetup.home();
     leaveTable();
     GtoTable.close();
     document.body.dataset.phase = 'lobby';
-    document.body.dataset.mode = scope;
+    document.body.dataset.mode = lan ? 'lan' : scope;
     byId('profile-tools').hidden = false;
     byId('table-tools').hidden = true;
     byId('lobby').hidden = false;
-    byId('standard-lobby').hidden = isScenario();
-    byId('practice-lobby').hidden = !isScenario();
-    const active = byId(isScenario() ? 'choose-scenario' : 'choose-standard');
-    const inactive = byId(isScenario() ? 'choose-standard' : 'choose-scenario');
-    active.setAttribute('aria-current', 'page');
-    inactive.removeAttribute('aria-current');
-    updateLobbyProgress();
+    byId('standard-lobby').hidden = lan || isScenario();
+    byId('practice-lobby').hidden = lan || !isScenario();
+    const active = lan ? 'choose-lan' : isScenario() ? 'choose-scenario' : 'choose-standard';
+    for (const link of document.querySelectorAll('.lobby-modes a')) {
+      if (link.id === active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    if (!lan) updateLobbyProgress();
   }
   function route() {
+    routeSession();
+    window.LanClient?.route();
+  }
+  function routeSession() {
     const shared = location.hash;
     if (historyDialog.open) historyDialog.close();
+    if (isLanRoute()) {
+      if (!LanTable.active()) {
+        selectScope('standard');
+        showLobby({lan:true});
+      }
+      return;
+    }
+    LanTable.close();
     selectScope(shared === '#practice' || shared.startsWith('#practice/') ? 'scenario' : 'standard');
     if (shared.startsWith('#plan=')) {
       const dialog = document.querySelector('.plan-dialog[open]');
@@ -20302,13 +20722,11 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     return (rank === 'T' ? '10' : rank) + suits[suit];
   }
 
-  function openSize() {
-    const options = Hand.legal(game);
+  function openSize(state = Hand.view(game), options = Hand.legal(game), source = game) {
     if (!options.bet && !options.raise) return;
-    const state = Hand.view(game);
     const seat = state.seats[state.hero];
     const kind = options.raise ? 'raise' : 'bet';
-    draft = {source:game, state, options, seat, kind, value:options.minTo};
+    draft = {source, state, options, seat, kind, value:options.minTo};
     byId('size-title').textContent = (options.raise ? '加注至' : '下注至') + ' · 本轮总额';
     byId('size-board').textContent = state.board.map(formatCard).join(' ');
     byId('size-range').min = options.minTo;
@@ -20328,11 +20746,16 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       presets.append(btn);
     }
     refreshSizeAmounts();
-    go(sizeRoute());
+    if (!LanTable.active()) go(sizeRoute());
     sheet.showModal();
     byId('close-size').focus({preventScroll:true});
   }
   function closeSize(focusTrigger = true) {
+    if (LanTable.active()) {
+      discardDraft();
+      if (focusTrigger !== false) byId('commands').querySelector('[data-action="size"]')?.focus({preventScroll:true});
+      return;
+    }
     focusAmountButton = focusTrigger !== false;
     discardDraft();
     if (location.hash === sizeRoute()) history.back();
@@ -20473,7 +20896,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   });
   // On a restored or resumed table the browser may require a fresh user gesture.
   function unlockAtTable(event) {
-    if (atTable && !event.target.closest('#sound,#hand-replay')) unlockSound();
+    if ((atTable || isLanRoute()) && !event.target.closest('#sound,#hand-replay')) unlockSound();
   }
   document.addEventListener('pointerdown', unlockAtTable, {passive:true});
   document.addEventListener('keydown', unlockAtTable);
@@ -20483,7 +20906,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const next = isScenario() ? byId('practice-resume') : byId('start').disabled ? byId('restart') : byId('start');
     next.focus({preventScroll:true});
   }
-  byId('leave').addEventListener('click', returnToLobby);
+  byId('leave').addEventListener('click', () => {
+    if (LanTable.active()) LanTable.leave();
+    else returnToLobby();
+  });
   function beginNextHand() {
     stopTimer();
     finishPresentation();
@@ -20495,8 +20921,13 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
   byId('commands').addEventListener('click', event => {
     const button = event.target.closest('[data-action]');
-    if (!button || !atTable || event.detail > 1 || newerTable() || expireDecision()) return;
+    if (!button || event.detail > 1) return;
     const action = button.dataset.action;
+    if (LanTable.active()) {
+      LanTable.command(action);
+      return;
+    }
+    if (!atTable || newerTable() || expireDecision()) return;
     const foldQueued = queuedFoldHandId === game.handId;
     if (action === 'queue-fold') {
       queuedFoldHandId = foldQueued ? null : game.handId;
@@ -20553,6 +20984,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   });
   byId('size-form').addEventListener('submit', event => {
     event.preventDefault();
+    if (LanTable.active()) {
+      if (draft && draft.value !== null) LanTable.submit(draft);
+      return;
+    }
     if (newerTable() || expireDecision() || HandMotion.isRevealing(table) || !draft || draft.source !== game || draft.value === null) return;
     const next = Hand.act(game, draft.kind, draft.value);
     closeSize(false);
@@ -20560,10 +20995,11 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     byId('turn').focus({preventScroll:true});
   });
   window.addEventListener('popstate', route);
-  window.addEventListener('hashchange', () => {
-    if (location.hash.startsWith('#plan=')) route();
+  window.addEventListener('hashchange', event => {
+    if (location.hash.startsWith('#plan=') || isLanRoute() || (event.oldURL && isLanRoute(new URL(event.oldURL).hash))) route();
   });
   function pauseTable() {
+    if (LanTable.active()) return;
     stopTimer();
     hideDecisionClock();
     stopSizeHold();
@@ -20575,6 +21011,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   window.addEventListener('pagehide', pauseTable);
   window.addEventListener('pageshow', event => { if (event.persisted) render(); });
   document.addEventListener('visibilitychange', () => {
+    if (LanTable.active()) return;
     if (document.hidden) pauseTable();
     else if (!newerTable()) render();
   });
@@ -20583,7 +21020,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       applySoundPreference(event.newValue !== 'off');
       if (soundEnabled) unlockSound();
     }
-    if (event.key === storageKey() && newerTable() && location.hash === sizeRoute()) go(tableRoute(), true);
+    if (!LanTable.active() && event.key === storageKey() && newerTable() && location.hash === sizeRoute()) go(tableRoute(), true);
   });
   HandPreferences.subscribe((next, previous) => {
     if (!atTable) return;
@@ -20593,8 +21030,330 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (next.amountUnit !== previous.amountUnit || (freeMode && next.showAiCards !== previous.showAiCards))
       render({keepSchedule:true});
   });
+  LanTable.attach({
+    command, describe, openSize, discardDraft, refreshSizeAmounts, showTime, clearFeedback, playFeedback,
+    finishPresentation, currentAction:() => actionEvent,
+    enter() {
+      leaveTable();
+      GtoTable.close();
+      byId('lobby').hidden = true;
+      byId('profile-tools').hidden = true;
+      byId('sound').hidden = false;
+      byId('table-tools').hidden = false;
+      byId('practice-table-meta').hidden = true;
+      byId('work').hidden = false;
+      byId('work').setAttribute('aria-label', '同 Wi-Fi 联机对局');
+      document.body.dataset.mode = 'lan';
+      HandPreferences.setFreeMode(false);
+    },
+    exit() {
+      byId('hand-preference-dialog').close();
+      showLobby({lan:isLanRoute()});
+    }
+  });
   boot();
   LobbySetup.boot(game?.config);
+  route();
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  const byId = id => document.getElementById(id);
+  const panel = byId('lan-lobby');
+  const name = byId('lan-name');
+  const code = byId('lan-code');
+  const invite = byId('lan-invite');
+  const status = byId('lan-status');
+  const storageKey = 'onehands.lan.seat';
+  const routePattern = /^#lan(?:=(.*))?$/i;
+  let token = '';
+  try { token = sessionStorage.getItem(storageKey) || ''; } catch {}
+  let room = null;
+  let service = null;
+  let probing = false;
+  let active = false;
+  let opened = false;
+  let busy = false;
+  let connected = true;
+  let feedback = '';
+  let feedbackTimer;
+  let pollTimer;
+  let pollVersion = 0;
+  let previousRoster = '';
+
+  function storeToken(value) {
+    token = value;
+    try {
+      if (value) sessionStorage.setItem(storageKey, value);
+      else sessionStorage.removeItem(storageKey);
+    } catch {}
+  }
+
+  function text(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function setFeedback(message, transient = false) {
+    clearTimeout(feedbackTimer);
+    feedback = message;
+    if (transient) feedbackTimer = setTimeout(() => {
+      feedback = '';
+      render();
+    }, 4500);
+  }
+
+  function renderRoom() {
+    text(byId('lan-room-code'), room.code);
+    text(byId('lan-room-count'), `${room.members.length} / 6 位真人`);
+    const roster = JSON.stringify([room.seat, room.members]);
+    if (roster !== previousRoster) {
+      const seats = Array.from({ length: 6 }, (_, seat) => {
+        const member = room.members.find(player => player.seat === seat);
+        const item = document.createElement('li');
+        const label = document.createElement('span');
+        label.textContent = member?.name ?? '空位';
+        item.append(label);
+        if (member) {
+          const tags = document.createElement('small');
+          tags.textContent = [member.seat === room.seat && '你', member.host && '房主', !member.connected && '暂离'].filter(Boolean).join(' · ');
+          if (tags.textContent) item.append(tags);
+        }
+        return item;
+      });
+      byId('lan-members').replaceChildren(...seats);
+      previousRoster = roster;
+    }
+    const url = new URL(service.addresses[0] || location.origin);
+    url.hash = 'lan=' + room.code;
+    if (invite.value !== url.href) invite.value = url.href;
+    const waiting = room.canStart ? '开局后，空位由电脑牌手补齐。'
+      : room.host ? '至少两位在线真人才能开局。' : '等待房主开局。';
+    text(byId('lan-waiting'), waiting);
+    byId('lan-start').hidden = !room.host;
+    byId('lan-start').disabled = busy || !connected || !room.canStart;
+    byId('lan-leave-room').disabled = busy;
+  }
+
+  function render() {
+    if (!active) return;
+    const message = connected ? feedback : '联机连接中断，正在重连…';
+    if (room?.hand) {
+      if (!opened) {
+        LanTable.open(room, {
+          onAction: (kind, total) => change('act', { kind, total }),
+          onNext: () => change('next'),
+          onLeave: leave,
+        });
+        opened = true;
+      }
+      LanTable.update(room, { connected, busy, message });
+      return;
+    }
+    if (opened) {
+      LanTable.close();
+      opened = false;
+    }
+    byId('lan-loading').hidden = service !== null && (!service || !token || Boolean(room));
+    byId('lan-unavailable').hidden = service !== false;
+    byId('lan-entry').hidden = !service || Boolean(token);
+    byId('lan-room').hidden = !room;
+    byId('lan-retry').hidden = location.protocol !== 'http:';
+    byId('lan-create').disabled = busy;
+    byId('lan-join').disabled = busy;
+    if (room) renderRoom();
+    text(status, message);
+    status.toggleAttribute('data-error', !connected);
+    status.hidden = !message;
+  }
+
+  async function request(endpoint, body, seatToken = token) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 4500);
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (seatToken) headers.Authorization = 'Bearer ' + seatToken;
+    try {
+      const response = await fetch('/api/lan/' + endpoint, {
+        method: body === undefined ? 'GET' : 'POST',
+        body: body === undefined ? undefined : JSON.stringify(body),
+        headers,
+        cache: 'no-store',
+        signal: abort.signal,
+      });
+      const data = (response.headers.get('Content-Type') || '').includes('application/json')
+        ? await response.json() : null;
+      if (!response.ok || data === null && endpoint !== 'leave') {
+        throw Object.assign(new Error(data?.message || '联机服务暂时不可用。'), { status: response.status });
+      }
+      return data;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function forgetRoom(message) {
+    storeToken('');
+    room = null;
+    connected = true;
+    if (active && location.hash !== '#lan') history.replaceState(null, '', '#lan');
+    code.value = '';
+    setFeedback(message);
+  }
+
+  function schedule() {
+    clearTimeout(pollTimer);
+    if (!active || !token || busy || !service) return;
+    pollTimer = setTimeout(poll, document.hidden ? 3500 : connected ? 650 : 1800);
+  }
+
+  async function poll() {
+    clearTimeout(pollTimer);
+    if (!active || !token || !service || busy) return;
+    const version = ++pollVersion;
+    try {
+      const snapshot = await request('room');
+      if (version !== pollVersion) return;
+      room = snapshot;
+      connected = true;
+    } catch (error) {
+      if (version !== pollVersion) return;
+      if ([401, 404, 410].includes(error.status)) forgetRoom('房间已失效，请重新创建或加入。');
+      else connected = false;
+    } finally {
+      if (version === pollVersion) {
+        render();
+        schedule();
+      }
+    }
+  }
+
+  async function detect() {
+    if (probing) return;
+    probing = true;
+    service = null;
+    render();
+    try {
+      const info = location.protocol === 'http:' ? await request('info', undefined, '') : null;
+      service = info?.lan === true && Array.isArray(info.addresses) ? info : false;
+    } catch {
+      service = false;
+    } finally {
+      probing = false;
+      render();
+      if (service && token) void poll();
+    }
+  }
+
+  async function change(endpoint, body = {}) {
+    if (busy || !active) return;
+    clearTimeout(pollTimer);
+    ++pollVersion;
+    busy = true;
+    setFeedback('');
+    render();
+    try {
+      const result = await request(endpoint, { revision: room?.revision, ...body });
+      if (endpoint === 'leave') {
+        forgetRoom('已离开房间。');
+      } else {
+        if (result.token) storeToken(result.token);
+        room = result.room ?? result;
+        connected = true;
+      }
+    } catch (error) {
+      if (token && [401, 404, 410].includes(error.status)) {
+        forgetRoom('房间已失效，请重新创建或加入。');
+      } else {
+        if (token && !error.status) connected = false;
+        setFeedback(error.status ? error.message : '请求未确认，请检查连接后重试。', Boolean(room));
+      }
+    } finally {
+      busy = false;
+      render();
+      if (token) void poll();
+    }
+  }
+
+  function leave() {
+    if (room?.hand && !window.confirm('离桌后将放弃此席位。确定离开？')) return;
+    return change('leave');
+  }
+
+  function route() {
+    const match = routePattern.exec(location.hash);
+    panel.hidden = !match;
+    if (!match) {
+      if (active) {
+        active = false;
+        clearTimeout(pollTimer);
+        ++pollVersion;
+      }
+      if (opened) {
+        LanTable.close();
+        opened = false;
+      }
+      return;
+    }
+    if (!token && /^[A-Za-z0-9]{6}$/.test(match[1] ?? '')) code.value = match[1].toUpperCase();
+    if (active) return;
+    active = true;
+    if (!token && match[1] && !code.value) setFeedback('邀请链接中的房间码无效，请检查后重新输入。');
+    render();
+    if (service === null || service === false) void detect();
+    else if (token) void poll();
+  }
+
+  byId('lan-entry').addEventListener('submit', event => {
+    event.preventDefault();
+    const nickname = name.value.trim();
+    if (!nickname) {
+      setFeedback('请输入牌桌昵称。');
+      render();
+      name.focus();
+      return;
+    }
+    if (event.submitter?.value !== 'join') return void change('rooms', { name: nickname });
+    const value = code.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(value)) {
+      setFeedback('请输入 6 位房间码。');
+      render();
+      code.focus();
+      return;
+    }
+    void change('join', { name: nickname, code: value });
+  });
+  code.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    byId('lan-entry').requestSubmit(byId('lan-join'));
+  });
+  byId('lan-start').addEventListener('click', () => void change('start'));
+  byId('lan-leave-room').addEventListener('click', leave);
+  byId('lan-retry').addEventListener('click', detect);
+  byId('lan-copy').addEventListener('click', async () => {
+    let copied = false;
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(invite.value);
+        copied = true;
+      }
+    } catch {}
+    if (!copied) {
+      invite.focus();
+      invite.select();
+      try { copied = document.execCommand('copy'); } catch {}
+    }
+    setFeedback(copied ? '邀请链接已复制。' : '邀请链接已选中，可手动复制。', true);
+    render();
+  });
+  window.addEventListener('hashchange', route);
+  window.addEventListener('online', poll);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) schedule();
+    else if (active && token) void poll();
+  });
+  window.LanClient = { route };
   route();
 })();
 </script>
