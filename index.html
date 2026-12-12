@@ -852,6 +852,15 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 #review-streets tr[data-action="fold"] {background:#192b22;}
 #review-streets tr[data-action="fold"] :is(td,.review-player-name small) {color:#b8c3b5;}
 #review-streets tr[data-action="fold"] .review-card-faces {filter:brightness(.89) saturate(.76);}
+#decision-review-heading {margin:20px 0 6px;font:650 16px var(--sans);}
+#decision-review .review-action {border-top:1px solid var(--edge);}
+#decision-review summary {min-height:44px;align-content:center;cursor:pointer;line-height:1.45;}
+#decision-review .review-action > summary {font-weight:620;}
+#decision-review p {margin:6px 0 9px;color:#d9e5d7;font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
+#decision-review .review-read {padding-left:10px;border-left:2px solid var(--edge);}
+#decision-review .review-read strong {display:block;margin-top:10px;font-size:14px;}
+#decision-review .review-raw {color:var(--soft);font-size:13px;}
+#decision-review pre {max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;}
 @media (orientation:landscape) and (min-width:560px) {
   .foyer {padding:20px var(--gutter);}.invitation {width:min(100%,850px);display:grid;grid-template-columns:1fr 1fr;}
   .lobby-art {height:100%;min-height:220px;}.face-card,.back-card {height:68%;}
@@ -3697,6 +3706,10 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
       <button type="button" id="open-replay" aria-haspopup="dialog" aria-controls="hand-replay">情景再现</button>
       <p id="replay-error" role="status" hidden>这手牌的记录无法重播。</p>
       <div id="review-streets" data-face-style="closeup"></div>
+      <section aria-labelledby="decision-review-heading">
+        <h3 id="decision-review-heading">电脑决策复盘</h3>
+        <div id="decision-review"></div>
+      </section>
       <section class="review-payouts" aria-labelledby="review-payout-heading">
         <h3 id="review-payout-heading">分池明细 <span id="review-total"></span></h3>
         <div id="review-pots" class="payout-list"></div>
@@ -4044,9 +4057,16 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     'J3s J2s T4s T3s 94s 83s 72s 62s K5o K4o Q7o J7o 97o 86o 75o 65o 54o'
   ];
   const tierByKey = new Map();
+  const combinationsByTier = [0];
   tiers.forEach((row, index) => {
-    for (const key of row.split(' ')) tierByKey.set(key, index + 1);
+    let combinations = 0;
+    for (const key of row.split(' ')) {
+      tierByKey.set(key, index + 1);
+      combinations += key.length === 2 ? 6 : key.endsWith('s') ? 4 : 12;
+    }
+    combinationsByTier.push(combinations);
   });
+  combinationsByTier.push(1326 - combinationsByTier.reduce((total, count) => total + count, 0));
 
   const ranks = '23456789TJQKA';
   function classify(cards) {
@@ -4104,7 +4124,10 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     BTN: response(2, 3), SB: response(2, 3), BB: response(2, 3)
   });
 
-  globalThis.PreflopRanges = Object.freeze({ classify, positionsFor, chartPosition, openThrough, versusOpen, versusThreeBet, versusFourBet });
+  globalThis.PreflopRanges = Object.freeze({
+    classify, positionsFor, chartPosition, openThrough, versusOpen, versusThreeBet, versusFourBet,
+    combinationsByTier: Object.freeze(combinationsByTier)
+  });
   if (typeof module === 'object' && module.exports) module.exports = globalThis.PreflopRanges;
 })();
 </script>
@@ -4290,9 +4313,11 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   const reader = typeof module === 'object' && module.exports ? require('./postflop-hand.js') : globalThis.PostflopHand;
   const deck = [...'cdhs'].flatMap(suit => [...'23456789TJQKA'].map(rank => rank + suit));
   const combinations = [];
+  const indexByCards = new WeakMap();
   for (let first = 0; first < deck.length; first++) {
     for (let second = first + 1; second < deck.length; second++) {
       const cards = Object.freeze([deck[first], deck[second]]);
+      indexByCards.set(cards, combinations.length);
       combinations.push({ cards, tier: preflop.classify(cards).tier });
     }
   }
@@ -4310,6 +4335,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   };
   const boardCache = new Map();
   const rangeCache = new Map();
+  const distributionCache = new WeakMap();
   function remember(cache, key, value, limit) {
     if (cache.size >= limit) cache.delete(cache.keys().next().value);
     cache.set(key, value);
@@ -4333,8 +4359,11 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     const key = board.join('');
     if (boardCache.has(key)) return boardCache.get(key);
     const blocked = new Set(board);
-    const table = combinations.map(({ cards }) => blocked.has(cards[0]) || blocked.has(cards[1])
-      ? null : tendency(reader.analyze(cards, board)));
+    const table = combinations.map(({ cards }) => {
+      if (blocked.has(cards[0]) || blocked.has(cards[1])) return null;
+      const hand = reader.analyze(cards, board);
+      return { group:tendency(hand), made:hand.made, drawOuts:hand.drawOuts };
+    });
     return remember(boardCache, key, table, 16);
   }
 
@@ -4357,13 +4386,18 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     let currentBet = 1;
     let increment = 1;
     let limpers = 0;
+    const funded = new Set(state.seats.filter(p => p.startStack !== 0).map(p => p.id));
+    const actedAt = new Map();
     for (const event of events) {
       const { action, to } = event;
+      if (action === 'fold' || event.stack === 0) funded.delete(event.seat);
       if (action !== 'raise' && action !== 'call' && action !== 'check') continue;
       if (event.seat === seat.id) {
         const table = fullRaises >= 3 ? preflop.versusFourBet : fullRaises === 2 ? preflop.versusThreeBet : preflop.versusOpen;
         const response = table[preflop.chartPosition(lastRaiser, state.seats)] ?? table.HJ;
         const openLimit = preflop.openThrough[position];
+        const reopened = !actedAt.has(seat.id) || currentBet - actedAt.get(seat.id) >= increment;
+        const couldRaise = event.stack !== 0 && reopened && [...funded].some(id => id !== seat.id);
         if (action === 'raise') {
           const limit = fullRaises ? response.raiseThrough : openLimit - Math.min(limpers, 3);
           const usualSize = fullRaises ? Math.max(3 * currentBet, 6) : 3 + limpers;
@@ -4375,10 +4409,14 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
           const usualSize = fullRaises >= 3 ? 24 : fullRaises === 2 ? 10 : 3;
           const matched = Math.min(currentBet, to ?? currentBet);
           const sizePenalty = Math.max(0, Math.floor(Math.log2(matched / usualSize)));
-          evidence.push({ limit: Math.max(2, callLimit - sizePenalty), slowplay: response.raiseThrough });
+          // A call can only select against reraising hands when the caller
+          // could legally put in more chips and someone could respond.
+          evidence.push({ limit: Math.max(2, callLimit - sizePenalty), slowplay: couldRaise ? response.raiseThrough : 0,
+            couldRaise });
         } else {
-          evidence.push({ limit: action === 'check' ? 13 : openLimit + 1, slowplay: 3 });
+          evidence.push({ limit: action === 'check' ? 13 : openLimit + 1, slowplay:couldRaise ? 3 : 0, couldRaise });
         }
+        Object.assign(evidence.at(-1), { seq:event.seq ?? null, action, to:to ?? null });
       }
       if (action === 'raise') {
         const target = to ?? currentBet + increment;
@@ -4391,6 +4429,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
         }
         currentBet = target;
       } else if (action === 'call' && lastRaiser === null) limpers++;
+      actedAt.set(event.seat, currentBet);
     }
     return evidence;
   }
@@ -4411,13 +4450,18 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     let street;
     let currentBet = 0;
     let hasCurrentActions = false;
+    let investedOnTurn = false;
+    const funded = new Set(state.seats.filter(p => p.startStack !== 0).map(p => p.id));
+    const checked = new Set();
     for (const event of events) {
+      if (event.action === 'fold' || event.stack === 0) funded.delete(event.seat);
       const length = boardLengths[event.street];
       if (!length || length > state.board.length) continue;
-      if (street !== event.street) { street = event.street; currentBet = 0; }
+      if (street !== event.street) { street = event.street; currentBet = 0; checked.clear(); }
       if (!['check', 'call', 'bet', 'raise'].includes(event.action)) continue;
       if (length === state.board.length) hasCurrentActions = true;
       if (event.seat === seat.id) {
+        if (event.street === 'turn' && event.action !== 'check') investedOnTurn = true;
         const before = event.pot - event.amount;
         let pressure = 0.5;
         if (before > 0 && event.amount >= 0) {
@@ -4429,8 +4473,18 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
             pressure = clip((increase / (before + call) - 0.25) / 0.75);
           }
         }
-        evidence.push({ length, action: event.action, pressure });
+        const weightMissedDraws = investedOnTurn && event.street === 'river' &&
+          (event.action === 'bet' || event.action === 'raise');
+        const observation = { length, action:event.action, seq:event.seq ?? null, to:event.to ?? null, pressure, weightMissedDraws };
+        if (event.action === 'check') {
+          // Describe the opportunity separately from the likelihood weights.
+          // Sparse histories can omit actions needed to identify a closing check.
+          observation.checkRole = [...funded].every(id => id === seat.id || checked.has(id))
+            ? 'closes-street' : checked.size ? 'after-check' : 'first-observed';
+        }
+        evidence.push(observation);
       }
+      if (event.action === 'check') checked.add(event.seat);
       if (event.action === 'bet' || event.action === 'raise') currentBet = event.to ?? event.amount ?? currentBet;
     }
     // Partial snapshots can show a lone unmatched wager without recording who
@@ -4451,16 +4505,14 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     return group.smallBet + pressure * (group.potBet - group.smallBet);
   }
 
-  function infer(state, seatId) {
-    const seat = state.seats.find(p => p.id === seatId);
+  function weightedRange(state, pre, post) {
     const hole = state.seats[state.actor].cards;
-    const events = state.events ?? [];
-    const pre = preflopEvidence(state, seat, events.filter(event => event.street === 'preflop'));
-    const post = postflopEvidence(state, seat, events);
     const key = JSON.stringify([[...hole].sort(), state.board, pre, post]);
     if (rangeCache.has(key)) return rangeCache.get(key);
     const blocked = new Set([...hole, ...state.board]);
     const tables = post.map(observation => tendenciesOn(state.board.slice(0, observation.length)));
+    const turnTable = post.some(observation => observation.weightMissedDraws)
+      ? tendenciesOn(state.board.slice(0, boardLengths.turn)) : null;
     const tierWeights = Array.from({ length: 13 }, (_, tier) =>
       pre.reduce((weight, observation) => weight * preflopWeight(tier, observation), 1));
     const range = [];
@@ -4468,13 +4520,66 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
       const { cards, tier } = combinations[i];
       if (blocked.has(cards[0]) || blocked.has(cards[1])) continue;
       let weight = tierWeights[tier];
-      for (let j = 0; j < post.length; j++) weight *= actionWeight(tables[j][i], post[j]);
+      for (let j = 0; j < post.length; j++) {
+        const observation = post[j];
+        let group = tables[j][i].group;
+        // An invested turn draw can supply river bluffs after it runs out.
+        if (observation.weightMissedDraws && group === tendencies.air && turnTable[i].group === tendencies.draw) {
+          group = tendencies.gutshot;
+        }
+        weight *= actionWeight(group, observation);
+      }
       range.push({ cards, weight });
     }
     return remember(rangeCache, key, range, 32);
   }
 
-  globalThis.OpponentRange = Object.freeze({ infer });
+  function evidenceFor(state, seat) {
+    const events = state.events ?? [];
+    return {
+      preflop:preflopEvidence(state, seat, events.filter(event => event.street === 'preflop')),
+      postflop:postflopEvidence(state, seat, events)
+    };
+  }
+
+  function infer(state, seatId) {
+    const evidence = evidenceFor(state, state.seats.find(seat => seat.id === seatId));
+    return weightedRange(state, evidence.preflop, evidence.postflop);
+  }
+
+  // The summaries use each seat's complete marginal range, conditional on the
+  // observer's blockers. Mutually exclusive multiway holdings are handled by
+  // RangeEquity when comparing actions. Made-hand and draw masses may overlap.
+  function distribution(range, board) {
+    if (distributionCache.has(range)) return distributionCache.get(range);
+    const table = board.length ? tendenciesOn(board) : null;
+    const made = {}, draws = {}, preflopTiers = Array(13).fill(0);
+    const mass = range.reduce((sum, row) => sum + row.weight, 0);
+    for (const { cards, weight } of range) {
+      const index = indexByCards.get(cards);
+      const share = weight / mass;
+      preflopTiers[combinations[index].tier] += share;
+      if (table) {
+        const hand = table[index];
+        made[hand.made] = (made[hand.made] ?? 0) + share;
+        const draw = hand.drawOuts >= 8 ? 'eightPlusOuts' : hand.drawOuts ? 'oneToSevenOuts' : 'none';
+        draws[draw] = (draws[draw] ?? 0) + share;
+      }
+    }
+    const result = { comboCount:range.length, preflopTiers:Object.freeze(preflopTiers),
+      made:Object.freeze(made), draws:Object.freeze(draws) };
+    distributionCache.set(range, result);
+    return result;
+  }
+
+  function describe(state, seatId) {
+    const seat = state.seats.find(seat => seat.id === seatId);
+    const evidence = evidenceFor(state, seat);
+    const range = weightedRange(state, evidence.preflop, evidence.postflop);
+    return { seat:seatId, position:seat.position, ...distribution(range, state.board), evidence };
+  }
+
+  globalThis.OpponentRange = Object.freeze({ infer, describe });
   if (typeof module === 'object' && module.exports) module.exports = globalThis.OpponentRange;
 })();
 </script>
@@ -4698,9 +4803,503 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
 <script>(() => {
   'use strict';
 
+  const commonJS = typeof module === 'object' && module.exports;
+  const ranges = commonJS ? require('./opponent-range.js') : globalThis.OpponentRange;
+  const hands = commonJS ? require('./postflop-hand.js') : globalThis.PostflopHand;
+  const equity = commonJS ? require('./range-equity.js') : globalThis.RangeEquity;
+  const scoresByBoard = new Map();
+  const sharesByRange = new WeakMap();
+
+  // Price a made hand on the cards already exposed. Future outs and bluffs
+  // are considered separately by the postflop policy.
+  function shareOnBoard(board, hole, range) {
+    if (sharesByRange.has(range)) return sharesByRange.get(range);
+    const key = board.join('');
+    if (!scoresByBoard.has(key)) {
+      if (scoresByBoard.size === 16) scoresByBoard.delete(scoresByBoard.keys().next().value);
+      scoresByBoard.set(key, new Map());
+    }
+    const scores = scoresByBoard.get(key);
+    const hero = hands.evaluate([...hole, ...board]).value;
+    let mass = 0, ahead = 0, tie = 0;
+    for (const {cards, weight} of range) {
+      const combo = cards.join('');
+      if (!scores.has(combo)) scores.set(combo, hands.evaluate([...cards, ...board]).value);
+      const score = scores.get(combo);
+      if (hero > score) ahead += weight;
+      if (hero === score) tie += weight;
+      mass += weight;
+    }
+    const result = {worse:ahead / mass, tied:tie / mass, share:(ahead + tie / 2) / mass};
+    // infer keys include the observer's blockers, board and public evidence.
+    sharesByRange.set(range, result);
+    return result;
+  }
+
+  function assess(s, opponents, target, kind) {
+    const {actor, seats, street} = s;
+    const board = street === 'preflop' ? [] : s.board;
+    const wager = target - seats[actor].inStreet;
+    const pot = s.pot + wager;
+    const bet = {seat:actor, street, action:kind, amount:wager, to:target, stack:seats[actor].stack - wager, pot};
+    const callers = [];
+    for (const opponent of opponents) {
+      const to = Math.min(target, opponent.inStreet + opponent.stack);
+      if (to <= s.currentBet) continue;
+      const amount = to - opponent.inStreet;
+      // An all-in caller's price excludes money above the pot layers it can win.
+      const ceiling = opponent.totalIn + amount;
+      const callPot = seats.reduce((sum, seat) => {
+        const added = seat.id === actor ? wager : seat.id === opponent.id ? amount : 0;
+        return sum + Math.min(ceiling, seat.totalIn + added);
+      }, 0);
+      const call = {seat:opponent.id, street, action:'call', amount, to, stack:opponent.stack - amount, pot:callPot};
+      // Each scenario conditions on this one opponent calling the candidate.
+      // It supplies relative combination weights, not a probability of a call.
+      const projected = {actor, seats, street, board, dealer:s.dealer, currentBet:target, pot:call.pot,
+        events:[...(s.events ?? []), bet, call]};
+      const shares = board.length
+        ? shareOnBoard(board, seats[actor].cards, ranges.infer(projected, opponent.id))
+        : {share:equity.againstOpponent(projected, opponent.id)};
+      callers.push({seat:opponent.id, extraBB:to - s.currentBet, ...shares});
+    }
+    // Use the strongest potential caller for each layer of the new wager.
+    // This is a conservative heads-up comparison within each layer, while
+    // the separate multiway penalty accounts for several players continuing.
+    let covered = 0, weighted = 0;
+    for (const cap of [...new Set(callers.map(row => row.extraBB))].sort((a, b) => a - b)) {
+      const share = Math.min(...callers.filter(row => row.extraBB >= cap).map(row => row.share));
+      weighted += (cap - covered) * share;
+      covered = cap;
+    }
+    const share = covered ? weighted / covered : 0.5;
+    // Center the bounded adjustment at an even share and preserve the
+    // style's original mixed-action rate as its own baseline.
+    return {stage:'valueRange', measure:board.length ? 'current-made-share' : 'showdown-equity',
+      targetBB:target, callers, share, multiplier:0.5 + share};
+  }
+
+  // Reweight the odds of an existing mixed action. A bounded read cannot
+  // turn a mixed check into a compulsory bet, or change a pure chart action.
+  function adjustRate(rate, multiplier) {
+    const prior = Math.max(0, Math.min(1, rate));
+    return prior * multiplier / (1 - prior + prior * multiplier);
+  }
+
+  globalThis.ValueRange = Object.freeze({ assess, adjustRate });
+  if (commonJS) module.exports = globalThis.ValueRange;
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  function bucket(fraction, canRaise) {
+    const size = fraction <= 0.4 ? 'small' : fraction <= 0.8 ? 'medium' : 'large';
+    return size + (canRaise ? 'Open' : 'Capped');
+  }
+
+  function at(reads, seat, fraction, canRaise) {
+    const counts = reads?.[seat]?.[bucket(fraction, canRaise)] ?? [0, 0, 0];
+    const [fold, call, raise] = counts;
+    return {fold, call, raise, opportunities:fold + call + raise};
+  }
+
+  // One public opportunity per hand, including folds that never reach showdown.
+  // Seat IDs persist when the button rotates or a player buys back in.
+  function afterHand(state) {
+    const reads = state.riverReads;
+    const actions = state.events.filter(event => event.street === 'river' &&
+      ['check', 'bet', 'raise', 'call', 'fold'].includes(event.action));
+    const [check, bet, response] = actions;
+    if (check?.action !== 'check' || bet?.action !== 'bet' || response?.seat !== check.seat ||
+        !['fold', 'call', 'raise'].includes(response.action)) return reads;
+    const folded = new Set(state.events.filter(event => event.street !== 'river' && event.action === 'fold')
+      .map(event => event.seat));
+    if (state.seats.filter(seat => seat.startStack > 0 && !folded.has(seat.id)).length !== 2) return reads;
+    const pot = bet.pot - bet.amount;
+    const wager = Math.min(check.stack, bet.amount);
+    const key = bucket(wager / pot, check.stack > wager && bet.stack > 0);
+    const seatReads = reads?.[check.seat] ?? {};
+    const counts = (seatReads[key] ?? [0, 0, 0]).slice();
+    counts[['fold', 'call', 'raise'].indexOf(response.action)]++;
+    return {...reads, [check.seat]:{...seatReads, [key]:counts}};
+  }
+
+  function restore(reads, seats, completedHands) {
+    if (reads === undefined) return undefined;
+    let sum = 0;
+    const object = value => value && typeof value === 'object' && !Array.isArray(value);
+    if (!object(reads)) throw new RangeError('河牌观察记录无效');
+    for (const [seat, buckets] of Object.entries(reads)) {
+      if (!/^[0-8]$/.test(seat) || Number(seat) >= seats || !object(buckets))
+        throw new RangeError('河牌观察座位无效');
+      for (const [key, counts] of Object.entries(buckets)) {
+        if (!/^(small|medium|large)(Open|Capped)$/.test(key) || !Array.isArray(counts) || counts.length !== 3 ||
+            !Array.from(counts).every(n => Number.isSafeInteger(n) && n >= 0) ||
+            (key.endsWith('Capped') && counts[2] !== 0)) throw new RangeError('河牌观察机会无效');
+        sum += counts[0] + counts[1] + counts[2];
+      }
+    }
+    if (sum > completedHands) throw new RangeError('河牌观察超过已完成手数');
+    return structuredClone(reads);
+  }
+
+  globalThis.RiverReads = Object.freeze({at, afterHand, restore});
+  if (typeof module === 'object' && module.exports) module.exports = globalThis.RiverReads;
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  const rangeModel = typeof module === 'object' && module.exports ? require('./opponent-range.js') : globalThis.OpponentRange;
+  const reads = typeof module === 'object' && module.exports ? require('./river-reads.js') : globalThis.RiverReads;
+  const reader = typeof module === 'object' && module.exports ? require('./postflop-hand.js') : globalThis.PostflopHand;
+  const clip = value => Math.max(0, Math.min(1, value));
+  const cardId = card => 'cdhs'.indexOf(card[1]) * 13 + '23456789TJQKA'.indexOf(card[0]);
+  const results = new Map();
+  const equityTables = new WeakMap();
+  const boards = new Map();
+
+  function remember(cache, key, value, limit) {
+    if (cache.size >= limit) cache.delete(cache.keys().next().value);
+    cache.set(key, value);
+    return value;
+  }
+
+  // A public betting range includes all 1,081 holdings on this board. Its
+  // bettor's actual cards are private to that bettor. For every possible
+  // defender hand, remove both cards before computing equity against it.
+  function equityTable(board, bettingRange) {
+    if (equityTables.has(bettingRange)) return equityTables.get(bettingRange);
+    const key = board.join('');
+    let ranked = boards.get(key);
+    if (!ranked) {
+      ranked = bettingRange.map(({cards}, index) => ({
+        index, cards, a:cardId(cards[0]), b:cardId(cards[1]),
+        score:reader.evaluate([...cards, ...board]).value
+      })).sort((a, b) => a.score - b.score);
+      remember(boards, key, ranked, 12);
+    }
+    const all = new Float64Array(52);
+    let mass = 0;
+    for (const row of ranked) {
+      const w = bettingRange[row.index].weight;
+      all[row.a] += w;
+      all[row.b] += w;
+      mass += w;
+    }
+    const table = new Map();
+    const below = new Float64Array(52);
+    const tied = new Float64Array(52);
+    let belowMass = 0;
+    for (let start = 0; start < ranked.length;) {
+      let end = start, tieMass = 0;
+      tied.fill(0);
+      while (end < ranked.length && ranked[end].score === ranked[start].score) {
+        const row = ranked[end++];
+        const w = bettingRange[row.index].weight;
+        tied[row.a] += w;
+        tied[row.b] += w;
+        tieMass += w;
+      }
+      for (let i = start; i < end; i++) {
+        const { index, cards, a, b, score } = ranked[i];
+        const self = bettingRange[index].weight;
+        const allowed = mass - all[a] - all[b] + self;
+        const wins = belowMass - below[a] - below[b];
+        const ties = tieMass - tied[a] - tied[b] + self;
+        table.set(cards.join(''), {score, equity:clip((wins + ties / 2) / allowed), tie:clip(ties / allowed)});
+      }
+      belowMass += tieMass;
+      for (let i = 0; i < below.length; i++) below[i] += tied[i];
+      start = end;
+    }
+    equityTables.set(bettingRange, table);
+    return table;
+  }
+
+  function publicBettingTable(state, additionalEvents) {
+    const seats = state.seats.map(seat => seat.id === state.actor ? {...publicSeat(seat), cards:[]} : publicSeat(seat));
+    const last = additionalEvents[additionalEvents.length - 1];
+    const publicState = { actor:state.actor, board:state.board, street:state.street,
+      seats, events:[...(state.events ?? []), ...additionalEvents],
+      currentBet:last.to, pot:last.pot };
+    return equityTable(state.board, rangeModel.infer(publicState, state.actor));
+  }
+
+  // Neutral response assumptions for a one-street, fixed-response tree.
+  // The call transition uses the regular policy's +/- 7.5 equity points
+  // around pot odds. Value raises grow above 80% betting-range equity.
+  // Allow occasional bluff raises at the very bottom. Large raises put
+  // more chips at risk and receive less bluff weight.
+  function callRate(equity, price) {
+    return clip(0.5 + (equity - price) / 0.15);
+  }
+
+  function raiseRate(equity, pressure) {
+    const value = 0.5 * clip((equity - 0.80) / 0.20);
+    const bluff = 0.025 * clip((0.12 - equity) / 0.12) / (1 + pressure);
+    return value + bluff;
+  }
+
+  function publicSeat({id, position, stack, startStack, inStreet, totalIn, folded, actedAt}) {
+    return {id, position, stack, startStack, inStreet, totalIn, folded, actedAt};
+  }
+
+  const event = (seat, action, amount, to, pot, stack) => ({street:'river', seat, action, amount, to, pot, stack});
+  const priorOpportunities = 20;
+
+  function responses(range, afterBet, pressure, price, canRaise, counts, defenderTieBonus) {
+    let mass = 0, folds = 0, calls = 0, raises = 0;
+    const rows = range.map(({cards, weight}) => {
+      const key = cards.join('');
+      const {equity, tie, score} = afterBet.get(key);
+      const r = canRaise ? raiseRate(equity, pressure) : 0;
+      const c = (1 - r) * callRate(equity + tie * defenderTieBonus, price);
+      const f = 1 - r - c;
+      mass += weight;
+      folds += weight * f;
+      calls += weight * c;
+      raises += weight * r;
+      return {key, score, weight, f, c, r};
+    });
+    const baseline = {fold:folds / mass, call:calls / mass, raise:raises / mass};
+    if (counts.opportunities > 0) {
+      // Seat-level tendencies reweight, but cannot manufacture a response
+      // with zero conditional support (e.g. a raise after an effective jam).
+      const odds = (p, n) => p > 0 ? priorOpportunities + n / p : 1;
+      const f = odds(baseline.fold, counts.fold), c = odds(baseline.call, counts.call);
+      const r = odds(baseline.raise, counts.raise);
+      for (const row of rows) {
+        const sum = row.f * f + row.c * c + row.r * r;
+        row.f *= f / sum;
+        row.c *= c / sum;
+        row.r *= r / sum;
+      }
+    }
+    return {rows, baseline};
+  }
+
+  function preflopClass(key) {
+    const [first, suit, second, other] = key;
+    if (first === second) return first + second;
+    const ranks = '23456789TJQKA';
+    const ordered = ranks.indexOf(first) > ranks.indexOf(second) ? first + second : second + first;
+    return ordered + (suit === other ? 's' : 'o');
+  }
+
+  // Unconditional probability mass, aggregated across suits. Show the three
+  // largest contributors on each side so a replay can name plausible payoffs.
+  function leadingCalls(groups, mass) {
+    return Object.freeze(Object.fromEntries([...groups].sort((a, b) => b[1] - a[1])
+      .slice(0, 3).map(([name, weight]) => [name, weight / mass])));
+  }
+
+  function candidate(state, opponent, range, total, observedRaiseTo) {
+    const {actor, board, pot} = state;
+    const hero = state.seats[actor];
+    const heroScore = reader.evaluate([...hero.cards, ...board]).value;
+    const effective = Math.min(hero.stack, opponent.stack);
+    const bet = Math.min(total, effective);
+    const canRaise = effective > total;
+    // Model one representative check-raise, respecting a full minimum raise
+    // or the raiser's actual short all-in. Only matched chips enter EV.
+    const raiseTo = canRaise ? (observedRaiseTo ??
+      Math.min(opponent.stack, Math.max(2 * bet, Math.min(3 * bet, effective)))) : null;
+    const raised = Math.min(raiseTo ?? 0, effective);
+    const shoveTo = canRaise && raised < effective && raiseTo - bet >= bet
+      ? Math.min(hero.stack, Math.max(effective, 2 * raiseTo - bet)) : null;
+    const line = [event(actor, 'bet', total, total, pot + total, hero.stack - total)];
+    const afterBet = publicBettingTable(state, line);
+    const afterShove = shoveTo === null ? null : publicBettingTable(state, [
+      ...line, event(opponent.id, 'raise', raiseTo, raiseTo, pot + total + raiseTo, opponent.stack - raiseTo),
+      event(actor, 'raise', shoveTo - total, shoveTo, pot + shoveTo + raiseTo, hero.stack - shoveTo)
+    ]);
+    const price = bet / (pot + 2 * bet);
+    const raisePrice = canRaise ? (raised - bet) / (pot + 2 * raised) : null;
+    const pressure = canRaise ? (raised - bet) / (pot + 2 * bet) : 0;
+    const shovePrice = shoveTo === null ? null : (effective - raised) / (pot + 2 * effective);
+    // The check-back player acts last. On a tie the earlier player gets
+    // the indivisible 0.5 BB chip. Adding two matched wagers preserves the
+    // odd/even chip count even if an excess wager has to be returned.
+    const tieAdjustment = (Math.floor(pot) - pot) / 2;
+    const counts = reads.at(state.riverReads, opponent.id, bet / pot, canRaise);
+    const {rows, baseline} = responses(range, afterBet, pressure, price, canRaise, counts,
+      -tieAdjustment / (pot + 2 * bet));
+    let mass = 0, shareMass = 0, ties = 0, fold = 0, betterFold = 0, call = 0, raise = 0;
+    let worseCall = 0, betterCall = 0, tieCall = 0, raiseShare = 0, raiseTie = 0, shoveEV = 0, shoveCall = 0;
+    const worseGroups = new Map(), betterGroups = new Map();
+    for (const {key, score, weight, f, c, r} of rows) {
+      const share = score < heroScore ? 1 : score === heroScore ? 0.5 : 0;
+      mass += weight;
+      shareMass += weight * share;
+      if (share === 0.5) {
+        ties += weight;
+        raiseTie += weight * r;
+      }
+      fold += weight * f;
+      call += weight * c;
+      raise += weight * r;
+      if (share === 0) {
+        betterCall += weight * c;
+        betterFold += weight * f;
+      } else if (share === 1) worseCall += weight * c;
+      else tieCall += weight * c;
+      if (c > 0 && share !== 0.5) {
+        const group = share === 1 ? worseGroups : betterGroups;
+        const name = preflopClass(key);
+        group.set(name, (group.get(name) ?? 0) + weight * c);
+      }
+      raiseShare += weight * r * share;
+      if (afterShove && r > 0) {
+        const jam = afterShove.get(key);
+        const finalPot = pot + 2 * effective;
+        const pay = callRate(jam.equity - jam.tie * tieAdjustment / finalPot, shovePrice);
+        const showdown = share * finalPot + (share === 0.5 ? tieAdjustment : 0);
+        shoveCall += weight * r * pay;
+        shoveEV += weight * r * ((1 - pay) * (pot + raised) + pay * (showdown - effective));
+      }
+    }
+    const raiseEquity = raise > 0 ? raiseShare / raise : null;
+    const foldRaiseEV = -bet;
+    const callRaiseEV = raise > 0 ? raiseEquity * (pot + 2 * raised) + raiseTie / raise * tieAdjustment - raised : null;
+    const shoveRaiseEV = shoveTo !== null && raise > 0 ? shoveEV / raise : null;
+    let continuation = null, continuationEV = 0;
+    if (raise > 0) {
+      continuation = callRaiseEV >= foldRaiseEV ? 'call' : 'fold';
+      continuationEV = Math.max(callRaiseEV, foldRaiseEV);
+      if (shoveRaiseEV !== null && shoveRaiseEV > continuationEV + 1e-9) {
+        continuation = 'raise';
+        continuationEV = shoveRaiseEV;
+      }
+    }
+    const ev = (fold * pot + (worseCall + tieCall / 2) * (pot + 2 * bet) + tieCall * tieAdjustment
+      - call * bet + raise * continuationEV) / mass;
+    const equity = shareMass / mass;
+    const checkEV = equity * pot + ties / mass * tieAdjustment;
+    return Object.freeze({total, matchedBet:bet, price, ev, delta:ev - checkEV, equity, checkEV,
+      tieProbability:ties / mass, tieAwardBB:pot / 2 + tieAdjustment,
+      baseline:Object.freeze(baseline), counts:Object.freeze(counts), priorOpportunities,
+      fold:fold / mass, call:call / mass, raise:raise / mass, betterFold:betterFold / mass,
+      worseCall:worseCall / mass, betterCall:betterCall / mass, tieCall:tieCall / mass,
+      topWorseCalls:leadingCalls(worseGroups, mass), topBetterCalls:leadingCalls(betterGroups, mass),
+      calledEquity:call > 0 ? (worseCall + tieCall / 2) / call : null,
+      raiseTo, raisePrice, raiseEquity, raiseTieProbability:raise > 0 ? raiseTie / raise : null,
+      foldRaiseEV, callRaiseEV, shoveTo, shoveRaiseEV,
+      shovePrice, shoveCall:shoveRaiseEV !== null ? shoveCall / raise : null, continuation });
+  }
+
+  // Memoization excludes card deals, opponent settings, private traces and RNG.
+  function evaluate(state, opponentId, totals, observedRaiseTo) {
+    const opponent = state.seats[opponentId];
+    const hero = state.seats[state.actor];
+    const effectiveStack = Math.min(hero.stack, opponent.stack);
+    const sizes = [...new Set(totals)].sort((a, b) => a - b);
+    const events = state.events ?? [];
+    const key = JSON.stringify([state.actor, hero.cards, opponentId, state.board, state.pot,
+      state.seats.map(s => [s.id, s.position, s.inStreet, s.totalIn, s.stack, s.startStack, s.folded]),
+      events.map(e => [e.street, e.seat, e.action, e.to, e.amount, e.pot, e.stack]), state.riverReads?.[opponentId], sizes, observedRaiseTo]);
+    if (results.has(key)) return results.get(key);
+    const range = rangeModel.infer(state, opponentId);
+    const candidates = sizes.map(total => candidate(state, opponent, range, total, observedRaiseTo));
+    const checkEV = candidates[0].checkEV;
+    return remember(results, key, Object.freeze({model:'river-response-v1', opponentId, pot:state.pot,
+      effectiveStack, equity:candidates[0].equity, checkEV, candidates:Object.freeze(candidates)}), 96);
+  }
+
+  function facingRaise(state, options) {
+    if (state.street !== 'river' || !options.call) return null;
+    const live = state.seats.filter(seat => !seat.folded);
+    if (live.length !== 2) return null;
+    const opponent = live.find(seat => seat.id !== state.actor);
+    const events = state.events ?? [];
+    const line = events.filter(e => e.street === 'river' && ['bet','raise','call','check','fold'].includes(e.action));
+    if (line.length !== 3) return null;
+    const [check, bet, raise] = line;
+    if (check.seat !== opponent.id || check.action !== 'check' || bet.seat !== state.actor || bet.action !== 'bet'
+        || raise.seat !== opponent.id || raise.action !== 'raise' || !(bet.amount > 0 && raise.to > bet.to)) return null;
+    const seats = state.seats.map(seat => seat.folded ? publicSeat(seat) : {...publicSeat(seat),
+      stack:seat.stack + seat.inStreet, totalIn:seat.totalIn - seat.inStreet, inStreet:0,
+      ...(seat.id === state.actor ? {cards:seat.cards} : {})});
+    const before = {actor:state.actor, street:state.street, board:state.board, riverReads:state.riverReads,
+      seats, pot:bet.pot - bet.amount, currentBet:0, events:events.slice(0, events.indexOf(bet))};
+    const [candidate] = evaluate(before, opponent.id, [bet.to], raise.to).candidates;
+    let kind = candidate.continuation;
+    if (!kind) return null;
+    if (kind === 'raise' && (!options.raise || candidate.shoveTo < options.minTo || candidate.shoveTo > options.maxTo)) {
+      kind = candidate.callRaiseEV >= candidate.foldRaiseEV ? 'call' : 'fold';
+    }
+    return {opponentId:opponent.id, candidate, action:{seat:state.actor, kind, ...(kind === 'raise' ? {total:candidate.shoveTo} : {})}};
+  }
+
+  globalThis.RiverResponse = Object.freeze({evaluate, facingRaise});
+  if (typeof module === 'object' && module.exports) module.exports = globalThis.RiverResponse;
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  const response = typeof module === 'object' && module.exports ? require('./river-response.js') : globalThis.RiverResponse;
+
+  function choose(state, options, roll, profile, steps, isPolarBluff) {
+    if (state.street !== 'river' || state.board.length !== 5) return null;
+    const live = state.seats.filter(seat => !seat.folded);
+    if (live.length !== 2) return null;
+    const opponent = live.find(seat => seat.id !== state.actor);
+    if (options.call) {
+      const reply = response.facingRaise(state, options);
+      if (!reply) return null;
+      steps?.push({stage:'riverContinuation', opponentId:opponent.id, ...reply.candidate},
+        {stage:'selection', reason:'river-check-raise-response'});
+      return reply.action;
+    }
+    if (!options.check || !options.bet || !opponent.stack) return null;
+    const line = (state.events ?? []).filter(e => e.street === 'river' &&
+      ['check','bet','raise','call','fold'].includes(e.action));
+    if (line.length !== 1 || line[0].action !== 'check' || line[0].seat !== opponent.id) return null;
+
+    const cap = Math.min(options.maxTo, Math.max(options.minTo, opponent.stack));
+    const fractions = [0.35, 0.55, 0.75];
+    const escalation = profile.escalation ?? 0;
+    if (escalation > 0) fractions.push(1.25);
+    const sizes = fractions.map(f => Math.max(options.minTo, Math.min(cap, Math.round(state.pot * f * 2) / 2)));
+    const model = response.evaluate(state, opponent.id, sizes);
+    // Keep a style's overbet and bluff opportunities scarce. Within the
+    // available sizes compare the modeled payoff against closing the action.
+    let best = null;
+    let rate = 0;
+    for (const candidate of model.candidates) {
+      const oversize = candidate.total > state.pot && candidate.total > sizes[2];
+      const value = candidate.calledEquity > 0.5;
+      const allowed = !oversize || (roll < escalation && (value || Boolean(isPolarBluff?.())));
+      // One chip of predicted gain is the width of the marginal value mix.
+      const valueRate = Math.min(1, Math.max(0, candidate.delta) * profile.aggression / 0.5);
+      const betRate = value ? valueRate :
+        candidate.betterFold > 0 ? Math.min(valueRate, 0.05 * profile.semiBluff) : 0;
+      steps?.push({stage:'riverCandidate', ...candidate, value, allowed, betRate});
+      if (allowed && roll < betRate && (!best || candidate.ev > best.ev)) {
+        best = candidate;
+        rate = betRate;
+      }
+    }
+    steps?.push({stage:'riverComparison', model:model.model, opponentId:opponent.id, equity:model.equity,
+      checkEV:model.checkEV, chipBB:0.5, aggression:profile.aggression, semiBluff:profile.semiBluff,
+      escalation, bestTotal:best?.total ?? 0, bestDelta:best?.delta ?? 0, rate, roll},
+      {stage:'selection', reason:best ? 'river-bet-response-ev' : 'river-check-response-ev'});
+    return best ? {seat:state.actor, kind:'bet', total:best.total} : {seat:state.actor, kind:'check'};
+  }
+
+  globalThis.RiverPolicy = Object.freeze({choose});
+  if (typeof module === 'object' && module.exports) module.exports = globalThis.RiverPolicy;
+})();
+</script>
+<script>(() => {
+  'use strict';
+
   const ranges = typeof module === 'object' && module.exports ? require('./preflop-ranges.js') : globalThis.PreflopRanges;
   const styles = typeof module === 'object' && module.exports ? require('./opponent-styles.js') : globalThis.OpponentStyles;
   const rangeEquity = typeof module === 'object' && module.exports ? require('./range-equity.js') : globalThis.RangeEquity;
+  const valueRange = typeof module === 'object' && module.exports ? require('./value-range.js') : globalThis.ValueRange;
   const postflopOrder = [...ranges.positionsFor(9).slice(1), 'BTN'];
 
   function bettingHistory(s) {
@@ -4727,7 +5326,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
       if (event.seat === s.actor) actedAsRaiser = true;
     }
     const raises = raiser === null ? 0 : Math.max(1, fullRaises);
-    return { raises, callers, raiser, actedAsRaiser };
+    return { raises, fullRaises, callers, raiser, actedAsRaiser, minRaise };
   }
 
   // A fractional range shift mixes the hand classes at the edge of the chart.
@@ -4735,26 +5334,62 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     return Math.max(0, Math.min(1, (limit - tier) + atLimit));
   }
 
-  function unopenedPot(hand, position, limpers, profile) {
+  function neutralReraiseChance(tier, raiseLimit) {
+    return tier === 1 ? 1 : rangeChance(tier, raiseLimit, 0.7);
+  }
+
+  function coldCallSqueezeRisk(s, player, history, raiseLimit, steps) {
+    if (history.raises !== 1 || player.actedAt !== null) {
+      steps?.push({stage:'squeeze-risk', reason:'not-first-response-to-open', risk:0});
+      return 0;
+    }
+    const fullRaiseTo = s.currentBet + history.minRaise;
+    if (player.inStreet + player.stack < fullRaiseTo) {
+      steps?.push({stage:'squeeze-risk', reason:'cannot-match-full-raise', fullRaiseTo, risk:0});
+      return 0;
+    }
+    const behind = s.seats.filter(seat => seat !== player && !seat.folded && seat.actedAt === null &&
+      seat.inStreet + seat.stack >= fullRaiseTo).length;
+    if (!behind) {
+      steps?.push({stage:'squeeze-risk', reason:'no-full-raise-behind', fullRaiseTo, behind, risk:0});
+      return 0;
+    }
+    // Approximate the first squeeze with the neutral chart over uniform,
+    // independent holdings. Unseen opponents' profile settings remain private.
+    const combinations = ranges.combinationsByTier.reduce((total, count, tier) =>
+      total + count * neutralReraiseChance(tier, raiseLimit), 0);
+    const risk = 1 - (1 - combinations / 1326) ** behind;
+    steps?.push({stage:'squeeze-risk', reason:'neutral-reraise-range', fullRaiseTo, behind, combinations, risk});
+    return risk;
+  }
+
+  function unopenedPot(hand, position, limpers, profile, steps) {
     const blind = position === 'SB' || position === 'BB';
-    const cutoff = ranges.openThrough[position] - Math.min(limpers, 3) + profile.openOffset;
+    const chartOpenLimit = ranges.openThrough[position];
+    const limperPenalty = Math.min(limpers, 3);
+    const cutoff = chartOpenLimit - limperPenalty + profile.openOffset;
     const openChance = rangeChance(hand.tier, cutoff, 0.75);
     // Passive players can limp playable hands. Premium hands still enter with a raise.
     const raiseChance = hand.tier <= 3 ? openChance : Math.min(1, openChance * profile.aggression);
     const callCutoff = cutoff + (profile.limpOffset ?? 0);
     let playChance = Math.max(rangeChance(hand.tier, callCutoff, 0.75), raiseChance);
+    let overlimpChance = null;
     if (limpers && (hand.key.length === 2 || hand.key.endsWith('s'))) {
       // A pocket pair or suited hand can take a cheap flop behind limpers.
-      playChance = Math.max(playChance, 0.65 * rangeChance(hand.tier, callCutoff + 2, 1));
+      overlimpChance = 0.65 * rangeChance(hand.tier, callCutoff + 2, 1);
+      playChance = Math.max(playChance, overlimpChance);
     }
     const raiseTo = limpers ? 3 + limpers + Number(blind) : (blind ? 3 : 2.5);
+    steps?.push({stage:'opening-range', chartPosition:position, chartOpenLimit, limperPenalty,
+      openLimit:cutoff, callLimit:callCutoff, openChance, raiseChance, playChance, overlimpChance, raiseTo});
     return { raiseChance, playChance, raiseTo };
   }
 
-  function raisedPot(s, player, options, hand, history, profile) {
+  function raisedPot(s, player, options, hand, history, profile, steps) {
     const { raises, callers, raiser, actedAsRaiser } = history;
     const chart = raises === 1 ? ranges.versusOpen : raises === 2 ? ranges.versusThreeBet : ranges.versusFourBet;
-    const { raiseThrough, callThrough } = chart[ranges.chartPosition(raiser, s.seats)];
+    const chartPosition = ranges.chartPosition(raiser, s.seats);
+    const { raiseThrough, callThrough } = chart[chartPosition];
     const inPosition = postflopOrder.indexOf(player.position) > postflopOrder.indexOf(raiser);
     const matchedTo = player.inStreet + options.callAmount;
     // Exclude chips above this player's stack from the pots they could win by calling.
@@ -4771,7 +5406,8 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     if (price < 0.22) callLimit++;
     if (price < 0.10) callLimit = 12;
     const raiseLimit = Math.max(1, raiseThrough - sizePenalty);
-    let raiseChance = hand.tier === 1 ? 1 : rangeChance(hand.tier, raiseLimit, 0.7);
+    const baseRaiseChance = neutralReraiseChance(hand.tier, raiseLimit);
+    let raiseChance = baseRaiseChance;
     if (hand.tier > 2) {
       // An aggressive player sometimes reraises from the next tier outside the value range.
       const raiseAggression = profile.raiseAggression ?? profile.aggression;
@@ -4781,27 +5417,54 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     const playChance = hand.tier <= raiseLimit ? 1 : Math.max(raiseChance, rangeChance(hand.tier, callLimit, 0.75));
     const multiplier = raises === 1 ? (inPosition ? 3 : 4) : (inPosition ? 2.25 : 2.5);
     const raiseTo = s.currentBet * (multiplier + callers);
-    return { raiseChance, playChance, raiseTo, price };
+    steps?.push({stage:'defence-range', chartPosition, inPosition, matchedTo, contestablePot, price,
+      raiseThrough, callThrough, normalSize, sizePenalty, callLimit, raiseLimit, baseRaiseChance,
+      raiseChance, playChance, multiplier, raiseTo});
+    return { raiseChance, playChance, raiseTo, price, raiseLimit };
   }
 
-  function choose(s, options, roll, profile = styles.neutral) {
+  function choose(s, options, roll, profile = styles.neutral, steps) {
     const player = s.seats[s.actor];
     const hand = ranges.classify(player.cards);
     const history = bettingHistory(s);
+    steps?.push({stage:'starting-hand', position:player.position, handClass:hand.key, tier:hand.tier});
+    steps?.push({stage:'betting-history', ...history});
     if (player.position === 'SB' && !history.raises && !history.callers && options.call && !options.raise) {
       // Folded to the blinds with at most 1 BB effective: 0.5 BB buys a heads-up showdown.
+      steps?.push({stage:'selection', reason:'short-blind-showdown'});
       return { seat: player.id, kind: 'call' };
     }
-    const plan = history.raises ? raisedPot(s, player, options, hand, history, profile)
-      : unopenedPot(hand, ranges.chartPosition(player.position, s.seats), history.callers, profile);
-    if (options.raise && roll < plan.raiseChance) {
+    const plan = history.raises ? raisedPot(s, player, options, hand, history, profile, steps)
+      : unopenedPot(hand, ranges.chartPosition(player.position, s.seats), history.callers, profile, steps);
+    if (options.raise && plan.raiseChance > 0) {
       const opponents = s.seats.filter(seat => seat.id !== player.id && !seat.folded);
       const coveredTo = Math.max(...opponents.map(seat => seat.inStreet + seat.stack));
       const cap = Math.min(options.maxTo, Math.max(options.minTo, coveredTo));
       const proposed = plan.raiseTo >= cap / 2 ? cap : Math.round(plan.raiseTo * 2) / 2;
-      return { seat: player.id, kind: 'raise', total: Math.max(options.minTo, Math.min(cap, proposed)) };
+      const total = Math.max(options.minTo, Math.min(cap, proposed));
+      let raiseChance = plan.raiseChance;
+      if (hand.tier > 1 && (history.callers || history.raises) &&
+          (!history.raises || hand.tier <= plan.raiseLimit)) {
+        // Size the value component against people who voluntarily entered.
+        // An unopened chart and the extra tier of reraising bluffs serve
+        // different purposes and keep their own thresholds.
+        const invested = new Set(s.events.filter(event => event.action === 'call' || event.action === 'raise')
+          .map(event => event.seat));
+        const read = valueRange.assess(s, opponents.filter(seat => invested.has(seat.id)), total, 'raise');
+        raiseChance = valueRange.adjustRate(raiseChance, read.multiplier);
+        steps?.push(read);
+      }
+      steps?.push({stage:'raise-decision', roll, chartChance:plan.raiseChance, raiseChance});
+      if (roll < raiseChance) {
+        steps?.push({stage:'raise-size', coveredTo, cap, proposed, total});
+        steps?.push({stage:'selection', reason:'raise-threshold'});
+        return { seat: player.id, kind: 'raise', total };
+      }
     }
-    if (options.check) return { seat: player.id, kind: 'check' };
+    if (options.check) {
+      steps?.push({stage:'selection', reason:'free-check'});
+      return { seat: player.id, kind: 'check' };
+    }
     if (history.raises) {
       const equity = rangeEquity.forCall(s, options.callAmount);
       const closesBetting = options.callAmount === player.stack ||
@@ -4809,14 +5472,23 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
       // In a live pot the position/defence chart distinguishes hands that can
       // realize their showdown equity from marginal hands facing further bets.
       const realization = closesBetting ? 1 : 0.60 + 0.28 * plan.playChance;
-      const margin = equity * realization + profile.callPriceOffset - plan.price;
+      // Flatting below the value reraise range may lose access to the flop.
+      const squeezeRisk = !closesBetting && hand.tier > plan.raiseLimit
+        ? coldCallSqueezeRisk(s, player, history, plan.raiseLimit, steps) : 0;
+      const margin = equity * realization * (1 - squeezeRisk) + profile.callPriceOffset - plan.price;
       const callChance = Math.max(0, Math.min(1, 0.5 + margin / 0.15));
-      return { seat: player.id, kind: roll < callChance ? 'call' : 'fold' };
+      const kind = roll < callChance ? 'call' : 'fold';
+      steps?.push({stage:'call-equity', equity, price:plan.price, closesBetting, realization,
+        squeezeRisk, callPriceOffset:profile.callPriceOffset, margin, callChance});
+      steps?.push({stage:'selection', reason:kind === 'call' ? 'range-equity-call' : 'range-equity-fold'});
+      return { seat: player.id, kind };
     }
-    return { seat: player.id, kind: roll < plan.playChance ? 'call' : 'fold' };
+    const kind = roll < plan.playChance ? 'call' : 'fold';
+    steps?.push({stage:'selection', reason:kind === 'call' ? 'opening-play-threshold' : 'below-opening-threshold'});
+    return { seat: player.id, kind };
   }
 
-  globalThis.Preflop = Object.freeze({ choose });
+  globalThis.Preflop = Object.freeze({ revision:2, choose });
   if (typeof module === 'object' && module.exports) module.exports = globalThis.Preflop;
 })();
 </script>
@@ -4825,6 +5497,8 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
 
   const handReader = typeof module === 'object' && module.exports ? require('./postflop-hand.js') : globalThis.PostflopHand;
   const rangeEquity = typeof module === 'object' && module.exports ? require('./range-equity.js') : globalThis.RangeEquity;
+  const valueRange = typeof module === 'object' && module.exports ? require('./value-range.js') : globalThis.ValueRange;
+  const riverPolicy = typeof module === 'object' && module.exports ? require('./river-policy.js') : globalThis.RiverPolicy;
   const styles = typeof module === 'object' && module.exports ? require('./opponent-styles.js') : globalThis.OpponentStyles;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const overbetFraction = 1.25;
@@ -4897,37 +5571,98 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
       liveOpponent:opponents.length === 1 ? funded[0] : undefined};
   }
 
-  function riverBluffCandidate(hole, board, hand) {
+  function riverBluffCandidate(hole, board, hand, steps) {
     if (board.length !== 5 || (hand.made !== 'highCard' && (!hand.playsBoard || hand.boardCategory !== 0))) return false;
     const missed = handReader.analyze(hole, board.slice(0, 4));
-    if (missed.drawOuts >= 8) return true;
-    return hole.some(card => board.filter(publicCard => publicCard[1] === card[1]).length >= 3 &&
+    if (missed.drawOuts >= 8) {
+      steps?.push({ stage: 'riverBluffCandidate', missedOuts: missed.drawOuts, source: 'missed-draw' });
+      return true;
+    }
+    const highSuitBlocker = hole.some(card => board.filter(publicCard => publicCard[1] === card[1]).length >= 3 &&
       [...'AKQ'].find(rank => !board.includes(rank + card[1])) === card[0]);
+    steps?.push({ stage: 'riverBluffCandidate', missedOuts: missed.drawOuts, highSuitBlocker });
+    return highSuitBlocker;
   }
 
-  function polarHand(s, player, hand, made, context, equity) {
+  function polarHand(s, player, hand, made, context, equity, steps) {
     // Split-pot pressure and light multiway raises need different range estimates.
-    if (!context.liveOpponent || context.spr < overbetFraction) return null;
+    if (!context.liveOpponent || context.spr < overbetFraction) {
+      steps?.push({ stage: 'polar', role: null, liveHeadsUp: Boolean(context.liveOpponent), minimumSpr: overbetFraction });
+      return null;
+    }
     const value = made >= 0.42;
-    const bluff = riverBluffCandidate(player.cards, s.board, hand);
-    if (!value && !bluff) return null;
+    const bluff = riverBluffCandidate(player.cards, s.board, hand, steps);
+    if (!value && !bluff) {
+      steps?.push({ stage: 'polar', role: null, valueCandidate: value, bluffCandidate: bluff });
+      return null;
+    }
     const share = equity ?? rangeEquity.againstOpponent(s, context.liveOpponent.id);
-    if (value && share >= 0.80) return 'value';
-    return bluff && share <= 0.28 ? 'bluff' : null;
+    const role = value && share >= 0.80 ? 'value' : bluff && share <= 0.28 ? 'bluff' : null;
+    steps?.push({ stage: 'polar', role, valueCandidate: value, bluffCandidate: bluff, equity: share,
+      equitySource: equity === undefined ? 'opponent-range' : 'call-estimate', valueCutoff: 0.80, bluffCutoff: 0.28 });
+    return role;
   }
 
-  function wager(s, options, player, opponents, potAfterCall, fraction) {
+  function wager(s, options, player, opponents, potAfterCall, fraction, steps) {
     const target = s.currentBet + fraction * potAfterCall;
     const coveredTo = Math.max(...opponents.map(seat => seat.inStreet + seat.stack));
     const cap = Math.min(options.maxTo, Math.max(options.minTo, coveredTo));
-    const total = clamp(Math.round(target * 2) / 2, options.minTo, cap);
+    const roundedTo = Math.round(target * 2) / 2;
+    const total = clamp(roundedTo, options.minTo, cap);
+    steps?.push({ stage: 'wager', fraction, targetTo: target, roundedTo, coveredTo, capTo: cap, total });
     return { seat: player.id, kind: options.bet ? 'bet' : 'raise', total };
   }
 
-  function choose(s, options, roll, profile = styles.neutral) {
+  function allInAggressionMultiplier(s, options, player, opponents, potAfterCall, steps) {
+    const allIn = opponents.filter(seat => seat.stack === 0);
+    if (allIn.length === 0) return 1;
+    const baseline = 0.35;
+    const funded = opponents.filter(seat => seat.stack > 0);
+    if (s.board.length !== 5 || !options.bet || funded.length !== 1) {
+      steps?.push({ stage: 'sidePot', allIn: allIn.length, funded: funded.length, factor: baseline });
+      return baseline;
+    }
+
+    // A fold wins only the matched layers above the deepest all-in opponent.
+    const protectedLevel = Math.max(...allIn.map(seat => seat.totalIn));
+    const matchedLevel = Math.min(player.totalIn, funded[0].totalIn);
+    const sidePot = s.seats.reduce((sum, seat) =>
+      sum + Math.max(0, Math.min(seat.totalIn, matchedLevel) - protectedLevel), 0);
+    const factor = baseline + (1 - baseline) * sidePot / potAfterCall;
+    steps?.push({ stage: 'sidePot', allIn: allIn.length, funded: funded.length, protectedLevel, matchedLevel, sidePot, factor });
+    return factor;
+  }
+
+  function riverEquityWhenCalled(s, opponent, amount) {
+    // Use the range model's relative likelihood of a call at this price.
+    // This conditions on a call without estimating the chance of one.
+    const { actor, board, seats, street } = s;
+    const betPot = s.pot + amount;
+    const pot = betPot + amount;
+    const events = [
+      ...(s.events ?? []),
+      { seat:actor, street, action:'bet', amount, to:amount, pot:betPot },
+      { seat:opponent.id, street, action:'call', amount, to:amount, pot }
+    ];
+    return rangeEquity.againstOpponent({ actor, board, seats, street, currentBet:amount, pot, events }, opponent.id);
+  }
+
+  function selected(action, reason, steps) {
+    steps?.push({ stage: 'selection', reason });
+    return action;
+  }
+
+  function choose(s, options, roll, profile = styles.neutral, steps) {
     const player = s.seats[s.actor];
     const hand = handReader.analyze(player.cards, s.board);
-    if (hand.lockedChop) return { seat: player.id, kind: options.check ? 'check' : 'call' };
+    steps?.push({ stage: 'hand', made: hand.made, kicker: hand.kicker, category: hand.category,
+      boardCategory: hand.boardCategory, playsBoard: hand.playsBoard, fourFlush: hand.fourFlush,
+      fourStraight: hand.fourStraight, flushRank: hand.flushRank, lockedChop: hand.lockedChop,
+      nutQuadKicker: hand.nutQuadKicker });
+    if (hand.lockedChop) return selected({ seat: player.id, kind: options.check ? 'check' : 'call' }, 'locked-chop', steps);
+    const riverAction = riverPolicy.choose(s, options, roll, profile, steps,
+      () => riverBluffCandidate(player.cards, s.board, hand, steps));
+    if (riverAction) return riverAction;
     const opponents = s.seats.filter(seat => !seat.folded && seat.id !== player.id);
     const guaranteedRunout = options.callAmount === player.stack || opponents.every(seat => seat.stack === 0);
     const draw = drawCredit(hand, s.board.length, guaranteedRunout);
@@ -4938,6 +5673,11 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     const pot = s.seats.reduce((sum, seat) => sum + Math.min(callLevel, seat.totalIn), 0);
     const potAfterCall = pot + options.callAmount;
     const context = profile.escalation === undefined ? null : situation(s, player, opponents, options.callAmount, potAfterCall);
+    steps?.push({ stage: 'situation', madeStrength: made, drawCredit: draw, drawOuts: hand.drawOuts,
+      straightOuts: hand.straightOuts, flushOuts: hand.flushOuts, nutFlushDraw: hand.nutFlushDraw,
+      guaranteedRunout, opponents: opponents.length, potAfterCall,
+      inPosition: context?.inPosition ?? null, pending: context?.pending ?? null,
+      spr: context?.spr ?? null, leverage: context?.leverage ?? null });
     const extraOpponents = opponents.length - 1;
     const raisePressure = Math.min(2, Math.max(0, s.raises - 1));
     let continueRate = 1;
@@ -4951,55 +5691,102 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
         context.leverage * 0.025 - (context.spr < 1 ? 0.025 : 0), 0.05, 0.20) : 0.12;
       const realization = guaranteedRunout ? 1 : 1 - (5 - s.board.length) * discount;
       let realizedEquity = equity * realization;
+      let topPairRelief = 0;
       if (context && s.board.length === 3 && s.raises === 1 && opponents.length === 1 &&
           hand.made === 'topPair' && price <= 1 / 3) {
         // A made top pair can often reach showdown after calling once heads-up.
         // Reduce the future-street penalty only when raw equity leaves room to call.
-        realizedEquity += Math.min((equity - realizedEquity) / 2, Math.max(0, equity - price));
+        topPairRelief = Math.min((equity - realizedEquity) / 2, Math.max(0, equity - price));
+        realizedEquity += topPairRelief;
       }
       const margin = realizedEquity + profile.callPriceOffset - price;
       continueRate = clamp(0.5 + margin / 0.15, 0, 1);
+      steps?.push({ stage: 'callEquity', equity, price, discount, realization, topPairRelief, realizedEquity,
+        callPriceOffset: profile.callPriceOffset, margin, continueRate });
     }
     const polar = context && profile.escalation > 0 && (options.bet || options.raise)
-      ? polarHand(s, player, hand, made, context, equity) : null;
+      ? polarHand(s, player, hand, made, context, equity, steps) : null;
     if (polar && options.check && !context.inPosition && context.pending) {
       // Seeded sampling lets a strong out-of-position hand take the first leg
       // of a check-raise while keeping its ordinary betting strategy available.
       const trap = profile.escalation * (polar === 'value' ? 0.30 : 0.15);
-      if (roll < trap) return { seat: player.id, kind: 'check' };
-      roll = (roll - trap) / (1 - trap);
+      const hit = roll < trap;
+      const nextRoll = hit ? null : (roll - trap) / (1 - trap);
+      steps?.push({ stage: 'checkTrap', rate: trap, roll, hit, nextRoll });
+      if (hit) return selected({ seat: player.id, kind: 'check' }, 'check-trap', steps);
+      roll = nextRoll;
     }
     if (polar && options.raise && !context.inPosition && s.raises === 1 &&
         (s.events ?? []).findLast(event => event.street === s.street && event.seat === player.id)?.action === 'check') {
       const pressure = options.callAmount / potAfterCall;
       const checkRaise = profile.escalation * (polar === 'value' ? 0.40 : pressure <= 0.27 ? 0.10 : 0);
-      if (roll < checkRaise) return wager(s, options, player, opponents, potAfterCall, overbetFraction);
-      roll = (roll - checkRaise) / (1 - checkRaise);
+      const hit = roll < checkRaise;
+      const nextRoll = hit ? null : (roll - checkRaise) / (1 - checkRaise);
+      steps?.push({ stage: 'checkRaise', rate: checkRaise, price: pressure, roll, hit, nextRoll });
+      if (hit) {
+        return selected(wager(s, options, player, opponents, potAfterCall, overbetFraction, steps), 'check-raise', steps);
+      }
+      roll = nextRoll;
     }
-    if (options.call && !hand.nutQuadKicker && roll >= continueRate) return { seat: player.id, kind: 'fold' };
+    if (options.call && !hand.nutQuadKicker) {
+      const fold = roll >= continueRate;
+      steps?.push({ stage: 'continueGate', roll, continueRate, fold });
+      if (fold) return selected({ seat: player.id, kind: 'fold' }, 'continue-rate', steps);
+    }
 
-    const valueBet = clamp(madeHands[hand.made].bet + (made - madeHands[hand.made].strength), 0, 1);
-    const valueRaise = Math.max(0, (made - 0.31) * 1.6);
-    const semiBluff = draw * (options.check ? 1.1 : 0.6);
-    const multiplier = options.check ? profile.aggression : profile.raiseAggression ?? profile.aggression;
-    let aggression = (options.check ? valueBet : valueRaise) * multiplier + semiBluff * profile.semiBluff;
-    aggression /= 1 + 0.30 * extraOpponents + 0.65 * raisePressure;
-    if (options.raise) aggression *= continueRate;
-    // Players already all-in cannot be bluffed out of the main pot.
-    if (opponents.some(seat => seat.stack === 0) && made < 0.25) aggression *= 0.35;
     const potControl = context && s.board.length < 5 && made >= 0.14 && made < 0.42 && hand.drawOuts < 8
       ? context.leverage * (context.inPosition ? 0.23 : 0.38) : 0;
-    aggression *= 1 - potControl;
-    if ((options.bet || options.raise) && roll < aggression) {
-      const oversize = polar && roll < Math.min(aggression, 1) * profile.escalation * (polar === 'value' ? 0.50 : 0.35);
-      const fraction = oversize ? overbetFraction : made >= 0.42 ? 0.75 :
-        potControl < 0.18 && (made >= 0.25 || hand.drawOuts >= 8) ? 0.55 : 0.35;
-      return wager(s, options, player, opponents, potAfterCall, fraction);
+    const fraction = made >= 0.42 ? 0.75 :
+      potControl < 0.18 && (made >= 0.25 || hand.drawOuts >= 8) ? 0.55 : 0.35;
+    const valueBet = clamp(madeHands[hand.made].bet + (made - madeHands[hand.made].strength), 0, 1);
+    const valueRaise = Math.max(0, (made - 0.31) * 1.6);
+    const value = options.check ? valueBet : valueRaise;
+    let rangeFactor = 1;
+    if ((options.bet || options.raise) && value > 0 && hand.made !== 'highCard' && !hand.playsBoard &&
+        Number.isFinite(options.minTo) && Number.isFinite(options.maxTo)) {
+      const candidate = wager(s, options, player, opponents, potAfterCall, fraction);
+      const read = valueRange.assess(s, opponents, candidate.total, candidate.kind);
+      rangeFactor = read.multiplier;
+      steps?.push(read);
     }
-    return { seat: player.id, kind: options.check ? 'check' : 'call' };
+    const semiBluff = draw * (options.check ? 1.1 : 0.6);
+    const multiplier = options.check ? profile.aggression : profile.raiseAggression ?? profile.aggression;
+    const baseAggression = value * multiplier + semiBluff * profile.semiBluff;
+    let aggression = baseAggression;
+    aggression /= 1 + 0.30 * extraOpponents + 0.65 * raisePressure;
+    if (options.raise) aggression *= continueRate;
+    if (made < 0.25) aggression *= allInAggressionMultiplier(s, options, player, opponents, potAfterCall, steps);
+    aggression *= 1 - potControl;
+    const priorRate = clamp(aggression, 0, 1);
+    const valueFraction = baseAggression > 0 ? value * multiplier / baseAggression : 0;
+    const oddsMultiplier = 1 + (rangeFactor - 1) * valueFraction;
+    aggression = valueRange.adjustRate(priorRate, oddsMultiplier);
+    steps?.push({ stage: 'aggression', valueKind: options.check ? 'bet' : 'raise',
+      value, rangeFactor, valueMultiplier: multiplier, valueFraction, priorRate, oddsMultiplier,
+      semiBluff, semiBluffMultiplier: profile.semiBluff, extraOpponents, raisePressure,
+      appliedContinueRate: options.raise ? continueRate : null, potControl, rate: aggression, roll });
+    if ((options.bet || options.raise) && roll < aggression) {
+      if (polar) {
+        const oversizeRate = Math.min(aggression, 1) * profile.escalation * (polar === 'value' ? 0.50 : 0.35);
+        const oversize = roll < oversizeRate;
+        steps?.push({ stage: 'overbetGate', role: polar, roll, rate: oversizeRate, hit: oversize });
+        if (oversize) {
+          const large = wager(s, options, player, opponents, potAfterCall, overbetFraction, steps);
+          const valueBetInPosition = polar === 'value' && s.board.length === 5 && options.bet && context.inPosition;
+          if (!valueBetInPosition) return selected(large, 'overbet', steps);
+          const calledEquity = riverEquityWhenCalled(s, context.liveOpponent, large.total - player.inStreet);
+          const approved = calledEquity > 0.5;
+          steps?.push({ stage: 'riverOverbetValue', calledEquity, cutoff: 0.5, approved });
+          if (approved) return selected(large, 'overbet', steps);
+        }
+      }
+      return selected(wager(s, options, player, opponents, potAfterCall, fraction, steps), 'regular-wager', steps);
+    }
+    return selected({ seat: player.id, kind: options.check ? 'check' : 'call' },
+      options.check ? 'check-instead-of-wager' : hand.nutQuadKicker ? 'nut-quad-kicker' : 'call-after-continue', steps);
   }
 
-  globalThis.Postflop = Object.freeze({ choose });
+  globalThis.Postflop = Object.freeze({ choose, revision: 2 });
   if (typeof module === 'object' && module.exports) module.exports = globalThis.Postflop;
 })();
 </script>
@@ -5249,6 +6036,8 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   'use strict';
 
   const opponentStyles = typeof module === 'object' && module.exports ? require('./opponent-styles.js') : globalThis.OpponentStyles;
+  const opponentRange = typeof module === 'object' && module.exports ? require('./opponent-range.js') : globalThis.OpponentRange;
+  const riverReads = typeof module === 'object' && module.exports ? require('./river-reads.js') : globalThis.RiverReads;
   const playerProfiles = typeof module === 'object' && module.exports ? require('./player-profiles.js') : globalThis.PlayerProfiles;
   const preflopRanges = typeof module === 'object' && module.exports ? require('./preflop-ranges.js') : globalThis.PreflopRanges;
   const preflop = typeof module === 'object' && module.exports ? require('./preflop.js') : globalThis.Preflop;
@@ -5407,7 +6196,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     return values[0];
   }
 
-  // A stored seed reproduces this hand's deal and computer decisions.
+  // The seed reproduces the deal and the sequence of decision rolls.
   function random(s) {
     s.rng = (s.rng + 0x6D2B79F5) >>> 0;
     let value = s.rng;
@@ -5639,6 +6428,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
       }))
     };
     if (table.counts) s.lineupSeed = lineupSeed;
+    if (options.riverReads !== undefined) s.riverReads = riverReads.restore(options.riverReads, seatCount, handNumber - 1);
     // Hosted hands can use a secure deck source. Seeded local hands remain reproducible.
     s.deck = deckFor(s, options.randomDeckIndex);
     if (opening?.heroCards) s.deck = reserveHeroCards(s.deck, opening.heroCards, (seatCount - dealer - 1) % seatCount, seatCount);
@@ -5728,20 +6518,33 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   }
 
   function computerChoice(s, options) {
-    const variation = random(s);
+    const roll = random(s);
     const {actor, board, currentBet, dealer, events, pot, raises, seats, street} = s;
     const player = seats[actor];
-    const decision = s.version < 7 ? s : {
-      actor, board, currentBet, dealer, events, pot, raises, street,
+    const decision = {
+      actor, board, currentBet, dealer, events, pot, raises, street, riverReads:s.riverReads,
       seats: seats.map(({id, position, stack, startStack, inStreet, totalIn, folded, actedAt}) => ({
         id, position, stack, startStack, inStreet, totalIn, folded, actedAt,
         ...(id === actor ? {cards:player.cards} : {})
       }))
     };
-    if (player.style === 'GTO') return gtoPolicy.choose(decision, options, variation);
+    const policy = player.style === 'GTO' ? 'gto' : street === 'preflop' ? 'preflop' : 'postflop';
+    const strategy = policy === 'gto' ? gtoPolicy : policy === 'preflop' ? preflop : postflop;
     const style = player.policy ?? opponentStyles.byName[player.style];
-    if (street === 'preflop') return preflop.choose(decision, options, variation, style);
-    return postflop.choose(decision, options, variation, style);
+    const steps = [];
+    if (policy !== 'gto') {
+      for (const seat of decision.seats) {
+        if (seat.id !== actor && !seat.folded)
+          steps.push({stage:'opponentRange', ...opponentRange.describe(decision, seat.id)});
+      }
+    }
+    const action = strategy.choose(decision, options, roll, style, steps);
+    return {
+      action, trace:{
+        seq:events.length, seat:actor, policy, revision:strategy.revision ?? 1, roll,
+        potBB:pot, stackBB:player.stack, legal:{...options}, steps
+      }
+    };
   }
 
   function settle(s, showdown) {
@@ -5804,7 +6607,10 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     const s = copy(current);
     if (s.phase === 'opponent') {
       const options = legal(s);
-      return applyAction(s, computerChoice(s, options), options, observe);
+      const {action, trace} = computerChoice(s, options);
+      const next = applyAction(s, action, options, observe);
+      next.decisionTraces = {version:1, entries:[...(s.decisionTraces?.entries ?? []), trace]};
+      return next;
     }
     if (s.phase !== 'deal') throw new RangeError('等待玩家行动或下一手');
     if (s.street === 'river') return settle(s, true);
@@ -5844,8 +6650,15 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     if (!canNext(s)) throw new RangeError('对手筹码已用尽，本桌已结束');
     const { seed } = options;
     const setup = {config: s.config, seed, lineupSeed: s.lineupSeed, handNumber: s.handNumber + 1};
-    if (s.config.scenario?.seatCounts) return create({...setup, player:s.version >= 6 ? s.seats[s.hero] : undefined});
-    const hand = {...setup, lineup: s.version >= 6 ? s.seats : undefined, lineupVersion: s.version};
+    if (s.config.scenario?.seatCounts) {
+      const nextHand = create({...setup, player:s.version >= 6 ? s.seats[s.hero] : undefined});
+      // Variable-size presets keep shared seats in place and add/remove seats at the end.
+      const reads = Object.entries(riverReads.afterHand(s) ?? {}).filter(([id]) => Number(id) < nextHand.seats.length);
+      if (reads.length) nextHand.riverReads = structuredClone(Object.fromEntries(reads));
+      return nextHand;
+    }
+    const hand = {...setup, lineup: s.version >= 6 ? s.seats : undefined, lineupVersion: s.version,
+      riverReads:riverReads.afterHand(s)};
     if (s.config.scenario) return create(hand);
     const {startingStack, aiRebuyBelow} = s.config;
     const topUps = s.seats.map(p => {
@@ -5877,6 +6690,25 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     };
   }
 
+  function decisionHistory(s) {
+    if (s.phase !== 'result') return [];
+    const traces = new Map((s.decisionTraces?.entries ?? []).map(entry => [entry.seq, entry]));
+    const board = [];
+    const history = [];
+    for (const event of s.events) {
+      if (event.action === 'deal') board.push(...event.cards);
+      if (event.seat === null || event.seat === s.hero || !['fold','check','call','bet','raise'].includes(event.action)) continue;
+      const {position, style, cards} = s.seats[event.seat];
+      history.push({
+        seq:event.seq, seat:event.seat, street:event.street, position, style,
+        board:board.slice(), holeCards:cards.slice(),
+        action:{kind:event.action, amountBB:event.amount, totalBB:event.to},
+        trace:structuredClone(traces.get(event.seq) ?? null)
+      });
+    }
+    return history;
+  }
+
   function record(s) {
     // The blind header describes real chip denominations. Action amounts and seat balances use BB.
     const table = structuredClone(s.config);
@@ -5891,7 +6723,57 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
         ...(p.policy === undefined ? {} : {policy: {...p.policy}}),
         holeCards: p.cards.slice(), stack: p.stack, totalIn: p.totalIn, folded: p.folded
       })),
-      events: s.events.map(e => ({ ...e, cards: e.cards.slice() })), outcome: s.outcome ? structuredClone(s.outcome) : null
+      events: s.events.map(e => ({ ...e, cards: e.cards.slice() })), outcome: s.outcome ? structuredClone(s.outcome) : null,
+      ...(s.decisionTraces ? {decisionTraces:structuredClone(s.decisionTraces)} : {}),
+      ...(s.riverReads ? {riverReads:structuredClone(s.riverReads)} : {})
+    };
+  }
+
+  function traceIndex(saved) {
+    const traces = saved.decisionTraces;
+    if (traces?.version !== 1 || !Array.isArray(traces.entries) || traces.entries.length > saved.events.length) return new Map();
+    const index = new Map();
+    for (const entry of traces.entries) {
+      if (!Number.isSafeInteger(entry?.seq) || entry.seq < 0 || entry.seq >= saved.events.length) continue;
+      index.set(entry.seq, index.has(entry.seq) ? null : entry);
+    }
+    return index;
+  }
+
+  function restoreTrace(entry, s, event) {
+    if (!entry || s.phase !== 'opponent' || entry.seat !== s.actor) return null;
+    const player = s.seats[s.actor];
+    const expectedPolicy = player.style === 'GTO' ? 'gto' : s.street === 'preflop' ? 'preflop' : 'postflop';
+    const {seq, seat, policy, revision, roll, potBB, stackBB, legal:options, steps} = entry;
+    if (policy !== expectedPolicy || !Number.isSafeInteger(revision) || revision < 1 ||
+        roll !== random({rng:s.rng}) || potBB !== s.pot || stackBB !== player.stack) return null;
+
+    const actions = ['fold','check','call','bet','raise'];
+    const amounts = ['callAmount','minTo','maxTo'];
+    if (!options || !actions.every(kind => typeof options[kind] === 'boolean') ||
+        !amounts.every(name => validChips(options[name])) || !actions.includes(event.action) || !options[event.action]) return null;
+    if (event.action === 'call' && event.amount !== options.callAmount) return null;
+    if ((event.action === 'bet' || event.action === 'raise') && (event.to < options.minTo || event.to > options.maxTo)) return null;
+
+    if (!Array.isArray(steps) || steps.length > 32) return null;
+    const selection = steps.at(-1);
+    if (policy === 'gto' ? steps.length !== 0 :
+      selection?.stage !== 'selection' || typeof selection.reason !== 'string') return null;
+    // A range summary contains distributions and a bounded list of public observations.
+    // Older scalar-only traces use the same envelope and keep their original fields.
+    const validField = (value, depth) => {
+      if (value === null || typeof value === 'boolean' || Number.isFinite(value)) return true;
+      if (typeof value === 'string') return value.length <= 256;
+      if (!value || typeof value !== 'object' || depth >= 6) return false;
+      const fields = Object.entries(value);
+      return fields.length <= Math.max(48, s.events.length) &&
+        fields.every(([key, child]) => key.length <= 64 && validField(child, depth + 1));
+    };
+    if (!steps.every(step => step && typeof step.stage === 'string' && validField(step, 0))) return null;
+    return {
+      seq, seat, policy, revision, roll, potBB, stackBB,
+      legal:Object.fromEntries([...actions, ...amounts].map(name => [name, options[name]])),
+      steps:structuredClone(steps)
     };
   }
 
@@ -5908,13 +6790,17 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
         throw new RangeError('旧记录缺少有效的逐席牌风');
       saved = {...saved, version: 5, config: {...saved.config, aiRebuyBelow: defaultRebuy}};
     }
+    const tracesByEvent = traceIndex(saved);
+    const restoredTraces = [];
     let s = create({ config: saved.config, seed: saved.seed, lineupSeed: saved.lineupSeed, dealer: saved.dealer, handNumber: saved.handNumber,
       stacks: saved.seats.map(p => p.startStack), topUps: saved.seats.map(p => p.topUp),
-      lineup: saved.version >= 6 ? saved.seats : undefined, lineupVersion: saved.version }, observe);
+      lineup: saved.version >= 6 ? saved.seats : undefined, lineupVersion: saved.version, riverReads:saved.riverReads }, observe);
     afterStep?.(s);
     while (s.events.length < saved.events.length) {
       if (s.phase === 'result') throw new RangeError('结算后存在额外操作');
       const e = saved.events[s.events.length];
+      const trace = restoreTrace(tracesByEvent.get(s.events.length), s, e);
+      if (trace) restoredTraces.push(trace);
       s = s.phase === 'deal' ? advance(s, observe) : apply(s, { seat: e.seat, kind: e.action, total: e.to }, observe);
       afterStep?.(s);
     }
@@ -5926,7 +6812,9 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
       const keys = Object.keys(expected);
       return keys.length === Object.keys(given).length && keys.every(key => matches(expected[key], given[key]));
     }
-    if (!matches(record(s), saved)) throw new RangeError('牌局记录与实际行动不符');
+    const {decisionTraces, ...savedHand} = saved;
+    if (!matches(record(s), savedHand)) throw new RangeError('牌局记录与实际行动不符');
+    if (restoredTraces.length) s.decisionTraces = {version:1, entries:restoredTraces};
     return s;
   }
 
@@ -5970,7 +6858,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   }
 
   globalThis.Hand = Object.freeze({ config, sameConfig, seatNames, aiRebuyOptions, scenarioHands, scenarioPositions,
-    create, canNext, finishFolded, next, legal, act, advance, apply, view, record, restore, replay });
+    create, canNext, finishFolded, next, legal, act, advance, apply, view, decisionHistory, record, restore, replay });
 })();
 </script>
 <script>(() => {
@@ -5978,7 +6866,7 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
 
   const commonJS = typeof module === 'object' && module.exports;
   if (commonJS) require('./hand.js');
-  const { Hand } = globalThis;
+  const { Hand, RiverReads } = globalThis;
   const secureRandom = commonJS ? require('node:crypto').webcrypto : globalThis.crypto;
   const wordRange = 2 ** 32;
 
@@ -6094,18 +6982,30 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
 
   function deal(room, time) {
     const prior = room.hand;
+    let riverReads;
+    if (prior) {
+      // A timeout or forced departure is not a deliberate response to a wager.
+      // A completed observation earlier on the river still counts.
+      const observed = RiverReads.afterHand({...prior, events:room.voluntaryEvents ?? prior.events});
+      if (observed) {
+        riverReads = {...observed};
+        // Vacated human seats will be occupied by bots on this deal.
+        for (const seat of room.departed) delete riverReads[seat];
+      }
+    }
     const topUps = prior?.seats.map(seat => seat.stack === 0 ? startingStack : 0);
     const lineup = avatars.map((avatar, seat) => ({ avatar,
       name: room.members.get(seat)?.name ?? (seat === 0 ? '黑豹' : Hand.seatNames[seat]),
       style: tableConfig.styles[seat - 1],
     }));
     const hand = Hand.create({ config: tableConfig, lineup, lineupVersion: 7,
-      seed: randomWord(), randomDeckIndex: randomIndex,
+      seed: randomWord(), randomDeckIndex: randomIndex, riverReads,
       handNumber: prior ? prior.handNumber + 1 : 1,
       dealer: prior ? (prior.dealer + 1) % seatCount : randomIndex(seatCount),
       ...(prior ? { topUps, stacks: prior.seats.map(seat => seat.stack + topUps[seat.id]) } : {}),
     });
     room.departed.clear();
+    room.voluntaryEvents = null;
     commit(room, hand, time);
   }
 
@@ -6118,8 +7018,11 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
     const hand = room.hand;
     let next;
     if (hand.phase === 'deal') next = Hand.advance(hand);
-    else if (room.departed.has(hand.actor)) next = applyAction(hand, 'fold');
-    else if (room.members.has(hand.actor)) next = applyAction(hand, Hand.legal(hand).check ? 'check' : 'fold');
+    else if (room.departed.has(hand.actor) || room.members.has(hand.actor)) {
+      if (hand.street === 'river') room.voluntaryEvents ??= hand.events;
+      const check = !room.departed.has(hand.actor) && Hand.legal(hand).check;
+      next = applyAction(hand, check ? 'check' : 'fold');
+    }
     else next = Hand.advance({ ...hand, phase: 'opponent' });
     commit(room, next, time);
   }
@@ -20268,6 +21171,175 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 </script>
 <script>(() => {
   'use strict';
+
+  const streets = { preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌' };
+  const byLength = { 3:'翻牌', 4:'转牌', 5:'河牌' };
+  const actions = { fold:'弃牌', check:'过牌', call:'跟注', bet:'下注', raise:'加注' };
+  const made = { highCard:'高牌', board:'公牌成牌', underpair:'小口袋对子', bottomPair:'底对',
+    middlePair:'中对', topPair:'顶对', overpair:'超对', twoPair:'两对', trips:'三条', straight:'顺子',
+    flush:'同花', fullHouse:'葫芦', quads:'四条', straightFlush:'同花顺' };
+  const selections = {
+    'short-blind-showdown':'跟到摊牌', 'raise-threshold':'达到翻前加注阈值', 'free-check':'可以免费过牌',
+    'range-equity-call':'范围权益通过跟注判断', 'range-equity-fold':'范围权益未通过跟注判断',
+    'opening-play-threshold':'达到入池阈值', 'below-opening-threshold':'低于入池阈值',
+    'locked-chop':'公共牌锁定平分', 'continue-rate':'落在弃牌区间', 'call-after-continue':'跟注继续',
+    'nut-quad-kicker':'持公共四条的最大踢脚', 'regular-wager':'选中常规下注或加注',
+    'check-instead-of-wager':'落在过牌区间', 'overbet':'选中超池下注', 'check-raise':'选中过牌加注',
+    'check-trap':'保留过牌后反加的机会', 'river-bet-response-ev':'根据对手响应及动作 EV 选中下注',
+    'river-check-response-ev':'比较下注与过牌后选择过牌', 'river-check-raise-response':'按对方实际加注额比较继续动作'
+  };
+  const percent = n => (n * 100).toFixed(1) + '%';
+  const bb = n => Number(n.toFixed(3)) + ' BB';
+  const num = Number.isFinite;
+  const suits = { s:'♠', h:'♥', d:'♦', c:'♣' };
+  const cardName = c => c[0] + suits[c[1]];
+  const metric = (label, n, format) => num(n) ? label + ' ' + format(n) : '';
+  const line = (...fields) => fields.filter(Boolean).join(' · ');
+  const records = items => Array.isArray(items) ? items.filter(item => item && typeof item === 'object') : [];
+
+  function callingHands(label, groups) {
+    const examples = Object.entries(groups ?? {}).filter(([, p]) => num(p) && p > 0)
+      .sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([hand, p]) => hand + ' ' + percent(p));
+    return examples.length ? label + '（占全部机会）· ' + examples.join('、') : '';
+  }
+
+  function actionText(kind, amount, to) {
+    const label = actions[kind] ?? kind;
+    if (kind === 'raise' && num(to)) return label + '至 ' + bb(to);
+    if (kind === 'bet' && num(to)) return label + ' ' + bb(to);
+    if (kind === 'call' && num(amount)) return label + ' ' + bb(amount);
+    return label;
+  }
+
+  function observationText(event, street) {
+    if (!event.action) return '';
+    const role = { 'first-observed':'先过', 'after-check':'随后过牌', 'closes-street':'过牌收尾' };
+    if (event.action === 'check') return street + ' ' + (role[event.checkRole] ?? '过牌');
+    if (event.action === 'call' && num(event.to)) return street + ' 跟至 ' + bb(event.to);
+    return street + ' ' + actionText(event.action, null, event.to);
+  }
+
+  function readText(step) {
+    const history = [
+      ...records(step.evidence?.preflop).map(e => observationText(e, '翻前')),
+      ...records(step.evidence?.postflop).map(e => observationText(e, byLength[e.length] ?? ''))
+    ].filter(Boolean);
+    const groups = Object.entries(step.made ?? {}).filter(([key, p]) => made[key] && num(p) && p > 0)
+      .sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const rows = [];
+    if (history.length) rows.push(history.join(' → '));
+    if (groups.length) {
+      rows.push('占比最高的牌型 · ' + groups.map(([key, p]) => made[key] + ' ' + percent(p)).join('、'));
+      const d = step.draws ?? {};
+      if (d.oneToSevenOuts > 0 || d.eightPlusOuts > 0)
+        rows.push(line(metric('1–7 张补牌', d.oneToSevenOuts, percent), metric('8 张以上补牌', d.eightPlusOuts, percent)));
+    } else if (Array.isArray(step.preflopTiers) && step.preflopTiers.length === 13) {
+      const groups = [1, 4, 7, 10].map(low => {
+        const mass = step.preflopTiers.slice(low, low + 3).reduce((sum, p) => sum + p, 0);
+        return metric(low + '–' + (low + 2) + ' 档', mass, percent);
+      });
+      rows.push('起手牌档（1 最强）· ' + line(...groups));
+    }
+    return rows;
+  }
+
+  function describe(entry, seats) {
+    const { trace, action } = entry;
+    const title = line(streets[entry.street], line(entry.position, seats[entry.seat]?.name),
+      actionText(action.kind, action.amountBB, action.totalBB));
+    const lines = [], opponents = [], candidates = [];
+    if (entry.holeCards?.length === 2) lines.push('行动者底牌 ' + entry.holeCards.map(cardName).join(' '));
+    const board = entry.board?.length ? '公共牌 ' + entry.board.map(cardName).join(' ') : '';
+    if (board) lines.push(board);
+    if (!trace) {
+      lines.push('这一步仅保存了实际动作。');
+      return {title, lines, opponents, candidates};
+    }
+    if (trace.policy === 'gto') {
+      lines.push('GTO 单街近似策略 · 版本 ' + trace.revision);
+      return {title, lines, opponents, candidates};
+    }
+    lines.push(line(entry.style && '牌风 ' + entry.style, metric('行动前底池', trace.potBB, bb), metric('后手', trace.stackBB, bb)));
+    for (const step of records(trace.steps)) {
+      if (step.stage === 'opponentRange') {
+        opponents.push({ title:line(step.position, seats[step.seat]?.name, num(step.comboCount) && step.comboCount + ' 个候选组合'),
+          lines:readText(step) });
+      } else if (step.stage === 'starting-hand' || step.stage === 'hand') {
+        lines.push(step.handClass ? '起手牌 ' + step.handClass + ' · 第 ' + step.tier + ' 档' :
+          made[step.made] ? '当时成牌 · ' + made[step.made] : '');
+      } else if (step.stage === 'call-equity' || step.stage === 'callEquity') {
+        lines.push(line(metric('范围权益', step.equity, percent), metric('跟注价格', step.price, percent),
+          metric('权益兑现率', step.realization, percent)));
+      } else if (step.stage === 'riverComparison') {
+        lines.push(line(metric('范围权益', step.equity, percent), metric('过牌 EV', step.checkEV, bb),
+          step.bestTotal > 0 && metric('选中下注相对过牌', step.bestDelta, bb)));
+      } else if (step.stage === 'riverCandidate') {
+        const counts = step.counts;
+        candidates.push({
+          title:line(metric('下注', step.total, bb), metric('估计 EV', step.ev, bb), metric('相对过牌', step.delta, bb)),
+          lines:[line(metric('预计弃牌', step.fold, percent), metric('跟注', step.call, percent), metric('反加', step.raise, percent)),
+            line(metric('全部机会中差牌跟', step.worseCall, percent), metric('好牌跟', step.betterCall, percent),
+              metric('平手跟', step.tieCall, percent)), metric('被跟时权益', step.calledEquity, percent),
+            callingHands('较差的跟注牌', step.topWorseCalls), callingHands('较强的跟注牌', step.topBetterCalls),
+            num(counts?.opportunities) && line('该对手同类机会 ' + counts.opportunities + ' 次',
+              num(counts.fold) && num(counts.call) && num(counts.raise) && '弃 ' + counts.fold + ' / 跟 ' + counts.call + ' / 加 ' + counts.raise),
+            step.allowed === false ? '本次牌风抽样排除了这个尺寸' : metric('下注阈值', step.betRate, percent)]
+        });
+      } else if (step.stage === 'riverContinuation') {
+        lines.push(line(metric('对手加注至', step.raiseTo, bb), metric('对反加范围的权益', step.raiseEquity, percent)));
+        lines.push(line(metric('弃牌 EV', step.foldRaiseEV, bb), metric('跟注 EV', step.callRaiseEV, bb),
+          metric('再加注 EV', step.shoveRaiseEV, bb)) + '（从最初可过牌时计）');
+      } else if (step.stage === 'valueRange') {
+        lines.push(line(metric('候选下注至', step.targetBB, bb),
+          metric(step.measure === 'showdown-equity' ? '假设被跟的摊牌权益' : '假设被跟的当前牌力份额', step.share, percent)));
+      } else if (step.stage === 'aggression') {
+        lines.push(metric(step.valueKind === 'raise' ? '加注阈值' : '下注阈值', step.rate, percent));
+      } else if (step.stage === 'selection' && selections[step.reason]) {
+        lines.push('选中依据 · ' + selections[step.reason]);
+      }
+    }
+    lines.push('策略版本 ' + trace.revision + (num(trace.roll) ? ' · 随机取值 ' + trace.roll.toFixed(4) : ''));
+    return { title, lines:lines.filter(Boolean), opponents, candidates };
+  }
+
+  function render(target, history, seats) {
+    const create = (tag, text, cls) => {
+      const el = target.ownerDocument.createElement(tag);
+      if (text) el.textContent = text;
+      if (cls) el.className = cls;
+      return el;
+    };
+    function block(parent, title, rows) {
+      const group = create('div', '', 'review-read');
+      group.append(create('strong', title), ...rows.filter(Boolean).map(row => create('p', row)));
+      parent.append(group);
+    }
+    const nodes = history.map(entry => {
+      const view = describe(entry, seats);
+      const details = create('details', '', 'review-action');
+      details.append(create('summary', view.title), ...view.lines.map(row => create('p', row)));
+      for (const read of view.opponents) block(details, '对手范围 · ' + read.title, read.lines);
+      for (const bet of view.candidates) block(details, bet.title, bet.lines);
+      if (entry.trace && entry.trace.steps?.length) {
+        const raw = create('details', '', 'review-raw');
+        raw.append(create('summary', '当时记录的全部输入与分支'));
+        raw.addEventListener('toggle', () => {
+          if (raw.open && raw.childElementCount === 1) raw.append(create('pre', JSON.stringify(entry.trace, null, 2)));
+        });
+        details.append(raw);
+      }
+      return details;
+    });
+    target.replaceChildren(...(nodes.length ? nodes : [create('p', '本手没有电脑行动记录。')]));
+  }
+
+  globalThis.DecisionReview = Object.freeze({ render, describe });
+  if (typeof module === 'object' && module.exports) module.exports = globalThis.DecisionReview;
+})();
+</script>
+<script>(() => {
+  'use strict';
   const byId = id => document.getElementById(id);
   const saveKeys = {standard:'onehands.simulation.v2', scenario:'onehands.scenario.v1'};
   const historyLimit = 20;
@@ -20925,6 +21997,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (reviewedHand?.handId !== hand.handId) {
       HandReplayView.close();
       byId('replay-error').hidden = true;
+    }
+    if (reviewedHand !== hand) {
+      DecisionReview.render(byId('decision-review'), Hand.decisionHistory(hand), state.seats);
     }
     reviewedHand = hand;
     const scenarioHand = state.config.gameMode === 'scenario';
