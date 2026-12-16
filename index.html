@@ -2465,6 +2465,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 </style>
   <style>.practice-panel {
   width:min(100%,520px);
+  height:min(100%,740px);
   min-width:0;
   overflow:clip;
 }
@@ -2566,8 +2567,17 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 #practice-saved[data-selected] small {border-color:#cfb276;color:var(--gold);}
 #practice-save {color:var(--gold);text-decoration:none;}
-#practice-form {display:flex;flex-direction:column;min-width:0;min-height:0;margin:0;}
-.practice-fields {padding:0 14px;min-height:0;}
+/* The action row stays outside the scroller even when a draft gains fields. */
+#practice-form {
+  display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+  height:100%;margin:0;
+}
+.practice-scroll,.practice-fields {
+  display:flex;flex-direction:column;min-width:0;min-height:0;
+}
+.practice-scroll {overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+.practice-intro,.practice-field {flex:none;}
+.practice-fields {flex:1 0 auto;justify-content:space-evenly;padding:0 14px;}
 .practice-field {
   position:relative;
   display:flow-root;
@@ -2630,47 +2640,35 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 #practice-form #practice-depths {min-height:44px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--jade);cursor:pointer;}
 #practice-previous-depths button {border-style:dashed;color:#e7d7b3;}
 .practice-actions {
-  margin-top:auto;
-  padding:10px 14px 14px;
-  border-top:1px solid var(--line);
-  background:var(--form-well);
+  min-width:0;padding:10px 14px 12px;
+  border-top:1px solid var(--line);background:var(--form-well);
 }
-.practice-summary {
-  margin:0 0 8px;
-  text-align:center;
-  color:var(--gold);
-  font:650 12px/1.35 var(--sans);
-  overflow-wrap:anywhere;
+.practice-summaries {display:grid;gap:4px;margin-bottom:9px;font:600 12px/1.35 var(--sans);}
+.practice-summaries p {
+  display:flex;gap:8px;align-items:baseline;justify-content:center;
+  margin:0;color:var(--gold);overflow-wrap:anywhere;text-wrap:balance;word-break:keep-all;
 }
-.practice-start-actions {display:grid;gap:7px;}
-.practice-start-actions:has(.practice-resume:not([hidden])) {grid-template-columns:1fr 1.15fr;}
+.practice-summaries strong {flex:none;font-weight:700;}
+#practice-previous,#practice-replace {color:var(--muted);font-weight:500;}
+#practice-previous[hidden] + p strong {display:none;}
+.practice-summaries:has(#practice-previous:not([hidden])) p {justify-content:flex-start;}
+.practice-start-actions {display:grid;gap:8px;grid-auto-rows:56px;}
+.practice-start-actions:has(.practice-resume:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);}
 .practice-start,.practice-resume {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  min-height:44px;
-  min-width:0;
-  text-align:start;
+  display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;
 }
-.practice-start {justify-content:center;gap:12px;font-size:16px;}
+.practice-start {gap:8px;font-size:16px;}
 .practice-start [aria-hidden] {font:23px/1 var(--sans);}
-@media(max-width:365px) {
+.practice-resume {
+  flex-direction:column;gap:3px;padding:4px;
+  border:1px solid var(--form-edge);border-radius:10px;background:var(--form-face);
+  color:var(--paper);font:650 15px/1.2 var(--sans);
+}
+.practice-resume:hover {background:var(--form-highlight);}
+.practice-resume small {color:var(--muted);font:500 12px/1.25 var(--sans);text-align:center;}
+@media(max-width:380px) {
   .practice-start-actions:has(.practice-resume:not([hidden])) .practice-start [aria-hidden] {display:none;}
 }
-.practice-resume {
-  flex-direction:column;
-  justify-content:center;
-  gap:3px;
-  padding:6px 10px;
-  border:1px solid #8fa18180;
-  border-radius:7px;
-  background:var(--form-face);
-  color:var(--paper);
-  font:650 13px/1.2 var(--sans);
-}
-.practice-resume:hover {background:#324b38;}
-.practice-resume small {color:var(--muted);text-align:end;font:500 11px/1.25 var(--sans);overflow-wrap:anywhere;}
 .practice-panel :is(button,input,select):focus-visible,.lobby-modes a:focus-visible {
   outline:2px solid var(--gold);
   outline-offset:2px;
@@ -2728,9 +2726,15 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 #practice-library-dialog .practice-plan-actions button:hover {background:#52624a51;}
 
+@media (orientation:landscape) and (min-width:560px) {
+  .practice-scroll {display:contents;}
+  .practice-intro,.practice-fields {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+  .practice-intro {display:flex;flex-direction:column;justify-content:safe center;}
+}
 @media (min-width:740px) and (orientation:landscape) and (min-height:541px) {
-  .practice-panel {display:grid;grid-template-columns:.85fr 1.15fr;width:min(100%,950px);}
-  .practice-intro {display:flex;flex-direction:column;justify-content:center;padding:clamp(17px,2.5vw,32px);border-bottom:0;border-right:1px solid var(--line);}
+  .practice-panel {width:min(100%,950px);height:min(100%,600px);}
+  #practice-form {grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);}
+  .practice-intro {grid-area:1 / 1 / -1;padding:clamp(17px,2.5vw,32px);border-bottom:0;border-right:1px solid var(--line);}
   .practice-heading {flex-wrap:wrap;}
   .practice-heading h1 {font-size:clamp(28px,3vw,38px);}
   .practice-examples {grid-template-columns:1fr;gap:10px;margin:20px 0 10px;}
@@ -2748,55 +2752,55 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   .practice-examples button small {display:block;font:500 13px/1.4 var(--sans);color:var(--muted);}
   .practice-examples button[aria-pressed=true]::after {top:10px;right:12px;font-size:16px;}
   .practice-fields,.practice-actions {padding-inline:clamp(18px,3vw,32px);}
-  .practice-fields {padding-block:10px;}
+  .practice-fields {grid-area:1 / 2;padding-block:10px;}
   .practice-field {padding-block:18px;}
-  .practice-actions {padding-block:16px 22px;}
-  .practice-summary {font-size:14px;margin-bottom:12px;}
+  .practice-actions {grid-area:2 / 2;padding-block:16px 22px;}
+  .practice-summaries {font-size:14px;margin-bottom:12px;}
   .practice-options button {font-size:14px;}
   .practice-help {font-size:13px;}
 }
-@media (min-width:660px) and (orientation:landscape) and (max-height:540px) {
-  .practice-panel {
-    display:grid;
-    grid-template-columns:.8fr 1.2fr;
-    grid-template-rows:minmax(0,1fr) auto;
-    width:min(100%,890px);
-    height:max(238px,100svh - 138px);
-  }
+@media (orientation:landscape) and (min-width:560px) and (max-height:540px),
+       (orientation:landscape) and (min-width:560px) and (max-width:739px) {
+  .practice-panel {width:min(100%,890px);}
+  #practice-form {grid-template-columns:minmax(244px,.83fr) minmax(0,1.17fr);}
   .practice-intro {
-    display:flex;
-    flex-direction:column;
-    justify-content:safe center;
-    grid-area:1 / 1;
-    padding:4px 14px;
-    overflow-y:auto;
-    border-bottom:0;
-    border-right:1px solid var(--line);
+    grid-area:1 / 1;padding:3vh 10px 4px;justify-content:flex-start;
+    border-bottom:0;border-right:1px solid var(--line);
   }
   .practice-heading h1 {font-size:clamp(22px,3.9vw,32px);}
   .practice-examples {gap:4px;margin-top:5px;}
   .practice-examples button {min-height:60px;gap:3px;}
   .practice-lede {display:none;}
-  #practice-form {display:contents;}
-  .practice-fields {grid-area:1 / 2 / span 2;padding-inline:14px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8c9f81 #193126;}
+  .practice-fields {grid-area:1 / 2 / -1;padding-inline:12px;}
   .practice-field {padding-block:7px;}
-  .practice-actions {grid-area:2 / 1;padding:6px 14px;border-right:1px solid var(--line);}
-  .practice-summary {margin-bottom:4px;}
-  .practice-start-actions:has(.practice-resume:not([hidden])) {grid-template-columns:1.2fr 1fr;}
-  .practice-start {padding-inline:3px;gap:3px;}
+  .practice-actions {grid-area:2 / 1;padding:6px 10px;border-right:1px solid var(--line);}
+  .practice-summaries {gap:2px;margin-bottom:6px;font-size:11px;}
+  .practice-summaries p {gap:5px;}
+  .practice-start-actions {grid-auto-rows:50px;gap:6px;}
+  .practice-start-actions:has(.practice-resume:not([hidden])) {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .practice-start {padding-inline:3px;}
   .practice-start [aria-hidden] {display:none;}
-  .practice-resume small {text-align:start;}
   .practice-table-meta {gap:3px;margin-bottom:5px;padding-bottom:5px;}
 }
-@media (max-width:659px), (orientation:portrait) {
-  .practice-panel {overflow:clip;}
-  /* Match the panel's bottom border at the end of the scroll range. */
-  .practice-actions {position:sticky;bottom:1px;z-index:1;padding-bottom:max(12px, env(safe-area-inset-bottom));}
+@media (orientation:landscape) and (min-width:560px) and (max-height:360px) {
+  .practice-intro {
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;
+    padding-block:6px;column-gap:6px;
+  }
+  .practice-heading h1,#practice-history svg,.practice-example-mark {display:none;}
+  .practice-heading button,.practice-library button {
+    min-width:0;padding-inline:2px;font-size:12px;gap:4px;white-space:nowrap;
+  }
+  .practice-library {flex-wrap:nowrap;gap:4px;margin:0;}
+  #practice-save {flex:none;}
+  .practice-examples {grid-area:1 / 1 / 2 / -1;margin:0;}
+  .practice-examples button {min-height:44px;}
+  .practice-examples button[aria-pressed=true]::after {top:1px;right:2px;font-size:10px;}
 }
-@media (orientation:portrait) and (min-height:751px) and (max-height:900px) {
-  .practice-panel:has(:is(.practice-resume,#practice-depth-slider):not([hidden])) .practice-intro {padding-block:8px;}
-  .practice-panel:has(:is(.practice-resume,#practice-depth-slider):not([hidden])) .practice-examples {margin-top:9px;}
-  .practice-panel:has(:is(.practice-resume,#practice-depth-slider):not([hidden])) .practice-field {padding-block:7px;}
+@media (orientation:portrait) and (max-height:900px) {
+  .practice-intro {padding-block:8px;}
+  .practice-examples {margin-top:9px;}
+  .practice-field {padding-block:7px;}
 }
 </style>
   <style>#practice-hand-choose {
@@ -4269,7 +4273,6 @@ body #lobby {
   #lobby[data-expanded=true] .setup-presets { gap: 6px; }
 }
 @media (orientation: landscape) and (min-width: 660px) and (max-height: 540px) {
-  #practice-lobby { height: max(238px, 100svh - var(--bar) - 22px); }
   #lobby[data-expanded=true] .setup-stakes { padding-block: 5px; gap: 4px 6px; }
   #lobby[data-expanded=true] .setup-modes { margin-bottom: 6px; }
   #lobby[data-expanded=true] .setup-presets { gap: 6px; }
@@ -4438,86 +4441,91 @@ body #lobby {
       </div>
       <div class="lobby-page" id="practice-page" inert>
         <section class="practice-panel" id="practice-lobby" aria-labelledby="practice-title">
-          <div class="practice-intro">
-            <header class="practice-heading">
-              <h1 id="practice-title">情景训练</h1>
-              <button type="button" id="practice-history" aria-haspopup="dialog" aria-controls="hand-history">历史牌局</button>
-            </header>
-            <p class="practice-lede">挑一个情景，连打多手。</p>
-            <div class="practice-examples" role="group" aria-label="训练情景">
-              <button type="button" data-practice="aces">
-                <span class="practice-example-mark practice-mini-cards" aria-hidden="true"><b>A♠</b><b>A♥</b></span>
-                <span>AA大师</span>
-              </button>
-              <button type="button" data-practice="dealer">
-                <span class="practice-example-mark practice-dealer-mark" aria-hidden="true">D</span>
-                <span>永远的D</span>
-              </button>
-              <button type="button" data-practice="custom">
-                <span class="practice-example-mark practice-custom-mark" aria-hidden="true">+</span>
-                <span>新自定义</span>
-              </button>
-            </div>
-            <div class="practice-library">
-              <button type="button" id="practice-saved" aria-haspopup="dialog" aria-controls="practice-library-dialog"><span>我的情景</span><small id="practice-saved-state"></small></button>
-              <button type="button" id="practice-save" aria-haspopup="dialog" hidden>保存情景</button>
-            </div>
-            <p class="sr" id="practice-mode-status" role="status"></p>
-          </div>
           <form id="practice-form" novalidate>
-            <div class="practice-fields">
-              <div class="practice-field practice-hand-field">
-                <label for="practice-hands">我的起手牌</label>
-                <input type="text" id="practice-hands" placeholder="随机，或输入 AA、AKs、AKo" spellcheck="false"
-                  autocapitalize="off" autocomplete="off" aria-describedby="practice-hands-hint practice-hands-error">
-                <p class="practice-help" id="practice-hands-hint">s 代表同花，o 代表不同花。用空格或逗号分隔。</p>
-                <p class="practice-error" id="practice-hands-error" hidden></p>
+            <div class="practice-scroll">
+              <div class="practice-intro">
+                <header class="practice-heading">
+                  <h1 id="practice-title">情景训练</h1>
+                  <button type="button" id="practice-history" aria-haspopup="dialog" aria-controls="hand-history">历史牌局</button>
+                </header>
+                <p class="practice-lede">挑一个情景，连打多手。</p>
+                <div class="practice-examples" role="group" aria-label="训练情景">
+                  <button type="button" data-practice="aces">
+                    <span class="practice-example-mark practice-mini-cards" aria-hidden="true"><b>A♠</b><b>A♥</b></span>
+                    <span>AA大师</span>
+                  </button>
+                  <button type="button" data-practice="dealer">
+                    <span class="practice-example-mark practice-dealer-mark" aria-hidden="true">D</span>
+                    <span>永远的D</span>
+                  </button>
+                  <button type="button" data-practice="custom">
+                    <span class="practice-example-mark practice-custom-mark" aria-hidden="true">+</span>
+                    <span>新自定义</span>
+                  </button>
+                </div>
+                <div class="practice-library">
+                  <button type="button" id="practice-saved" aria-haspopup="dialog" aria-controls="practice-library-dialog"><span>我的情景</span><small id="practice-saved-state"></small></button>
+                  <button type="button" id="practice-save" aria-haspopup="dialog" hidden>保存情景</button>
+                </div>
+                <p class="sr" id="practice-mode-status" role="status"></p>
               </div>
-              <fieldset class="practice-field">
-                <legend>我的位置</legend>
-                <div class="practice-seat-controls">
-                  <label for="practice-seats">桌型</label>
-                  <select id="practice-seats" aria-label="桌型">
-                    <option value="any">不限人数</option>
-                    <option value="6">6 人桌</option>
-                    <option value="7">7 人桌</option>
-                    <option value="8">8 人桌</option>
-                    <option value="9">9 人桌</option>
-                  </select>
+              <div class="practice-fields">
+                <div class="practice-field practice-hand-field">
+                  <label for="practice-hands">我的起手牌</label>
+                  <input type="text" id="practice-hands" placeholder="随机，或输入 AA、AKs、AKo" spellcheck="false"
+                    autocapitalize="off" autocomplete="off" aria-describedby="practice-hands-hint practice-hands-error">
+                  <p class="practice-help" id="practice-hands-hint">s 代表同花，o 代表不同花。用空格或逗号分隔。</p>
+                  <p class="practice-error" id="practice-hands-error" hidden></p>
                 </div>
-                <div class="practice-options" id="practice-positions">
-                  <button type="button" data-position="" aria-pressed="true">随机</button>
-                </div>
-                <p class="practice-help" id="practice-position-status" role="status"></p>
-              </fieldset>
-              <div class="practice-field">
-                <h2 class="practice-field-label" id="practice-depth-label">开手有效筹码</h2>
-                <div class="practice-options practice-depth-options" role="group" aria-labelledby="practice-depth-label">
-                  <button type="button" data-depth="" aria-pressed="true">随机</button>
-                  <button type="button" data-depth="50" aria-pressed="false">50 BB</button>
-                  <button type="button" data-depth="100" aria-pressed="false">100 BB</button>
-                  <button type="button" data-depth="200" aria-pressed="false">200 BB</button>
-                  <button type="button" id="practice-custom-depth" aria-pressed="false" aria-controls="practice-depth-slider">自定</button>
-                </div>
-                <div id="practice-depth-slider" hidden>
-                  <div class="practice-slider-head">
-                    <label for="practice-depths">自定深度</label>
-                    <output for="practice-depths" id="practice-depth-value" aria-hidden="true">150 BB</output>
+                <fieldset class="practice-field">
+                  <legend>我的位置</legend>
+                  <div class="practice-seat-controls">
+                    <label for="practice-seats">桌型</label>
+                    <select id="practice-seats" aria-label="桌型">
+                      <option value="any">不限人数</option>
+                      <option value="6">6 人桌</option>
+                      <option value="7">7 人桌</option>
+                      <option value="8">8 人桌</option>
+                      <option value="9">9 人桌</option>
+                    </select>
                   </div>
-                  <input type="range" id="practice-depths" min="20" max="300" step="5" value="150" aria-valuetext="150 BB">
-                  <div class="practice-slider-scale" aria-hidden="true"><span>20 BB</span><span>300 BB</span></div>
+                  <div class="practice-options" id="practice-positions">
+                    <button type="button" data-position="" aria-pressed="true">随机</button>
+                  </div>
+                  <p class="practice-help" id="practice-position-status" role="status"></p>
+                </fieldset>
+                <div class="practice-field">
+                  <h2 class="practice-field-label" id="practice-depth-label">开手有效筹码</h2>
+                  <div class="practice-options practice-depth-options" role="group" aria-labelledby="practice-depth-label">
+                    <button type="button" data-depth="" aria-pressed="true">随机</button>
+                    <button type="button" data-depth="50" aria-pressed="false">50 BB</button>
+                    <button type="button" data-depth="100" aria-pressed="false">100 BB</button>
+                    <button type="button" data-depth="200" aria-pressed="false">200 BB</button>
+                    <button type="button" id="practice-custom-depth" aria-pressed="false" aria-controls="practice-depth-slider">自定</button>
+                  </div>
+                  <div id="practice-depth-slider" hidden>
+                    <div class="practice-slider-head">
+                      <label for="practice-depths">自定深度</label>
+                      <output for="practice-depths" id="practice-depth-value" aria-hidden="true">150 BB</output>
+                    </div>
+                    <input type="range" id="practice-depths" min="20" max="300" step="5" value="150" aria-valuetext="150 BB">
+                    <div class="practice-slider-scale" aria-hidden="true"><span>20 BB</span><span>300 BB</span></div>
+                  </div>
+                  <div class="practice-options" id="practice-previous-depths" role="group" aria-label="已保留的深度" hidden></div>
+                  <p class="practice-help" id="practice-depth-hint">随机从 50、100、200 BB 抽取。每手全桌筹码重置。</p>
                 </div>
-                <div class="practice-options" id="practice-previous-depths" role="group" aria-label="已保留的深度" hidden></div>
-                <p class="practice-help" id="practice-depth-hint">随机从 50、100、200 BB 抽取。每手全桌筹码重置。</p>
               </div>
             </div>
             <footer class="practice-actions">
-              <p class="practice-summary" id="practice-summary" aria-live="polite"></p>
+              <div class="practice-summaries">
+                <p id="practice-previous" hidden><strong>上次</strong><span id="practice-resume-progress"></span></p>
+                <p><strong>新局</strong><span id="practice-summary" aria-live="polite"></span></p>
+                <p id="practice-replace" hidden>开始新训练会替换上次未打完的进度。</p>
+              </div>
               <div class="practice-start-actions">
-                <button class="practice-resume" type="button" id="practice-resume" hidden><span>继续上次</span><small id="practice-resume-progress"></small></button>
+                <button class="practice-resume" type="button" id="practice-resume" aria-describedby="practice-resume-progress" hidden>继续训练<small id="practice-resume-hand"></small></button>
                 <button class="primary practice-start" id="practice-start" type="submit"><span>开始训练</span><span aria-hidden="true">→</span></button>
               </div>
-              <p class="practice-help" id="practice-replace" hidden>开始新训练会替换上次未打完的进度。</p>
             </footer>
           </form>
         </section>
@@ -23600,14 +23608,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function showProgress(hand, phase) {
     const resume = byId('practice-resume');
     const start = byId('practice-start');
-    resume.hidden = !hand;
+    resume.hidden = byId('practice-previous').hidden = !hand;
     const replacesActive = Boolean(hand && hand.phase !== 'result');
     byId('practice-replace').hidden = !replacesActive;
     if (replacesActive) start.setAttribute('aria-describedby', 'practice-replace');
     else start.removeAttribute('aria-describedby');
     start.firstElementChild.textContent = hand ? '开始新训练' : '开始训练';
     if (!hand) return;
-    resume.querySelector('span').textContent = '继续第 ' + hand.handNumber + ' 手 · ' + phase;
+    byId('practice-resume-hand').textContent = '第 ' + hand.handNumber + ' 手 · ' + phase;
     byId('practice-resume-progress').textContent = describe(hand.config);
   }
 
