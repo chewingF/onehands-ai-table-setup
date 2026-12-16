@@ -477,13 +477,8 @@ body[data-phase="dealing"] .oh-seat[data-actor=true] .oh-status {visibility:hidd
   position:relative;grid-area:1/1;gap:3px;padding-block:2px 6px;perspective:480px;
 }
 .oh-revealed-player .oh-dealer {left:100%;top:1px;}
-.oh-seat:has(.oh-showcard) .oh-name,.oh-seat:has(.oh-showcard) .oh-name-label {flex-wrap:wrap;row-gap:0;}
-.oh-seat:has(.oh-showcard) .oh-display-name {
-  overflow:visible;white-space:normal;overflow-wrap:anywhere;text-align:center;
-}
-.oh-stage[data-show-ai-style=true] .oh-seat:has(.oh-showcard) .oh-name-label {display:contents;}
-.oh-stage[data-show-ai-style=true] .oh-seat:has(.oh-showcard) .oh-name {column-gap:2px;}
-.oh-seat:has(.oh-showcard) .oh-display-name[data-long] {font-size:min(1em,12px);flex-basis:100%;}
+/* Keep the seat name on one line after reveal so awards stay above the board. */
+.oh-seat:has(.oh-showcard) .oh-display-name[data-long] {font-size:min(1em,12px);}
 .oh-showcard .oh-card {transform:rotateX(-12deg) rotateZ(-3deg);}
 .oh-showcard .oh-card + .oh-card {transform:rotateX(-12deg) rotateZ(3deg);}
 .oh-seat[data-seat="0"] {
@@ -967,78 +962,43 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   font-weight: 650;
 }
 #hand-history-button:hover { background: #374e3b; }
-#lobby[data-expanded=true] :is(.lobby-art, .lobby-heading) { display: none; }
 #standard-format { min-width: 0; }
 #setup-summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin: 0 var(--setup-pad);
-  width: calc(100% - 2 * var(--setup-pad));
-  min-height: 50px;
-  padding: 9px 14px;
-  border: 1px solid var(--setup-edge);
-  border-radius: 9px;
-  background: #273e31;
-  color: var(--ink);
-  text-align: start;
-  font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  width: 100%; min-height: 50px; padding: 6px var(--setup-pad); border: 0;
+  background: var(--form-print), linear-gradient(110deg, #285046, #1b362f);
+  text-align: start; color: var(--ink); font: 650 14px/1.3 var(--sans);
 }
 .setup-chevron {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  margin: -4px 2px 0 0;
-  border: solid var(--setup-focus);
-  border-width: 0 1.7px 1.7px 0;
-  transform: rotate(45deg);
+  flex: none; width: 9px; height: 9px; margin: 4px 2px 0 0;
+  border: solid var(--gold); border-width: 0 1.7px 1.7px 0; transform: rotate(225deg);
 }
-#setup-summary[aria-expanded=true] .setup-chevron { margin-top: 4px; transform: rotate(225deg); }
-
+#setup-summary:focus-visible { outline-offset: -3px; }
+.club-stakes { display: none; }
+#setup-details {
+  display: flex; flex-direction: column; min-height: 0; overflow-y: auto;
+  scrollbar-width: thin; overscroll-behavior: contain;
+}
+#setup-details > *, .setup-side > * { flex: none; }
+.setup-side { display: contents; }
+.plan-share-actions, #plan-feedback { order: 2; }
 #lobby[data-expanded=true] #standard-lobby {
   --setup-pad: clamp(10px, 3.4vw, 24px);
   --setup-edge: var(--form-edge);
   --setup-focus: var(--gold);
-  display: block;
-  flex: none;
-  width: min(100%, 536px);
-  min-height: 0;
-  overflow: clip;
-  padding: 0;
 }
-#lobby[data-expanded=true] .lobby-copy { display: block; padding: 0; }
-.club-stakes { display: none; }
-#lobby[data-expanded=true] #setup-details { display: flex; flex-direction: column; }
-.setup-side { display: contents; }
-.plan-share-actions, #plan-feedback { order: 2; }
-#lobby[data-expanded=true] #setup-summary {
-  gap: 8px;
-  margin: 0;
-  width: 100%;
-  min-height: 50px;
-  padding: 6px var(--setup-pad);
-  border: 0;
-  border-radius: 0;
-  background: var(--form-print), linear-gradient(110deg, #285046, #1b362f);
-  font: 650 14px/1.3 var(--sans);
+@media (orientation:portrait), (max-width:559px) {
+  #lobby[data-expanded=true] :is(.lobby-art, .lobby-heading) { display: none; }
+  #lobby[data-expanded=true] #standard-lobby { height: 100%; }
+  #lobby[data-expanded=true] .lobby-copy {
+    display: grid; grid-template-rows: minmax(0,1fr) auto; height: 100%;
+  }
+  #lobby[data-expanded=true] #standard-format {
+    display: grid; grid-template-rows: auto minmax(0,1fr); overflow: clip;
+  }
+  #lobby[data-expanded=true] .setup-edit { flex: none; order: -1; font-size: 16px; font-weight: 800; }
+  #lobby[data-expanded=true] #desk-summary { margin-left: auto; text-align: right; color: var(--gold); font-size: 13px; }
 }
-#lobby[data-expanded=true] #setup-summary:focus-visible { outline-offset: -3px; }
-#lobby[data-expanded=true] .setup-edit { flex: none; order: -1; font-size: 16px; font-weight: 800; }
-#lobby[data-expanded=true] #desk-summary { margin-left: auto; text-align: right; color: var(--gold); font-size: 13px; }
-#lobby[data-expanded=true] .lobby-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 10px var(--setup-pad) max(12px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: 0 -8px 22px #07110f45;
-}
-#lobby[data-expanded=true] .lobby-actions #game-mode { margin: 0; }
 .setup-stakes {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -1292,7 +1252,6 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 [data-style="赤狐"], [data-option="赤狐"] { --style-color: #cf91b1; }
 [data-style="岩羊"], [data-option="岩羊"] { --style-color: #89b4cc; }
 [data-style="GTO"], [data-option="GTO"] { --style-color: #c1a3e1; }
-.lobby-actions { position: sticky; z-index: 2; bottom: 0; margin-top: auto; padding: 12px var(--setup-pad) max(16px,env(safe-area-inset-bottom)); border-top: 1px solid #53684f; background: #1a2d22; }
 #game-mode { min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; padding:3px; margin:0 0 8px; border:1px solid var(--setup-edge); border-radius:9px; background:#11261c; }
 #game-mode label { position:relative; }
 #game-mode input { inset:0 auto auto 0; width:1px; height:1px; min-height:0; padding:0; border:0; }
@@ -1300,62 +1259,36 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 #game-mode input:checked + span { background:#e3dcb6; color:#213529; }
 #game-mode input:focus-visible + span { outline:2px solid var(--setup-focus); outline-offset:1px; }
 #lobby-play-actions { display: grid; gap: 8px; }
-#lobby-play-actions:has(#restart:not([hidden])) { grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); }
+#lobby-play-actions:has(#resume-info:not([hidden])) { grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); }
 #restart { min-height: 48px; padding: 6px 10px; border: 1px solid #91a58c; border-radius: 8px; background: #23392c; color: #eee8d1; font-size: 15px; font-weight: 600; }
 #restart:hover { background: #314936; }
 #lobby #start { min-height: 52px; justify-content: center; gap: 12px; background: #e4d2a6; font-size: 17px; }
-#lobby #start:has(#resume-info:not([hidden])) { flex-direction: column; gap: 2px; text-align: center; }
+#lobby #start:has(#resume-info:not([hidden])) { flex-direction: column; gap: 2px; text-align: center; padding: 2px 8px; line-height: 1.15; }
 #start:has(#resume-info:not([hidden])) > [aria-hidden=true] { display: none; }
-#lobby #resume-info { font: 550 12px/1.3 var(--sans); color: #425039; }
+#lobby #resume-info { width: 100%; font: 550 12px/1.3 var(--sans); color: #425039; }
+#previous-game { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--soft); font: 500 13px/1.2 var(--sans); }
+#previous-game small { color: var(--paper); font-size: 12px; }
+#resume-info, #previous-game small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lobby #start:not(:disabled):hover { background: #f1e1bc; }
-@media (orientation: landscape) and (min-width: 660px) {
-  #lobby[data-expanded=true] #standard-lobby { width: min(100%, 950px); }
-  #lobby[data-expanded=true] .lobby-copy {
-    display: grid;
-    grid-template-columns: minmax(0,.93fr) minmax(0,1.07fr);
-    grid-template-rows: auto auto auto 1fr auto;
-    align-items: start;
-    padding: 0;
-  }
-  #lobby[data-expanded=true] #standard-format, #lobby[data-expanded=true] #setup-details { display: contents; }
-  #lobby[data-expanded=true] #setup-summary { grid-area: 1 / 1 / auto / -1; }
-  #lobby[data-expanded=true] .setup-stakes { grid-area: 2 / 1; padding-block: var(--setup-pad) 10px; }
-  #lobby[data-expanded=true] .plan-share-actions { grid-area: 3 / 1; }
-  #lobby[data-expanded=true] #plan-feedback { grid-area: 4 / 1; }
-  #lobby[data-expanded=true] .lobby-actions { grid-area: 5 / 1; position: static; border: 0; box-shadow: none; padding-bottom: var(--setup-pad); }
-  #lobby[data-expanded=true] .setup-opponents {
-    grid-area: 2 / 2 / -1;
-    padding-block: var(--setup-pad);
-    align-self: stretch;
-    border-top: 0;
-    border-left: 1px solid var(--line);
-    max-height: max(448px, min(640px, 100dvh - 210px));
-    overflow-y: auto;
-    scrollbar-width: thin;
+/* Keep the summary and play controls on the right while editing on the left. */
+@media (orientation:landscape) and (min-width:560px) {
+  #lobby[data-expanded=true] .lobby-art { visibility: hidden; }
+  #setup-details {
+    position: absolute; inset: 12px calc(var(--control-width) + 12px) 12px 12px;
+    margin: auto; max-width: 900px; height: fit-content;
+    max-height: min(680px, 100% - 24px);
   }
   #seat-styles { height: 285px; }
+}
+@media (orientation:landscape) and (min-width:1200px) {
+  #setup-details { display: grid; grid-template-columns: minmax(0,.93fr) minmax(0,1.07fr); }
+  .setup-side { display: block; }
+  #setup-details .setup-opponents { border-top: 0; border-left: 1px solid var(--line); padding-block: var(--setup-pad); }
+  .setup-stakes { padding-block: var(--setup-pad) 10px; }
   .setup-presets { gap: 10px; }
 }
-@media (orientation: landscape) and (min-width: 660px) and (max-height: 600px) {
+@media (orientation:landscape) and (max-width:999px) {
   #lobby[data-expanded=true] #standard-lobby { --setup-pad: 12px; }
-  #lobby[data-expanded=true] .lobby-copy {
-    height: max(234px, 100svh - 138px);
-    grid-template-columns: minmax(0,1fr) minmax(0,1.18fr);
-    grid-template-rows: auto minmax(0,1fr) auto;
-  }
-  #lobby[data-expanded=true] #setup-summary { grid-area: 1 / 1; min-height: 44px; }
-  #lobby[data-expanded=true] .setup-side, #lobby[data-expanded=true] .setup-opponents {
-    overflow-y: auto;
-    scrollbar-width: thin;
-    min-height: 0;
-    max-height: 100%;
-    align-self: stretch;
-  }
-  #lobby[data-expanded=true] .setup-side { display: block; grid-area: 2 / 1; }
-  #lobby[data-expanded=true] .lobby-actions { grid-area: 3 / 1; border-top: 1px solid var(--line); }
-  #lobby[data-expanded=true] .setup-opponents { grid-area: 1 / 2 / -1; }
-  #lobby[data-expanded=true] .setup-stakes { padding-top: 6px; }
-  #lobby[data-expanded=true] .lobby-actions { gap: 4px; padding-block: 6px; }
   #seat-styles { height: 232px; }
 }
 #table-tools { flex: none; }
@@ -2857,7 +2790,8 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 @media (max-width:659px), (orientation:portrait) {
   .practice-panel {overflow:clip;}
-  .practice-actions {position:sticky;bottom:0;z-index:1;padding-bottom:max(12px, env(safe-area-inset-bottom));}
+  /* Match the panel's bottom border at the end of the scroll range. */
+  .practice-actions {position:sticky;bottom:1px;z-index:1;padding-bottom:max(12px, env(safe-area-inset-bottom));}
 }
 @media (orientation:portrait) and (min-height:751px) and (max-height:900px) {
   .practice-panel:has(:is(.practice-resume,#practice-depth-slider):not([hidden])) .practice-intro {padding-block:8px;}
@@ -3219,7 +3153,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   position:fixed;inset:0;margin:auto;padding:0;
   width:min(100%,1120px);height:min(100dvh,880px);max-width:100%;max-height:100%;
   color:#f2eddb;background:radial-gradient(ellipse at 42% 38%,#263c30,#122019 82%);
-  border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;
+  border:0;border-radius:0;overflow:hidden;overscroll-behavior:contain;
 }
 #hand-replay::backdrop {background:#08120ce8;}
 .replay-shell {
@@ -3239,42 +3173,73 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 #hand-replay button:not(.primary):hover:not(:disabled) {background:#354c3e;}
 #hand-replay button:disabled {opacity:.4;cursor:default;}
 #hand-replay :is(button,input):focus-visible {outline:2px solid var(--gold);outline-offset:3px;}
-.replay-layout {flex:1;display:grid;grid-template-rows:minmax(333px,1fr) auto;min-height:0;}
+.replay-layout {flex:1;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);min-height:0;}
 #replay-table {min-width:0;}
 #replay-table .oh-hole[data-mucked="true"] {visibility:hidden;}
+/* Only the controls reserve space below the table. Status text and payouts
+   can scroll independently of the five card slots and the transport. */
 .replay-controls {
-  padding:8px var(--gutter) max(10px,env(safe-area-inset-bottom));
+  position:relative;display:grid;grid-template:44px 44px 44px / auto minmax(0,1fr);gap:4px 16px;
+  padding:6px var(--gutter) max(12px,env(safe-area-inset-bottom));
   background:linear-gradient(135deg,#23382c,#192c23);border-top:1px solid var(--edge);
 }
-.replay-current {display:flex;align-items:baseline;gap:10px;min-height:25px;}
+.replay-overview,.replay-transport {grid-column:1/-1;}
+.replay-overview,.replay-current {display:flex;align-items:center;gap:10px;min-width:0;}
+.replay-current {flex:1;}
 .replay-current p {margin:0;}
 #replay-street {color:var(--gold);font:700 13px var(--sans);white-space:nowrap;}
-#replay-status {font:700 16px/1.35 var(--sans);overflow-wrap:anywhere;}
-#replay-pots {max-height:74px;overflow:auto;overscroll-behavior:contain;padding:5px 2px 3px 0;}
+#replay-status {font:700 16px/1.33 var(--sans);overflow-wrap:anywhere;max-height:44px;overflow:auto;scrollbar-width:thin;}
+#hand-replay #replay-toggle {
+  display:flex;align-items:center;gap:8px;flex:none;background:transparent;border:0;color:var(--gold);
+}
+#replay-toggle::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(2px) rotate(-45deg);}
+#replay-toggle[aria-expanded=true]::after {transform:translateY(-2px) rotate(135deg);}
+#replay-settlement {
+  display:none;position:absolute;bottom:calc(100% + 6px);inset-inline:10px;max-width:540px;margin:auto;
+  padding:0 12px 8px;background:linear-gradient(115deg,#10382edd,#051914d6);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid #c4e8ca4d;border-radius:14px;box-shadow:0 6px 22px #02090755;
+}
+#replay-toggle[aria-expanded=true] + #replay-settlement {display:block;}
+#replay-settlement h3 {
+  margin:0;padding:8px 0;
+  color:var(--gold);font:600 13px var(--sans);touch-action:pan-x pinch-zoom;user-select:none;
+}
+#replay-pots {max-height:clamp(56px,30dvh - 110px,150px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;}
 .replay-reveal {
   width:fit-content;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;
   color:var(--soft);font-size:13px;
 }
 .replay-reveal input {margin:0;width:18px;height:18px;accent-color:var(--gold);}
-.replay-timeline {display:flex;align-items:center;gap:12px;}
+.replay-timeline {display:flex;min-width:0;align-items:center;gap:10px;}
 #replay-position {width:100%;min-width:0;height:44px;margin:0;accent-color:var(--gold);cursor:pointer;}
-#replay-count {flex:none;color:var(--soft);font:650 12px var(--figure);font-variant-numeric:tabular-nums;}
+#replay-count {flex:none;min-width:8ch;text-align:end;white-space:nowrap;color:var(--soft);font:650 12px var(--figure);font-variant-numeric:tabular-nums;}
 .replay-transport {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
 #hand-replay button.primary {color:var(--dark-ink);background:var(--paper-key);border-color:var(--paper-key);}
 #hand-replay button.primary:hover {background:#fff6d7;}
 
 @media (orientation:landscape) and (min-width:560px) {
-  #hand-replay {overflow:hidden;}
   .replay-layout {grid-template:minmax(0,1fr) / minmax(0,1fr) clamp(210px,28%,304px);}
   .replay-controls {
-    align-self:center;max-height:100%;min-width:0;margin-right:var(--gutter);
-    padding:12px;border:1px solid var(--edge);border-radius:12px;overflow:auto;
+    grid-template:minmax(0,1fr) repeat(3,44px) / minmax(0,1fr);
+    align-self:center;height:min(100%,350px);min-width:0;margin-right:var(--gutter);
+    padding:10px;border:1px solid var(--edge);border-radius:12px;
   }
-  #hand-replay .replay-transport button {padding-inline:4px;white-space:nowrap;}
-  #replay-pots {max-height:110px;}
+  #hand-replay .replay-transport button {padding-inline:3px;white-space:nowrap;}
+  .replay-overview {display:block;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+  .replay-current {align-items:baseline;flex-direction:column;gap:4px;}
+  #replay-status {max-height:none;overflow:visible;}
+  #hand-replay #replay-toggle,#replay-settlement h3 {display:none;}
+  #replay-settlement {display:block;position:static;border:none;background:none;box-shadow:none;backdrop-filter:none;padding:0;margin:8px 0 0;}
+  #replay-pots {max-height:none;overflow:visible;}
+  #replay-pots section:first-child {padding-top:0;}
   #replay-pots section+section {margin-top:5px;padding-top:5px;}
   #replay-pots h4 {font-size:13px;line-height:1.25;}
   #replay-pots :is(dt,dd) {line-height:1.25;}
+}
+@media (orientation:landscape) and (min-width:560px) and (max-height:370px) {
+  #replay-status {font-size:14px;}
+  .replay-controls {gap:0;padding-block:6px;}
 }
 @media (min-width:1121px) and (min-height:560px) {
   #hand-replay {width:min(calc(100% - 48px),1120px);height:min(calc(100dvh - 48px),880px);border:1px solid var(--edge);border-radius:14px;}
@@ -3572,6 +3537,20 @@ body:has(#lobby:not([hidden])) {
   display:flex;flex-direction:column;height:100dvh;min-height:0;
 }
 body:has(#lobby:not([hidden])) .notice {order:1;}
+/* Storage may fail mid-hand. Use the brand's space instead of adding a row. */
+body:has(#work:not([hidden])):has(#notice:not([hidden])) .nav .brand {visibility:hidden;}
+body:has(#work:not([hidden])) #notice {
+  position:fixed;z-index:3;top:env(safe-area-inset-top);
+  left:calc(max(0px,50% - 800px) + env(safe-area-inset-left) + var(--gutter));
+  display:flex;align-items:center;justify-content:center;width:100px;height:calc(var(--bar) - 1px);padding:0;
+  background:none;color:var(--gold);font-weight:600;text-wrap:balance;
+}
+@media(max-width:695px) {
+  body:has(#work:not([hidden])) #notice {
+    left:calc(2px + env(safe-area-inset-left));width:40px;text-align:center;font-size:0;
+  }
+  body:has(#work:not([hidden])) #notice::before {content:"仅本页\A 保存";white-space:pre;font:600 12px/1.3 var(--sans);}
+}
 body #lobby {
   display:flex;flex-direction:column;align-items:center;flex:1;min-height:0;padding:0;
 }
@@ -3596,7 +3575,7 @@ body #lobby {
 }
 .lobby-modes:has(#choose-scenario[aria-current])::after {transform:translateX(100%);}
 .lobby-modes:has(#choose-lan[aria-current])::after {transform:translateX(200%);}
-@media (orientation:landscape) and (min-width:1000px), (orientation:landscape) and (min-width:660px) and (max-height:540px) {
+@media (orientation:landscape) and (min-width:1000px), (orientation:landscape) and (min-width:560px) and (max-height:540px) {
   #lobby .lobby-modes {
     position:absolute;z-index:3;top:env(safe-area-inset-top);height:var(--bar);
     width:clamp(440px,38vw,570px);
@@ -3609,7 +3588,7 @@ body #lobby {
   padding:16px var(--gutter) max(16px,env(safe-area-inset-bottom));
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;
 }
-#lobby:not([data-expanded=true]) #standard-page {padding:0;}
+#lobby #standard-page {padding:0;}
 /* Inactive pages retain their scroll offsets and form state. */
 .lobby-page[inert] {visibility:hidden;pointer-events:none;}
 @media (prefers-reduced-motion:no-preference) {
@@ -3618,12 +3597,13 @@ body #lobby {
 }
 
 /* The poster and controls share a continuous, full-bleed background. */
-#lobby:not([data-expanded=true]) #standard-lobby {
+#lobby #standard-lobby {
+  --control-width:clamp(360px,37%,555px);
   width:100%;min-height:100%;flex:none;display:grid;align-items:stretch;
-  grid-template-columns:minmax(0,1fr) clamp(360px,37%,555px);
+  grid-template-columns:minmax(0,1fr) var(--control-width);
   overflow:hidden;background:none;border:0;border-radius:0;
 }
-#lobby:not([data-expanded=true]) .lobby-art {
+#lobby .lobby-art {
   position:relative;isolation:isolate;margin:0 -9% 0 0;min-height:0;height:auto;overflow:hidden;
   border:0;border-radius:0;background:none;
 }
@@ -3653,11 +3633,11 @@ body #lobby {
   @keyframes print-in {from{opacity:0;translate:0 10px}}
   dialog[open] {animation:print-in .27s ease-out;}
 }
-#lobby:not([data-expanded=true]) .lobby-copy {
+#lobby .lobby-copy {
   display:flex;flex-direction:column;align-self:center;justify-content:center;
   background:none;padding:32px clamp(30px,4vw,72px) 32px 0;gap:24px;min-width:0;
 }
-#lobby:not([data-expanded=true]) .lobby-heading {
+#lobby .lobby-heading {
   border:0;border-radius:0;background:none;margin:0;padding:0;align-items:center;
 }
 #lobby-title {font-size:clamp(28px,3vw,43px);letter-spacing:.04em;font-weight:900;color:var(--paper);}
@@ -3665,16 +3645,17 @@ body #lobby {
   display:flex;align-items:center;gap:7px;padding:6px 4px;
   background:none;border:none;color:#d0d8c9;font-size:14px;
 }
-#setup-summary[aria-expanded=false] {
+#setup-summary {
   width:100%;margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px 8px;
   padding:20px 22px 22px;background:#17302b;border:1px solid #cadcb52f;
   border-radius:14px;box-shadow:var(--incise);
 }
-#setup-summary[aria-expanded=false] .setup-edit {color:var(--jade);font-size:14px;}
-#setup-summary[aria-expanded=false] .setup-chevron {border-color:var(--jade);transform:rotate(-45deg);margin:0 2px 0 0;}
-#setup-summary[aria-expanded=false] #desk-summary {font-size:0;overflow-wrap:anywhere;}
-#setup-summary[aria-expanded=false] #desk-summary::before {content:attr(data-plan);font-size:20px;color:var(--paper);font-weight:700;}
-#setup-summary[aria-expanded=false] .club-stakes {
+#setup-summary .setup-edit {color:var(--jade);font-size:14px;}
+#setup-summary .setup-chevron {border-color:var(--jade);transform:rotate(-45deg);margin:0 2px 0 0;}
+#setup-summary[aria-expanded=true] .setup-chevron {transform:rotate(135deg);}
+#setup-summary #desk-summary {font-size:0;overflow-wrap:anywhere;}
+#setup-summary #desk-summary::before {content:attr(data-plan);font-size:20px;color:var(--paper);font-weight:700;}
+#setup-summary .club-stakes {
   grid-column:1/-1;display:grid;grid-template-columns: .8fr 1fr auto;
   padding-top:17px;border-top:1px solid var(--line);
 }
@@ -3683,14 +3664,16 @@ body #lobby {
 #club-seats::before {content:"牌桌人数";}
 #club-blind::before {content:"盲注";}
 #club-stack::before {content:"起始筹码";}
-#lobby:not([data-expanded=true]) .lobby-actions {padding:0;position:static;border:0;margin:0;background:none;}
+
 #lobby #game-mode {background:none;border:0;padding:0;gap:12px;margin-bottom:22px;}
 #lobby #game-mode span {
   display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center;
   min-height:58px;height:100%;font-size:15px;font-weight:650;color:var(--soft);
   border:1px solid var(--edge);border-radius:10px;background:#102421;
 }
-#lobby #game-mode small {font-size:12px;font-weight:500;}
+@media(prefers-reduced-motion:no-preference) {
+  #lobby #game-mode span {transition:background-color .16s,border-color .16s,color .16s;}
+}
 #lobby #game-mode input:checked + span {background:#20443a;color:#aaefd0;border-color:#78d4ac;}
 #lobby #game-mode input:focus-visible + span {outline-offset:3px;outline-color:var(--gold);}
 #lobby #start,#sizing #confirm-size,#hand-replay button.primary,#commands button:is([data-action=next],[data-action=lobby],[data-action=skip]),button.primary {
@@ -3703,14 +3686,10 @@ body #lobby {
 #lobby #resume-info {color:var(--paper);letter-spacing:0;}
 #lobby #start .club-icon {width:26px;height:26px;}
 #lobby #restart {color:var(--paper);background:#17332d;border-color:var(--line);border-radius:11px;}
-#lobby[data-expanded=true] #game-mode {margin-bottom:8px;gap:6px;}
-#lobby[data-expanded=true] #game-mode span {min-height:44px;font-size:14px;gap:5px;}
-#lobby[data-expanded=true] #game-mode small {display:none;}
-#lobby[data-expanded=true] #start {min-height:50px;font-size:17px;}
 @media(hover:hover) {
   .nav #table-tools button:hover,.nav #profile-tools button:hover,#lobby #restart:hover {background:#e8efd911;}
   #hand-history-button:hover {color:var(--paper);}
-  #setup-summary[aria-expanded=false]:hover,#lobby #game-mode label:hover span {border-color:#90cbb6;}
+  #setup-summary:hover,#lobby #game-mode label:hover span {border-color:#90cbb6;}
   #lobby #start:not(:disabled):hover,#sizing #confirm-size:not(:disabled):hover,#commands button:hover,#hand-replay button.primary:hover {
     filter:brightness(1.1);
   }
@@ -3722,7 +3701,7 @@ body #lobby {
   .nav #profile-tools button,.nav #table-tools button {padding-inline:6px;}
   #lobby #game-mode span {gap:5px;font-size:14px;}
   #lobby #game-mode {gap:8px;}
-  #lobby:not([data-expanded=true]) .lobby-copy {gap:16px;}
+  #lobby .lobby-copy {gap:16px;}
 }
 @media(max-width:999px) {
   :root {--bar:56px;}
@@ -3732,12 +3711,12 @@ body #lobby {
   .nav #player-profile .profile-avatar {width:30px;}
   .nav #profile-tools #player-profile {padding-left:6px;}
 }
-@media(orientation:portrait),(max-width:659px) {
+@media(orientation:portrait),(max-width:559px) {
   :root {--gutter:16px;}
   .lobby-page {justify-content:flex-start;padding-top:12px;}
   #lobby .lobby-modes a {gap:6px;font-size:14px;}
-  #lobby:not([data-expanded=true]) #standard-lobby {display:flex;align-items:center;}
-  #lobby:not([data-expanded=true]) .lobby-art {
+  #lobby #standard-lobby {display:flex;align-items:center;}
+  #lobby .lobby-art {
     width:min(100%,830px);margin:0;
     flex:1 1 auto;min-height:min(46vw,210px);max-height:97vw;
   }
@@ -3746,17 +3725,17 @@ body #lobby {
   }
   #lobby .lobby-art::after {display:none;}
   .club-title {width:87%;left:6%;bottom:2%;}
-  #lobby:not([data-expanded=true]) .lobby-copy {
-    width:min(100%,540px);gap:16px;
+  #lobby .lobby-copy {
+    width:min(100%,540px);gap:16px;flex:none;margin-top:auto;
     padding:24px clamp(16px,5vw,28px) max(24px,env(safe-area-inset-bottom));
   }
   #lobby-title {font-size:25px;}
   #lobby #game-mode {margin-bottom:16px;}
   #lobby #game-mode span {min-height:52px;}
   #lobby #start {min-height:58px;}
-  #setup-summary[aria-expanded=false] {gap:13px 6px;padding:14px 18px 16px;}
-  #setup-summary[aria-expanded=false] .club-stakes {padding-top:14px;}
-  #setup-summary[aria-expanded=false] #desk-summary::before {font-size:18px;}
+  #setup-summary {gap:13px 6px;padding:14px 18px 16px;}
+  #setup-summary .club-stakes {padding-top:14px;}
+  #setup-summary #desk-summary::before {font-size:18px;}
   #hand-history-button {font-size:13px;}
 }
 @media(max-width:695px) {
@@ -3776,9 +3755,9 @@ body #lobby {
   .nav .brand {font-size:16px;}
 }
 @media(orientation:portrait) and (max-height:760px) {
-  #lobby:not([data-expanded=true]) .lobby-copy {padding-block:10px 14px;gap:10px;}
-  #setup-summary[aria-expanded=false] {padding:10px 14px;gap:8px;}
-  #setup-summary[aria-expanded=false] .club-stakes {padding-top:10px;}
+  #lobby .lobby-copy {padding-block:10px 14px;gap:10px;}
+  #setup-summary {padding:10px 14px;gap:8px;}
+  #setup-summary .club-stakes {padding-top:10px;}
   #lobby #game-mode {margin-bottom:10px;}
   #lobby #game-mode span {min-height:46px;}
   #lobby #start {min-height:50px;}
@@ -3790,20 +3769,36 @@ body #lobby {
   #lobby .lobby-modes a {font-size:13px;}
   .lobby-page {padding-block:8px;}
   #lobby .lobby-modes a svg,#profile-tools #player-profile span:last-child {display:none;}
-  #lobby:not([data-expanded=true]) #standard-lobby {grid-template-columns:1fr min(47%,360px);}
-  #lobby:not([data-expanded=true]) .lobby-copy {padding:10px 14px 10px 0;gap:9px;}
+  #lobby #standard-lobby {--control-width:min(47%,360px);}
+  #lobby .lobby-copy {padding:10px 14px 10px 0;gap:9px;}
   #lobby #game-mode {gap:6px;margin-bottom:10px;}
   #lobby #game-mode span {min-height:44px;font-size:13px;}
-  #setup-summary[aria-expanded=false] {padding:10px 14px;gap:10px;}
-  #setup-summary[aria-expanded=false] .club-stakes {padding-top:9px;}
-  #setup-summary[aria-expanded=false] #desk-summary::before {font-size:16px;}
+  #setup-summary {padding:10px 14px;gap:10px;}
+  #setup-summary .club-stakes {padding-top:9px;}
+  #setup-summary #desk-summary::before {font-size:16px;}
   #lobby #start {min-height:48px;font-size:17px;}
   .club-title {bottom:3%;}
   #lobby-title {font-size:24px;}
 }
-@media(orientation:landscape) and (max-width:659px) and (max-height:540px) {
-  #lobby .lobby-modes {width:min(100%,420px);height:44px;}
-  #lobby:not([data-expanded=true]) .lobby-copy {padding-inline:16px;}
+@media(orientation:landscape) and (min-width:560px) and (max-width:659px) {
+  #lobby #standard-lobby {--control-width:49%;}
+  #lobby .lobby-copy {padding-inline:0 12px;}
+  #lobby .lobby-modes {width:46vw;}
+  .nav .brand b,#lobby .lobby-modes a svg {display:none;}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:350px) {
+  #lobby .lobby-copy {padding-block:4px;gap:4px;}
+  #setup-summary {gap:5px;padding:6px 12px 8px;}
+  #setup-summary .club-stakes {padding-top:6px;}
+}
+@media(orientation:portrait),(max-width:559px) {
+  #lobby[data-expanded=true] #setup-summary {
+    display:flex;gap:8px;padding:6px var(--setup-pad);border:0;border-radius:0;
+    background:var(--form-print),linear-gradient(110deg,#285046,#1b362f);
+  }
+  #lobby[data-expanded=true] #desk-summary::before {content:none;}
+  #lobby[data-expanded=true] #setup-summary .club-stakes {display:none;}
+  #lobby[data-expanded=true] #setup-summary .setup-chevron {transform:rotate(225deg);}
 }
 
 /* Live play. Keep the action targets stationary when the amount, actor or clock changes. */
@@ -4108,22 +4103,22 @@ body #lobby {
     grid-column:1/-1;max-height:92px;
     scrollbar-width:thin;scrollbar-color:#98b8a9 transparent;
   }
-  #settlement-pots section {
+  :is(#settlement-pots,#replay-pots) section {
     display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
     align-items:baseline;gap:10px;border-top:1px solid var(--line);padding-top:6px;
   }
-  #settlement-pots section + section {margin-top:6px;}
-  #settlement-pots h4 {gap:5px;margin:0;font-size:13px;flex-wrap:wrap;}
-  #settlement-pots strong,#settlement-pots dd {font-size:14px;}
-  #settlement-pots dl {border-left:1px solid var(--line);padding-left:10px;gap:4px;}
-  #settlement-pots dt {font-size:13px;}
-  #settlement-pots dt small {margin-left:4px;}
+  :is(#settlement-pots,#replay-pots) section + section {margin-top:6px;}
+  :is(#settlement-pots,#replay-pots) h4 {gap:5px;margin:0;font-size:13px;flex-wrap:wrap;}
+  :is(#settlement-pots,#replay-pots) :is(strong,dd) {font-size:14px;}
+  :is(#settlement-pots,#replay-pots) dl {border-left:1px solid var(--line);padding-left:10px;gap:4px;}
+  :is(#settlement-pots,#replay-pots) dt {font-size:13px;}
+  :is(#settlement-pots,#replay-pots) dt small {margin-left:4px;}
 }
 @media (orientation:portrait) and (max-height:690px) {
   #settlement {padding-block:5px 6px;row-gap:4px;}
   #settlement-pots {max-height:54px;}
-  #settlement-pots section {padding-top:4px;}
-  #settlement-pots section + section {margin-top:4px;}
+  :is(#settlement-pots,#replay-pots) section {padding-top:4px;}
+  :is(#settlement-pots,#replay-pots) section + section {margin-top:4px;}
 }
 @media (max-width:369px) {
   #settlement {padding-inline:9px;}
@@ -4163,7 +4158,7 @@ body #lobby {
   --form-print: radial-gradient(circle, #ffe5ab13 .8px, transparent 1px) 0 0 / 5px 5px;
 }
 
-:is(#lobby[data-expanded=true] #standard-lobby, .practice-panel, .lan-panel) {
+:is(.practice-panel, .lan-panel) {
   isolation: isolate;
   color: var(--paper);
   border: 1px solid var(--form-edge);
@@ -4172,7 +4167,12 @@ body #lobby {
   box-shadow: var(--form-shadow);
   flex: none;
 }
-#lobby[data-expanded=true] .lobby-copy { background: transparent; }
+@media (orientation:portrait),(max-width:559px) {
+  #lobby[data-expanded=true] #standard-format { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+}
+@media (orientation:landscape) and (min-width:560px) {
+  #setup-details { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+}
 :is(#standard-format, #practice-lobby, #lan-lobby, #seat-menu, #profiles-dialog, #practice-card-picker, .plan-dialog:not(#hand-history)) {
   accent-color: var(--jade);
   scrollbar-color: #537b70 var(--form-well);
@@ -4269,7 +4269,7 @@ body #lobby {
   #lobby[data-expanded=true] .setup-presets { gap: 6px; }
 }
 @media (orientation: landscape) and (min-width: 660px) and (max-height: 540px) {
-  #lobby[data-expanded=true] .lobby-copy, #practice-lobby { height: max(238px, 100svh - var(--bar) - 22px); }
+  #practice-lobby { height: max(238px, 100svh - var(--bar) - 22px); }
   #lobby[data-expanded=true] .setup-stakes { padding-block: 5px; gap: 4px 6px; }
   #lobby[data-expanded=true] .setup-modes { margin-bottom: 6px; }
   #lobby[data-expanded=true] .setup-presets { gap: 6px; }
@@ -4424,12 +4424,13 @@ body #lobby {
             <div id="standard-format"></div>
             <div class="lobby-actions">
               <fieldset id="game-mode" aria-label="对局模式">
-                <label><input class="sr" type="radio" name="gameMode" value="training" checked><span><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 1M10 2h4m-2 0v4m6 2 2-2"/></svg>训练模式<small>15 秒</small></span></label>
-                <label><input class="sr" type="radio" name="gameMode" value="free"><span><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c4-7 10-6 10 0s-6 7-10 0C8 5 2 6 2 12s6 7 10 0Z"/></svg>自由模式<small>不限时</small></span></label>
+                <label><input class="sr" type="radio" name="gameMode" value="training" checked><span><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 1M10 2h4m-2 0v4m6 2 2-2"/></svg>训练模式</span></label>
+                <label><input class="sr" type="radio" name="gameMode" value="free"><span><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c4-7 10-6 10 0s-6 7-10 0C8 5 2 6 2 12s6 7 10 0Z"/></svg>自由模式</span></label>
               </fieldset>
               <div id="lobby-play-actions">
                 <button type="button" id="start" class="primary"><b id="start-label">开始对局</b><small id="resume-info" hidden></small><span aria-hidden="true"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></span></button>
                 <button type="button" id="restart" hidden>重新开始</button>
+                <div id="previous-game" hidden><span></span><small></small></div>
               </div>
             </div>
           </div>
@@ -4744,13 +4745,17 @@ body #lobby {
       <div class="replay-layout">
         <div id="replay-table" class="play-table" role="region" aria-label="重播牌桌" data-face-style="closeup"></div>
         <div class="replay-controls">
-          <div class="replay-current" role="status" aria-live="polite" aria-atomic="true">
-            <p id="replay-street"></p>
-            <p id="replay-status"></p>
+          <div class="replay-overview">
+            <div class="replay-current" role="status" aria-live="polite" aria-atomic="true">
+              <p id="replay-street"></p>
+              <p id="replay-status"></p>
+            </div>
+            <button type="button" id="replay-toggle" aria-expanded="false" aria-controls="replay-settlement" hidden>明细</button>
+            <section id="replay-settlement" aria-label="分池明细" hidden>
+              <h3>分池明细</h3>
+              <div id="replay-pots" class="payout-list" tabindex="0" role="region" aria-label="各池分配"></div>
+            </section>
           </div>
-          <section id="replay-settlement" aria-label="分池明细" hidden>
-            <div id="replay-pots" class="payout-list"></div>
-          </section>
           <label class="replay-reveal"><input type="checkbox" id="replay-reveal">显示 AI 手牌</label>
           <div class="replay-timeline">
             <input type="range" id="replay-position" min="1" step="1" aria-label="牌局重播进度">
@@ -13649,6 +13654,7 @@ window.OneHandsEnglish = Object.freeze({
   const status = byId('replay-status');
   const street = byId('replay-street');
   const settlement = byId('replay-settlement');
+  const toggle = byId('replay-toggle');
   const pots = byId('replay-pots');
   const previous = byId('replay-previous');
   const play = byId('replay-play');
@@ -13689,11 +13695,15 @@ window.OneHandsEnglish = Object.freeze({
     const stage = result ? '结算' : streets[state.street];
     street.textContent = stage;
     status.textContent = label;
+    status.scrollTop = 0;
+    toggle.hidden = !result;
+    if (!result) toggle.setAttribute('aria-expanded', 'false');
     settlement.hidden = !result;
     if (result) {
       PayoutView.renderPots(pots, state, result, amounts.format);
       pots.scrollTop = 0;
     }
+    dialog.querySelector('.replay-overview').scrollTop = 0;
 
     timeline.max = frames.length;
     timeline.value = position + 1;
@@ -20775,8 +20785,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     const area = table.getBoundingClientRect();
     const source = group.getBoundingClientRect();
     const board = table.querySelector(boardSelector).getBoundingClientRect();
-    const details = table.closest('.session')?.querySelector('.pad-extra').getBoundingClientRect();
-    let bottom = details?.height ? Math.min(area.bottom, details.top) : area.bottom;
+    const details = table.closest('.session, .replay-layout')
+      ?.querySelector('.pad-extra, #replay-settlement')?.getBoundingClientRect();
+    let bottom = details?.height && details.left < area.right && details.right > area.left ?
+      Math.min(area.bottom, details.top) : area.bottom;
     const hole = table.querySelector('.oh-hole:not([data-mucked="true"]), .gto-hero .gto-cards');
     if (hole) {
       const bounds = HandMotion.heroCardBounds(table);
@@ -22518,17 +22530,14 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
-  function visibleBottom() {
-    const actions = lobby.querySelector('.lobby-actions');
-    return getComputedStyle(actions).position === 'sticky' ? Math.min(innerHeight,actions.getBoundingClientRect().top) : innerHeight;
-  }
   function placeMenu() {
     if (openSeat === null) return;
     const anchor = chairs[openSeat].getBoundingClientRect();
     const me = hero.getBoundingClientRect();
     const gap = 4, pad = 6;
-    const viewport = {left:pad, top:pad, right:document.documentElement.clientWidth - pad, bottom:visibleBottom() - pad};
-    if (anchor.bottom < viewport.top || anchor.top > viewport.bottom) {
+    const panel = details.getBoundingClientRect();
+    const viewport = {left:pad, top:pad, right:panel.right - pad, bottom:Math.min(innerHeight,panel.bottom) - pad};
+    if (anchor.bottom < panel.top || anchor.top > viewport.bottom) {
       closeMenu();
       return;
     }
@@ -22579,8 +22588,10 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       return;
     }
     closeMenu();
-    const missed = hero.getBoundingClientRect().bottom - visibleBottom() + 6;
-    if (missed > 0) window.scrollBy({top:missed,behavior:'instant'});
+    const panel = details.getBoundingClientRect();
+    const missed = hero.getBoundingClientRect().bottom - panel.bottom + 6;
+    const room = chairs[i].getBoundingClientRect().top - panel.top;
+    if (missed > 0 && room > 0) details.scrollTop += Math.min(missed, room);
     openSeat = i;
     chairs[i].setAttribute('aria-expanded','true');
     const {opponents} = PlayerProfiles.read();
@@ -22646,10 +22657,12 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
 
   function expand(open) {
     closeMenu();
+    const opening = open && details.hidden;
     details.hidden = !open;
     shareActions.hidden = !open;
     lobby.dataset.expanded = String(open);
     summary.setAttribute('aria-expanded',String(open));
+    if (opening) details.scrollTop = 0;
   }
   summary.onclick = () => {
     expand(details.hidden);
@@ -22663,7 +22676,9 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   });
   gameModePicker.onchange = event => {
     gameMode = event.target.value;
-    update();
+    // Only a saved count recipe can change its roster when leaving the saved mode.
+    if (selected.kind === 'last' && selected.config.mode === 'counts') render();
+    setup.dispatchEvent(new Event('setupchange'));
   };
   seats.onchange = () => {
     closeMenu();
@@ -22837,6 +22852,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   window.addEventListener('storage',e => { if (e.key === null || TablePlans.isStorageKey(e.key)) syncLibrary(); });
   globalThis.LobbySetup = Object.freeze({
     read,set,offerDepths,boot,home,entered,openSharedConfig,customSeats,customOpponents,
+    selectedLastConfig:() => selected.kind === 'last' ? selected.config : null,
     isLastGame:() => selected.kind === 'last' && gameMode === (selected.config.gameMode ?? 'training')
   });
 })();
@@ -24190,44 +24206,52 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   const toggle = byId('pad-toggle');
-  const details = byId('pad-details');
-  const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
-  let swipe;
-  function showDetails(open) {
-    swipe = undefined;
-    toggle.setAttribute('aria-expanded', String(open));
-  }
-  function closeDetails() {
-    if (!expanded() || !toggle.getClientRects().length) return;
-    showDetails(false);
-    toggle.focus({preventScroll:true});
-  }
-  toggle.addEventListener('click', () => showDetails(!expanded()));
-  function dismissDetails(event) {
-    if (event.key === 'Escape') closeDetails();
-  }
-  toggle.addEventListener('keydown', dismissDetails);
-  details.addEventListener('keydown', dismissDetails);
+  const showDetails = bindDetails(toggle, byId('pad-details'), '#payout-stack, #settlement-heading, #practice-table-meta');
+  bindDetails(byId('replay-toggle'), byId('replay-settlement'), 'h3');
 
-  // Capture only the summary strip. The payout list owns its native scrolling.
-  details.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || !toggle.getClientRects().length ||
-        !event.target.closest('#payout-stack, #settlement-heading, #practice-table-meta')) return;
-    details.setPointerCapture(event.pointerId);
-    swipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
-  });
-  details.addEventListener('pointerup', event => {
-    if (event.pointerId !== swipe?.id) return;
-    const dx = event.clientX - swipe.x;
-    const dy = event.clientY - swipe.y;
-    swipe = undefined;
-    if (dy >= 28 && dy > Math.abs(dx)) closeDetails();
-  });
-  function cancelSwipe(event) {
-    if (event.pointerId === swipe?.id) swipe = undefined;
+  function bindDetails(toggle, details, handle) {
+    const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
+    let swipe;
+    function showDetails(open) {
+      swipe = undefined;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+    function closeDetails() {
+      if (!expanded() || !toggle.getClientRects().length) return;
+      showDetails(false);
+      toggle.focus({preventScroll:true});
+    }
+    toggle.addEventListener('click', () => showDetails(!expanded()));
+    function dismissDetails(event) {
+      if (event.key === 'Escape' && expanded() && toggle.getClientRects().length) {
+        event.preventDefault();
+        closeDetails();
+      }
+    }
+    toggle.addEventListener('keydown', dismissDetails);
+    details.addEventListener('keydown', dismissDetails);
+
+    // Capture only the summary strip. The payout list owns its native scrolling.
+    details.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0 || !toggle.getClientRects().length ||
+          !event.target.closest(handle)) return;
+      details.setPointerCapture(event.pointerId);
+      swipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    });
+    details.addEventListener('pointerup', event => {
+      if (event.pointerId !== swipe?.id) return;
+      const dx = event.clientX - swipe.x;
+      const dy = event.clientY - swipe.y;
+      swipe = undefined;
+      if (dy >= 28 && dy > Math.abs(dx)) closeDetails();
+    });
+    function cancelSwipe(event) {
+      if (event.pointerId === swipe?.id) swipe = undefined;
+    }
+    details.addEventListener('pointercancel', cancelSwipe);
+    details.addEventListener('lostpointercapture', cancelSwipe);
+    return showDetails;
   }
-  details.addEventListener('pointercancel', cancelSwipe);
-  details.addEventListener('lostpointercapture', cancelSwipe);
 
   function render(state, events, amounts, {settled, presenting, handId = state.handId}) {
     const {hero, actor, seats, config, outcome, street, handNumber} = state;
@@ -24667,17 +24691,31 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
   function updateStartButton() {
     const config = LobbySetup.read();
+    const previous = LobbySetup.selectedLastConfig();
     const last = LobbySetup.isLastGame();
-    const resume = last && resumableTable(config);
+    const resume = previous && resumableTable(last ? config : previous);
     const start = byId('start');
     const progress = byId('resume-info');
+    const reminder = byId('previous-game');
     start.dataset.action = last ? 'continue' : 'start';
     start.disabled = last ? !resume : !config;
     byId('start-label').textContent = last ? '继续对局' : '开始对局';
     byId('restart').hidden = !last;
-    progress.hidden = !last;
-    progress.textContent = resume ? '第 ' + resume.handNumber + ' 手 · ' +
-      (resume.phase === 'result' ? '结算' : streets[resume.street]) : last ? '暂无可恢复进度' : '';
+    progress.hidden = !previous;
+    reminder.hidden = !previous || last;
+    if (!previous) {
+      progress.textContent = '';
+      return;
+    }
+    const handInfo = resume ? '第 ' + resume.handNumber + ' 手 · ' +
+      (resume.phase === 'result' ? '结算中' : streets[resume.street]) : '暂无可恢复进度';
+    if (last) {
+      progress.textContent = handInfo;
+    } else {
+      progress.textContent = config ? '起始 ' + (config.startingStack * config.bigBlind).toLocaleString('zh-CN') + ' 筹码' : '请补全桌况';
+      reminder.firstElementChild.textContent = previous.gameMode === 'free' ? '上次自由局' : '上次训练';
+      reminder.lastElementChild.textContent = handInfo;
+    }
   }
   function switchTable(next) {
     if (next === game) return;
@@ -24694,7 +24732,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function updateLobbyProgress() {
     if (isScenario()) {
       ScenarioSetup.offerDraft(game?.config);
-      ScenarioSetup.showProgress(game, game?.phase === 'result' ? '结算' : streets[game?.street]);
+      ScenarioSetup.showProgress(game, game?.phase === 'result' ? '结算中' : streets[game?.street]);
       return;
     }
     updateStartButton();
