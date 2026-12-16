@@ -726,6 +726,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
 }
 #hand-meta {color:var(--soft);font-size:12px;}
 .hand-preference-options {padding:4px 16px 10px;}
+.card-lens-tip {margin:5px 0 3px;color:var(--soft);font:13px/1.55 var(--sans);}
 .hand-preference-options label {
   display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;
   color:#f2eddb;font:600 15px/1.4 var(--sans);cursor:pointer;
@@ -2529,49 +2530,7 @@ body[data-phase="gto"] #hand-preferences {display:none;}
   .cm-equipped .oh-board .pot { --cm-pot-width: 140px; }
 }
 </style>
-  <style>#lobby {
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:safe center;
-  gap:12px;
-}
-body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-area-inset-bottom));}
-@media (orientation:portrait) {
-  #lobby .invitation {min-height:0;flex:1;}
-  body[data-mode="standard"] #lobby {padding-top:8px;gap:8px;}
-}
-.lobby-modes {
-  display:flex;
-  flex:none;
-  max-width:100%;
-  padding:2px 5px;
-  border:1px solid #a0ae8c48;
-  border-radius:11px;
-  background:#14251c;
-}
-.lobby-modes a {
-  position:relative;
-  display:grid;
-  place-items:center;
-  min-height:44px;
-  min-width:105px;
-  padding-inline:12px;
-  color:#bfcfbd;
-  text-decoration:none;
-  font:650 14px/1.2 var(--sans);
-}
-.lobby-modes a:hover {color:#fff2d2;}
-.lobby-modes a[aria-current] {color:#fff2d2;}
-.lobby-modes a[aria-current]::after {
-  position:absolute;
-  inset:auto 29% 1px;
-  height:2px;
-  border-radius:2px;
-  background:#e0c88f;
-  content:"";
-}
-.practice-panel {
+  <style>.practice-panel {
   width:min(100%,520px);
   min-width:0;
   overflow:clip;
@@ -2864,7 +2823,6 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   .practice-help {font-size:13px;}
 }
 @media (min-width:660px) and (orientation:landscape) and (max-height:540px) {
-  #lobby {gap:6px;}
   .practice-panel {
     display:grid;
     grid-template-columns:.8fr 1.2fr;
@@ -3505,9 +3463,6 @@ body[data-mode="scenario"] #lobby {padding:8px var(--gutter) max(12px,env(safe-a
   cursor: pointer;
 }
 
-@media (max-width: 360px) {
-  .foyer .lobby-modes a { min-width: 0; padding-inline: 9px; white-space: nowrap; }
-}
 @media (min-width: 660px) and (orientation: landscape) {
   .lan-panel:has(#lan-entry:not([hidden])),
   .lan-panel:has(#lan-room:not([hidden]) ~ #lan-exchange:not([hidden])) {
@@ -3612,30 +3567,59 @@ body[data-phase=gto] .nav #table-tools #hand-preferences {display:none;}
 body:has(#work:not([hidden])) #table-caption {display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600;}
 #table-caption small {color:var(--muted);font:500 14px var(--sans);}
 #table-caption b {color:var(--gold);font:600 16px var(--figure);}
-body #lobby {
-  min-height:calc(100svh - var(--bar) - env(safe-area-inset-top));padding:16px var(--gutter) max(16px,env(safe-area-inset-bottom));gap:14px;
+/* The header and mode links never participate in a panel's scroll or sizing. */
+body:has(#lobby:not([hidden])) {
+  display:flex;flex-direction:column;height:100dvh;min-height:0;
 }
-body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
+body:has(#lobby:not([hidden])) .notice {order:1;}
+body #lobby {
+  display:flex;flex-direction:column;align-items:center;flex:1;min-height:0;padding:0;
+}
 #lobby .lobby-modes {
-  display:flex;gap:clamp(8px,1.6vw,30px);border:none;padding:0;
-  background:none;border-radius:0;justify-content:center;
+  position:relative;flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  width:min(calc(100% - 32px),540px);height:54px;
 }
 #lobby .lobby-modes a {
-  min-width:0;padding:0 8px;display:flex;align-items:center;justify-content:center;
-  gap:9px;color:var(--muted);font-size:15px;letter-spacing:.03em;white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  font:650 15px/1.2 var(--sans);text-decoration:none;white-space:nowrap;color:var(--muted);
 }
-#lobby .lobby-modes a[aria-current],#lobby .lobby-modes a:hover {color:var(--paper);}
+#lobby .lobby-modes a:focus-visible {outline-offset:-3px;border-radius:7px;}
+#lobby .lobby-modes a[aria-current] {color:var(--paper);}
+@media (hover:hover) {
+  #lobby .lobby-modes a:hover {color:var(--paper);}
+}
 .lobby-modes a[aria-current] svg {color:var(--red);}
-#lobby .lobby-modes a[aria-current]::after {
-  height:3px;inset:auto 7px 0;background:var(--red);
+.lobby-modes::after {
+  content:"";position:absolute;grid-column:1 / 2;inset:0;pointer-events:none;
+  background:linear-gradient(var(--red),var(--red)) center bottom / 62% 3px no-repeat,
+    radial-gradient(ellipse at 50% 115%,#ff633719,transparent 69%);
 }
+.lobby-modes:has(#choose-scenario[aria-current])::after {transform:translateX(100%);}
+.lobby-modes:has(#choose-lan[aria-current])::after {transform:translateX(200%);}
 @media (orientation:landscape) and (min-width:1000px), (orientation:landscape) and (min-width:660px) and (max-height:540px) {
-  #lobby .lobby-modes {position:absolute;z-index:3;top:env(safe-area-inset-top);height:var(--bar);left:50%;translate:-50%;}
+  #lobby .lobby-modes {
+    position:absolute;z-index:3;top:env(safe-area-inset-top);height:var(--bar);
+    width:clamp(440px,38vw,570px);
+  }
+}
+
+#lobby-panels {position:relative;isolation:isolate;flex:1;width:100%;min-height:0;overflow:clip;}
+.lobby-page {
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;
+  padding:16px var(--gutter) max(16px,env(safe-area-inset-bottom));
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;
+}
+#lobby:not([data-expanded=true]) #standard-page {padding:0;}
+/* Inactive pages retain their scroll offsets and form state. */
+.lobby-page[inert] {visibility:hidden;pointer-events:none;}
+@media (prefers-reduced-motion:no-preference) {
+  .lobby-modes::after {transition:transform .25s cubic-bezier(.3,.1,.2,1);}
+  .lobby-modes a,.lobby-modes svg {transition:color .16s;}
 }
 
 /* The poster and controls share a continuous, full-bleed background. */
 #lobby:not([data-expanded=true]) #standard-lobby {
-  width:100%;min-height:inherit;display:grid;align-items:stretch;
+  width:100%;min-height:100%;flex:none;display:grid;align-items:stretch;
   grid-template-columns:minmax(0,1fr) clamp(360px,37%,555px);
   overflow:hidden;background:none;border:0;border-radius:0;
 }
@@ -3667,7 +3651,7 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
   .club-starfield i {animation:flicker 6.8s ease-in-out infinite;animation-delay:var(--delay);}
   @keyframes flicker {0%,38%,75%,100%{opacity:0;scale:.4}50%{opacity:.94;scale:1}62%{opacity:.35;scale:.6}}
   @keyframes print-in {from{opacity:0;translate:0 10px}}
-  #lobby:not([data-expanded=true]) .lobby-copy,.club-title,dialog[open] {animation:print-in .27s ease-out;}
+  dialog[open] {animation:print-in .27s ease-out;}
 }
 #lobby:not([data-expanded=true]) .lobby-copy {
   display:flex;flex-direction:column;align-self:center;justify-content:center;
@@ -3735,15 +3719,10 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
 #lobby #start:not(:disabled):active,#commands button:not(:disabled):active {translate:0 1px;filter:brightness(.92);}
 @media(max-width:1150px) {
   .nav #profile-tools,.nav #table-tools {gap:2px;}
-  #lobby .lobby-modes {gap:6px;}
   .nav #profile-tools button,.nav #table-tools button {padding-inline:6px;}
   #lobby #game-mode span {gap:5px;font-size:14px;}
   #lobby #game-mode {gap:8px;}
   #lobby:not([data-expanded=true]) .lobby-copy {gap:16px;}
-}
-@media(max-width:999px) and (min-height:541px) {
-  body[data-mode=standard] #lobby:not([data-expanded=true]) #standard-lobby {min-height:calc(100svh - var(--bar) - 50px);}
-  #lobby .lobby-modes {height:50px;}
 }
 @media(max-width:999px) {
   :root {--bar:56px;}
@@ -3755,16 +3734,12 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
 }
 @media(orientation:portrait),(max-width:659px) {
   :root {--gutter:16px;}
-  body #lobby {justify-content:flex-start;padding-top:0;gap:12px;}
-  body[data-mode=standard] #lobby:not([data-expanded=true]) {justify-content:flex-start;padding:0;}
-  body[data-mode=standard] #lobby:not([data-expanded=true]) .lobby-modes {width:min(calc(100% - 32px),540px);}
-  #lobby .lobby-modes {width:min(100%,540px);gap:0;height:54px;position:static;translate:none;}
-  #lobby .lobby-modes a {flex:1;gap:6px;padding:0 3px;font-size:14px;letter-spacing:0;}
-  #lobby .lobby-modes a[aria-current]::after {inset:auto 20% 0;}
-  #lobby:not([data-expanded=true]) #standard-lobby {display:contents;}
+  .lobby-page {justify-content:flex-start;padding-top:12px;}
+  #lobby .lobby-modes a {gap:6px;font-size:14px;}
+  #lobby:not([data-expanded=true]) #standard-lobby {display:flex;align-items:center;}
   #lobby:not([data-expanded=true]) .lobby-art {
-    order:-1;width:min(100%,830px);margin:0;
-    flex:1 1 auto;min-height:min(53vw,210px);max-height:97vw;
+    width:min(100%,830px);margin:0;
+    flex:1 1 auto;min-height:min(46vw,210px);max-height:97vw;
   }
   #lobby .lobby-art::before {
     mask-image:linear-gradient(180deg,black 65%,transparent 99%);background-position:21% 24%;
@@ -3811,7 +3786,9 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
 @media(orientation:landscape) and (max-height:540px) {
   :root {--bar:46px;}
   .nav .brand {font-size:15px;}
-  #lobby .lobby-modes a {font-size:13px;padding-inline:6px;}
+  #lobby .lobby-modes {width:clamp(280px,44vw,344px);}
+  #lobby .lobby-modes a {font-size:13px;}
+  .lobby-page {padding-block:8px;}
   #lobby .lobby-modes a svg,#profile-tools #player-profile span:last-child {display:none;}
   #lobby:not([data-expanded=true]) #standard-lobby {grid-template-columns:1fr min(47%,360px);}
   #lobby:not([data-expanded=true]) .lobby-copy {padding:10px 14px 10px 0;gap:9px;}
@@ -3823,6 +3800,10 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
   #lobby #start {min-height:48px;font-size:17px;}
   .club-title {bottom:3%;}
   #lobby-title {font-size:24px;}
+}
+@media(orientation:landscape) and (max-width:659px) and (max-height:540px) {
+  #lobby .lobby-modes {width:min(100%,420px);height:44px;}
+  #lobby:not([data-expanded=true]) .lobby-copy {padding-inline:16px;}
 }
 
 /* Live play. Keep the action targets stationary when the amount, actor or clock changes. */
@@ -3944,7 +3925,6 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
 @media(max-width:740px) and (orientation:landscape) {
   .nav #table-tools :is(#sound-state,#hand-preferences span),#table-caption small {display:none;}
   .pad-heading #street {font-size:11px;}
-  #lobby .lobby-modes {gap:0;}
   .nav #custom-opponents::before {display:none;}
 }
 /* Settlement, sizing, preferences and playback. */
@@ -4283,14 +4263,12 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
   #standard-format select { font-size: 14px; padding-left: 6px; padding-right: 19px; background-position: right 4px center; }
 }
 @media (orientation: portrait) and (max-height: 880px) {
-  body[data-mode=standard] #lobby[data-expanded=true] { padding-top: 0; gap: 8px; }
   #lobby[data-expanded=true] .setup-stakes { padding-block: 8px; gap: 6px 10px; }
   #lobby[data-expanded=true] .setup-opponents { padding-top: 8px; }
   #lobby[data-expanded=true] .setup-presets button { padding-block: 6px; min-height: 54px; }
   #lobby[data-expanded=true] .setup-presets { gap: 6px; }
 }
 @media (orientation: landscape) and (min-width: 660px) and (max-height: 540px) {
-  body #lobby[data-expanded=true], body[data-mode=scenario] #lobby { padding-block: 8px; }
   #lobby[data-expanded=true] .lobby-copy, #practice-lobby { height: max(238px, 100svh - var(--bar) - 22px); }
   #lobby[data-expanded=true] .setup-stakes { padding-block: 5px; gap: 4px 6px; }
   #lobby[data-expanded=true] .setup-modes { margin-bottom: 6px; }
@@ -4331,6 +4309,81 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
   from { opacity: 0; translate: 0 10px; }
 }
 </style>
+  <style>[data-inspectable] {
+  cursor:zoom-in;
+  touch-action:manipulation;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+[data-inspectable] :is(.oh-slot-empty,.gto-empty) {cursor:default;}
+[data-inspectable]:is(:focus-visible,[aria-expanded="true"]) {
+  outline:2px solid #ffdb90;
+  outline-offset:3px;
+  border-radius:5px;
+}
+.oh-showcard[data-inspectable]::after,
+.oh-community[data-inspectable] .oh-slot:not(.oh-slot-empty)::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:50% 0 auto;
+  height:max(100%,var(--hit-height,44px));
+  transform:translateY(-50%);
+}
+/* The board is projected at an angle. Keep the touch surface tall enough on short screens. */
+.oh-community[data-inspectable] {--hit-height:58px;}
+.card-lens {
+  --card-width:0px;
+  position:absolute;
+  z-index:20;
+  left:50%;
+  transform:translateX(-50%);
+  display:grid;
+  grid-template-columns:repeat(var(--count),var(--card-width));
+  gap:8px 6px;
+  padding:9px 11px 12px;
+  border-radius:16px;
+  border:1px solid #e8c486;
+  background:radial-gradient(ellipse at top,#265648fa,#0b2621fc 78%);
+  box-shadow:0 12px 32px #020e0cc4,0 3px 8px #0008,inset 0 0 0 3px #102c25,inset 0 0 0 4px #e2c08a44;
+  cursor:zoom-out;
+  user-select:none;
+  touch-action:manipulation;
+}
+.card-lens.is-hover {pointer-events:none;}
+.card-lens.is-compact {padding-block:5px 8px;row-gap:4px;}
+.card-lens.is-compact .card-lens-label {font-size:12px;line-height:15px;gap:4px;}
+.card-lens-label {
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  color:#ffe6b6;
+  font:700 14px/18px var(--sans);
+  letter-spacing:.06em;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.card-lens-label span {overflow:hidden;text-overflow:ellipsis;}
+.card-lens-label::before,.card-lens-label::after {
+  content:"";
+  flex:1;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#dfbb73);
+}
+.card-lens-label::after {transform:rotate(180deg);}
+.card-lens .oh-card {box-shadow:0 2px 0 #cbbc99,0 3px 5px #011710c9;}
+.card-lens .oh-card.oh-red {color:#b82428;}
+.card-lens[data-face-style] .oh-index i {font-size:calc(var(--card-width) * .61);align-self:start;}
+@media (prefers-reduced-motion:no-preference) {
+  .card-lens {animation:lens-in .13s ease-out;}
+  @keyframes lens-in {
+    from {opacity:0;transform:translateX(-50%) scale(.94);}
+  }
+}
+</style>
 </head>
 <body>
   <header class="nav">
@@ -4351,187 +4404,195 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
 
   <main class="foyer" id="lobby">
     <nav class="lobby-modes" aria-label="玩法">
-      <a href="#lobby" id="choose-standard" aria-current="page"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18l-4-1L6 2l10 2.5"/><rect x="9" y="7" width="12" height="15" rx="2"/><path fill="currentColor" d="M15 11l2.4 3.5L15 18l-2.4-3.5Z" stroke="none"/></svg>标准对局</a>
-      <a href="#practice" id="choose-scenario"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>情景训练</a>
-      <a href="#lan" id="choose-lan"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M8.5 16q3.5-3 7 0"/><circle cx="12" cy="20" r="1"/></svg>本地联机</a>
-      <a href="#gto" id="choose-gto"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4m4 4V7m4 9V9"/></svg>GTO 单挑</a>
+      <a href="#lobby" id="choose-standard" aria-controls="standard-page" aria-current="page"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18l-4-1L6 2l10 2.5"/><rect x="9" y="7" width="12" height="15" rx="2"/><path fill="currentColor" d="M15 11l2.4 3.5L15 18l-2.4-3.5Z" stroke="none"/></svg>标准对局</a>
+      <a href="#practice" id="choose-scenario" aria-controls="practice-page"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>情景训练</a>
+      <a href="#lan" id="choose-lan" aria-controls="lan-page"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M8.5 16q3.5-3 7 0"/><circle cx="12" cy="20" r="1"/></svg>本地联机</a>
+      <a href="#gto" id="choose-gto" hidden><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4m4 4V7m4 9V9"/></svg>GTO 单挑</a>
     </nav>
-    <section class="invitation" id="standard-lobby" aria-labelledby="lobby-title">
-      <div class="lobby-art" role="img" aria-label="抱歉，我只会玩AA">
-        <div class="club-starfield" aria-hidden="true"></div>
-        <div class="club-title"></div>
-      </div>
-      <div class="lobby-copy">
-        <div class="lobby-heading">
-          <h1 id="lobby-title">标准对局</h1>
-          <button type="button" id="hand-history-button" aria-haspopup="dialog" aria-controls="hand-history"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 .8 6M12 7v5l3 2"/></svg>历史牌局</button>
-        </div>
-        <div id="standard-format"></div>
-        <div class="lobby-actions">
-          <fieldset id="game-mode" aria-label="对局模式">
-            <label><input class="sr" type="radio" name="gameMode" value="training" checked><span><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 1M10 2h4m-2 0v4m6 2 2-2"/></svg>训练模式<small>15 秒</small></span></label>
-            <label><input class="sr" type="radio" name="gameMode" value="free"><span><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c4-7 10-6 10 0s-6 7-10 0C8 5 2 6 2 12s6 7 10 0Z"/></svg>自由模式<small>不限时</small></span></label>
-          </fieldset>
-          <div id="lobby-play-actions">
-            <button type="button" id="start" class="primary"><b id="start-label">开始对局</b><small id="resume-info" hidden></small><span aria-hidden="true"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></span></button>
-            <button type="button" id="restart" hidden>重新开始</button>
+    <div id="lobby-panels">
+      <div class="lobby-page" id="standard-page">
+        <section class="invitation" id="standard-lobby" aria-labelledby="lobby-title">
+          <div class="lobby-art" role="img" aria-label="抱歉，我只会玩AA">
+            <div class="club-starfield" aria-hidden="true"></div>
+            <div class="club-title"></div>
           </div>
-        </div>
-      </div>
-    </section>
-    <section class="practice-panel" id="practice-lobby" aria-labelledby="practice-title" hidden>
-      <div class="practice-intro">
-        <header class="practice-heading">
-          <h1 id="practice-title">情景训练</h1>
-          <button type="button" id="practice-history" aria-haspopup="dialog" aria-controls="hand-history">历史牌局</button>
-        </header>
-        <p class="practice-lede">挑一个情景，连打多手。</p>
-        <div class="practice-examples" role="group" aria-label="训练情景">
-          <button type="button" data-practice="aces">
-            <span class="practice-example-mark practice-mini-cards" aria-hidden="true"><b>A♠</b><b>A♥</b></span>
-            <span>AA大师</span>
-          </button>
-          <button type="button" data-practice="dealer">
-            <span class="practice-example-mark practice-dealer-mark" aria-hidden="true">D</span>
-            <span>永远的D</span>
-          </button>
-          <button type="button" data-practice="custom">
-            <span class="practice-example-mark practice-custom-mark" aria-hidden="true">+</span>
-            <span>新自定义</span>
-          </button>
-        </div>
-        <div class="practice-library">
-          <button type="button" id="practice-saved" aria-haspopup="dialog" aria-controls="practice-library-dialog"><span>我的情景</span><small id="practice-saved-state"></small></button>
-          <button type="button" id="practice-save" aria-haspopup="dialog" hidden>保存情景</button>
-        </div>
-        <p class="sr" id="practice-mode-status" role="status"></p>
-      </div>
-      <form id="practice-form" novalidate>
-        <div class="practice-fields">
-          <div class="practice-field practice-hand-field">
-            <label for="practice-hands">我的起手牌</label>
-            <input type="text" id="practice-hands" placeholder="随机，或输入 AA、AKs、AKo" spellcheck="false"
-              autocapitalize="off" autocomplete="off" aria-describedby="practice-hands-hint practice-hands-error">
-            <p class="practice-help" id="practice-hands-hint">s 代表同花，o 代表不同花。用空格或逗号分隔。</p>
-            <p class="practice-error" id="practice-hands-error" hidden></p>
-          </div>
-          <fieldset class="practice-field">
-            <legend>我的位置</legend>
-            <div class="practice-seat-controls">
-              <label for="practice-seats">桌型</label>
-              <select id="practice-seats" aria-label="桌型">
-                <option value="any">不限人数</option>
-                <option value="6">6 人桌</option>
-                <option value="7">7 人桌</option>
-                <option value="8">8 人桌</option>
-                <option value="9">9 人桌</option>
-              </select>
+          <div class="lobby-copy">
+            <div class="lobby-heading">
+              <h1 id="lobby-title">标准对局</h1>
+              <button type="button" id="hand-history-button" aria-haspopup="dialog" aria-controls="hand-history"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 .8 6M12 7v5l3 2"/></svg>历史牌局</button>
             </div>
-            <div class="practice-options" id="practice-positions">
-              <button type="button" data-position="" aria-pressed="true">随机</button>
-            </div>
-            <p class="practice-help" id="practice-position-status" role="status"></p>
-          </fieldset>
-          <div class="practice-field">
-            <h2 class="practice-field-label" id="practice-depth-label">开手有效筹码</h2>
-            <div class="practice-options practice-depth-options" role="group" aria-labelledby="practice-depth-label">
-              <button type="button" data-depth="" aria-pressed="true">随机</button>
-              <button type="button" data-depth="50" aria-pressed="false">50 BB</button>
-              <button type="button" data-depth="100" aria-pressed="false">100 BB</button>
-              <button type="button" data-depth="200" aria-pressed="false">200 BB</button>
-              <button type="button" id="practice-custom-depth" aria-pressed="false" aria-controls="practice-depth-slider">自定</button>
-            </div>
-            <div id="practice-depth-slider" hidden>
-              <div class="practice-slider-head">
-                <label for="practice-depths">自定深度</label>
-                <output for="practice-depths" id="practice-depth-value" aria-hidden="true">150 BB</output>
+            <div id="standard-format"></div>
+            <div class="lobby-actions">
+              <fieldset id="game-mode" aria-label="对局模式">
+                <label><input class="sr" type="radio" name="gameMode" value="training" checked><span><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 1M10 2h4m-2 0v4m6 2 2-2"/></svg>训练模式<small>15 秒</small></span></label>
+                <label><input class="sr" type="radio" name="gameMode" value="free"><span><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c4-7 10-6 10 0s-6 7-10 0C8 5 2 6 2 12s6 7 10 0Z"/></svg>自由模式<small>不限时</small></span></label>
+              </fieldset>
+              <div id="lobby-play-actions">
+                <button type="button" id="start" class="primary"><b id="start-label">开始对局</b><small id="resume-info" hidden></small><span aria-hidden="true"><svg class="club-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></span></button>
+                <button type="button" id="restart" hidden>重新开始</button>
               </div>
-              <input type="range" id="practice-depths" min="20" max="300" step="5" value="150" aria-valuetext="150 BB">
-              <div class="practice-slider-scale" aria-hidden="true"><span>20 BB</span><span>300 BB</span></div>
             </div>
-            <div class="practice-options" id="practice-previous-depths" role="group" aria-label="已保留的深度" hidden></div>
-            <p class="practice-help" id="practice-depth-hint">随机从 50、100、200 BB 抽取。每手全桌筹码重置。</p>
           </div>
-        </div>
-        <footer class="practice-actions">
-          <p class="practice-summary" id="practice-summary" aria-live="polite"></p>
-          <div class="practice-start-actions">
-            <button class="practice-resume" type="button" id="practice-resume" hidden><span>继续上次</span><small id="practice-resume-progress"></small></button>
-            <button class="primary practice-start" id="practice-start" type="submit"><span>开始训练</span><span aria-hidden="true">→</span></button>
-          </div>
-          <p class="practice-help" id="practice-replace" hidden>开始新训练会替换上次未打完的进度。</p>
-        </footer>
-      </form>
-    </section>
-    <section class="lan-panel" id="lan-lobby" aria-labelledby="lan-title" hidden>
-      <header class="lan-header">
-        <h1 id="lan-title">本地联机</h1>
-        <p>同一 Wi-Fi 下，两部手机就能开桌。</p>
-      </header>
-      <div id="lan-loading"><p>正在连接联机服务…</p></div>
-      <div id="lan-unavailable" hidden>
-        <p>当前浏览器无法建立设备直连。请用手机自带浏览器打开试玩网页，再进入「本地联机」。</p>
+        </section>
       </div>
-      <form id="lan-entry" hidden>
-        <label for="lan-name">牌桌昵称</label>
-        <input id="lan-name" maxlength="20" autocomplete="nickname" placeholder="输入昵称" required>
-        <button id="lan-create" class="primary" type="submit" value="create"><span>创建房间</span><span aria-hidden="true">→</span></button>
-        <div class="lan-join">
-          <label for="lan-code" id="lan-code-label">好友邀请</label>
-          <div class="lan-input-row">
-            <input id="lan-code" maxlength="21000" placeholder="粘贴邀请链接或代码" autocapitalize="none" autocomplete="off" spellcheck="false">
-            <button id="lan-join" type="submit" value="join">加入房间</button>
+      <div class="lobby-page" id="practice-page" inert>
+        <section class="practice-panel" id="practice-lobby" aria-labelledby="practice-title">
+          <div class="practice-intro">
+            <header class="practice-heading">
+              <h1 id="practice-title">情景训练</h1>
+              <button type="button" id="practice-history" aria-haspopup="dialog" aria-controls="hand-history">历史牌局</button>
+            </header>
+            <p class="practice-lede">挑一个情景，连打多手。</p>
+            <div class="practice-examples" role="group" aria-label="训练情景">
+              <button type="button" data-practice="aces">
+                <span class="practice-example-mark practice-mini-cards" aria-hidden="true"><b>A♠</b><b>A♥</b></span>
+                <span>AA大师</span>
+              </button>
+              <button type="button" data-practice="dealer">
+                <span class="practice-example-mark practice-dealer-mark" aria-hidden="true">D</span>
+                <span>永远的D</span>
+              </button>
+              <button type="button" data-practice="custom">
+                <span class="practice-example-mark practice-custom-mark" aria-hidden="true">+</span>
+                <span>新自定义</span>
+              </button>
+            </div>
+            <div class="practice-library">
+              <button type="button" id="practice-saved" aria-haspopup="dialog" aria-controls="practice-library-dialog"><span>我的情景</span><small id="practice-saved-state"></small></button>
+              <button type="button" id="practice-save" aria-haspopup="dialog" hidden>保存情景</button>
+            </div>
+            <p class="sr" id="practice-mode-status" role="status"></p>
           </div>
-          <button id="lan-scan-invite" type="button" hidden>扫邀请二维码</button>
-        </div>
-      </form>
-      <div id="lan-room" hidden>
-        <div class="lan-room-heading"><div><span id="lan-room-code-label">房间码</span><strong id="lan-room-code"></strong></div><p id="lan-room-count"></p></div>
-        <ol id="lan-members" aria-label="房间座位"></ol>
-        <div id="lan-http-invite" hidden>
-          <label for="lan-invite">邀请链接</label>
-          <div class="lan-input-row">
-            <input id="lan-invite" type="text" readonly>
-            <button id="lan-copy" type="button">复制链接</button>
-          </div>
-        </div>
+          <form id="practice-form" novalidate>
+            <div class="practice-fields">
+              <div class="practice-field practice-hand-field">
+                <label for="practice-hands">我的起手牌</label>
+                <input type="text" id="practice-hands" placeholder="随机，或输入 AA、AKs、AKo" spellcheck="false"
+                  autocapitalize="off" autocomplete="off" aria-describedby="practice-hands-hint practice-hands-error">
+                <p class="practice-help" id="practice-hands-hint">s 代表同花，o 代表不同花。用空格或逗号分隔。</p>
+                <p class="practice-error" id="practice-hands-error" hidden></p>
+              </div>
+              <fieldset class="practice-field">
+                <legend>我的位置</legend>
+                <div class="practice-seat-controls">
+                  <label for="practice-seats">桌型</label>
+                  <select id="practice-seats" aria-label="桌型">
+                    <option value="any">不限人数</option>
+                    <option value="6">6 人桌</option>
+                    <option value="7">7 人桌</option>
+                    <option value="8">8 人桌</option>
+                    <option value="9">9 人桌</option>
+                  </select>
+                </div>
+                <div class="practice-options" id="practice-positions">
+                  <button type="button" data-position="" aria-pressed="true">随机</button>
+                </div>
+                <p class="practice-help" id="practice-position-status" role="status"></p>
+              </fieldset>
+              <div class="practice-field">
+                <h2 class="practice-field-label" id="practice-depth-label">开手有效筹码</h2>
+                <div class="practice-options practice-depth-options" role="group" aria-labelledby="practice-depth-label">
+                  <button type="button" data-depth="" aria-pressed="true">随机</button>
+                  <button type="button" data-depth="50" aria-pressed="false">50 BB</button>
+                  <button type="button" data-depth="100" aria-pressed="false">100 BB</button>
+                  <button type="button" data-depth="200" aria-pressed="false">200 BB</button>
+                  <button type="button" id="practice-custom-depth" aria-pressed="false" aria-controls="practice-depth-slider">自定</button>
+                </div>
+                <div id="practice-depth-slider" hidden>
+                  <div class="practice-slider-head">
+                    <label for="practice-depths">自定深度</label>
+                    <output for="practice-depths" id="practice-depth-value" aria-hidden="true">150 BB</output>
+                  </div>
+                  <input type="range" id="practice-depths" min="20" max="300" step="5" value="150" aria-valuetext="150 BB">
+                  <div class="practice-slider-scale" aria-hidden="true"><span>20 BB</span><span>300 BB</span></div>
+                </div>
+                <div class="practice-options" id="practice-previous-depths" role="group" aria-label="已保留的深度" hidden></div>
+                <p class="practice-help" id="practice-depth-hint">随机从 50、100、200 BB 抽取。每手全桌筹码重置。</p>
+              </div>
+            </div>
+            <footer class="practice-actions">
+              <p class="practice-summary" id="practice-summary" aria-live="polite"></p>
+              <div class="practice-start-actions">
+                <button class="practice-resume" type="button" id="practice-resume" hidden><span>继续上次</span><small id="practice-resume-progress"></small></button>
+                <button class="primary practice-start" id="practice-start" type="submit"><span>开始训练</span><span aria-hidden="true">→</span></button>
+              </div>
+              <p class="practice-help" id="practice-replace" hidden>开始新训练会替换上次未打完的进度。</p>
+            </footer>
+          </form>
+        </section>
       </div>
-      <button id="lan-new-invite" type="button" hidden>生成好友邀请</button>
-      <section id="lan-exchange" aria-labelledby="lan-exchange-title" hidden>
-        <h2 id="lan-exchange-title"></h2>
-        <p class="lan-hint" id="lan-exchange-hint"></p>
-        <canvas id="lan-pairing-qr" role="img" hidden></canvas>
-        <div class="lan-exchange-actions">
-          <button id="lan-scan-answer" class="primary" type="button" hidden>扫应答二维码</button>
-          <button id="lan-cancel-exchange" type="button"></button>
-          <button id="lan-retry-guest" type="button" hidden>重试入座</button>
-        </div>
-        <details id="lan-manual-exchange">
-          <summary>使用链接或代码</summary>
-          <label class="sr" for="lan-exchange-code" id="lan-exchange-label"></label>
-          <input id="lan-exchange-code" type="text" readonly>
-          <div class="lan-exchange-actions">
-            <button id="lan-share-code" type="button">分享</button>
-            <button id="lan-copy-code" type="button">复制</button>
+      <div class="lobby-page" id="lan-page" inert>
+        <section class="lan-panel" id="lan-lobby" aria-labelledby="lan-title">
+          <header class="lan-header">
+            <h1 id="lan-title">本地联机</h1>
+            <p>同一 Wi-Fi 下，两部手机就能开桌。</p>
+          </header>
+          <div id="lan-loading"><p>正在连接联机服务…</p></div>
+          <div id="lan-unavailable" hidden>
+            <p>当前浏览器无法建立设备直连。请用手机自带浏览器打开试玩网页，再进入「本地联机」。</p>
           </div>
-          <form id="lan-answer-form">
-            <label for="lan-answer">好友发回的应答码</label>
-            <div class="lan-input-row">
-              <input id="lan-answer" maxlength="20000" placeholder="粘贴应答码" autocapitalize="none" autocomplete="off" spellcheck="false">
-              <button id="lan-accept" type="submit">确认连接</button>
+          <form id="lan-entry" hidden>
+            <label for="lan-name">牌桌昵称</label>
+            <input id="lan-name" maxlength="20" autocomplete="nickname" placeholder="输入昵称" required>
+            <button id="lan-create" class="primary" type="submit" value="create"><span>创建房间</span><span aria-hidden="true">→</span></button>
+            <div class="lan-join">
+              <label for="lan-code" id="lan-code-label">好友邀请</label>
+              <div class="lan-input-row">
+                <input id="lan-code" maxlength="21000" placeholder="粘贴邀请链接或代码" autocapitalize="none" autocomplete="off" spellcheck="false">
+                <button id="lan-join" type="submit" value="join">加入房间</button>
+              </div>
+              <button id="lan-scan-invite" type="button" hidden>扫邀请二维码</button>
             </div>
           </form>
-        </details>
-      </section>
-      <div id="lan-room-footer" hidden>
-        <p class="lan-hint" id="lan-waiting"></p>
-        <div class="lan-room-actions">
-          <button id="lan-leave-room" type="button">离开房间</button>
-          <button id="lan-start" class="primary" type="button" hidden>开始对局</button>
-        </div>
+          <div id="lan-room" hidden>
+            <div class="lan-room-heading"><div><span id="lan-room-code-label">房间码</span><strong id="lan-room-code"></strong></div><p id="lan-room-count"></p></div>
+            <ol id="lan-members" aria-label="房间座位"></ol>
+            <div id="lan-http-invite" hidden>
+              <label for="lan-invite">邀请链接</label>
+              <div class="lan-input-row">
+                <input id="lan-invite" type="text" readonly>
+                <button id="lan-copy" type="button">复制链接</button>
+              </div>
+            </div>
+          </div>
+          <button id="lan-new-invite" type="button" hidden>生成好友邀请</button>
+          <section id="lan-exchange" aria-labelledby="lan-exchange-title" hidden>
+            <h2 id="lan-exchange-title"></h2>
+            <p class="lan-hint" id="lan-exchange-hint"></p>
+            <canvas id="lan-pairing-qr" role="img" hidden></canvas>
+            <div class="lan-exchange-actions">
+              <button id="lan-scan-answer" class="primary" type="button" hidden>扫应答二维码</button>
+              <button id="lan-cancel-exchange" type="button"></button>
+              <button id="lan-retry-guest" type="button" hidden>重试入座</button>
+            </div>
+            <details id="lan-manual-exchange">
+              <summary>使用链接或代码</summary>
+              <label class="sr" for="lan-exchange-code" id="lan-exchange-label"></label>
+              <input id="lan-exchange-code" type="text" readonly>
+              <div class="lan-exchange-actions">
+                <button id="lan-share-code" type="button">分享</button>
+                <button id="lan-copy-code" type="button">复制</button>
+              </div>
+              <form id="lan-answer-form">
+                <label for="lan-answer">好友发回的应答码</label>
+                <div class="lan-input-row">
+                  <input id="lan-answer" maxlength="20000" placeholder="粘贴应答码" autocapitalize="none" autocomplete="off" spellcheck="false">
+                  <button id="lan-accept" type="submit">确认连接</button>
+                </div>
+              </form>
+            </details>
+          </section>
+          <div id="lan-room-footer" hidden>
+            <p class="lan-hint" id="lan-waiting"></p>
+            <div class="lan-room-actions">
+              <button id="lan-leave-room" type="button">离开房间</button>
+              <button id="lan-start" class="primary" type="button" hidden>开始对局</button>
+            </div>
+          </div>
+          <p id="lan-status" role="status" hidden></p>
+        </section>
       </div>
-      <p id="lan-status" role="status" hidden></p>
-    </section>
+    </div>
   </main>
 
   <dialog id="lan-scanner" aria-labelledby="lan-scan-title" aria-describedby="lan-scan-status">
@@ -4637,6 +4698,7 @@ body[data-mode=standard] #lobby:not([data-expanded=true]) {padding:0;gap:0;}
       <label><span>翻面手牌叠放</span><input type="checkbox" name="keepOpenStack" checked></label>
       <label data-free-only hidden><span>显示 AI 牌手牌风</span><input type="checkbox" name="showAiStyle"></label>
       <label data-free-only hidden><span>显示 AI 手牌</span><input type="checkbox" name="showAiCards"></label>
+      <p class="card-lens-tip">轻点公牌或对手亮出的手牌可放大查看。用鼠标时，悬停片刻即可。</p>
     </div>
   </dialog>
   <dialog id="sizing" aria-labelledby="size-title">
@@ -20513,6 +20575,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   function card(code) {
     const suit = code.slice(-1), rank = code.slice(0, -1).replace('T', '10');
     const node = element('span', 'gto-card');
+    node.dataset.card = code;
     node.dataset.suit = suit;
     node.setAttribute('role', 'img');
     node.setAttribute('aria-label', suitNames[suit] + rank);
@@ -20671,6 +20734,178 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     if (event.key === storageKey && event.newValue !== saved) resume();
   });
   window.GtoTable = Object.freeze({open, close});
+})();
+</script>
+<script>(() => {
+  'use strict';
+
+  const groupSelector = '.oh-community, .oh-showcard, .gto-board, .gto-opponent .gto-cards';
+  const boardSelector = '.oh-community, .gto-board';
+  const hoverDelay = 420;
+  let pending, timer, active, lens, hovering;
+
+  // During a flip the future face already exists inside .hm-card-turn. Only
+  // read landed cards, never the hand record, hero rack or concealed cards.
+  function visibleFaces(group) {
+    if (group.querySelector('.hm-card-turn, [data-hm-in-flight]')) return [];
+    const faces = [...group.querySelectorAll(
+      ':scope > .oh-slot > .oh-card[data-card], :scope > .oh-card[data-card], :scope > .gto-card[data-card]')];
+    const ready = group.matches(boardSelector) ? faces.length >= 3 : faces.length === 2;
+    return ready ? faces : [];
+  }
+
+  function caption(group, count) {
+    if (group.matches(boardSelector)) return '公共牌 · ' + ({3:'翻牌', 4:'转牌', 5:'河牌'})[count];
+    const seat = group.closest('.oh-seat, .gto-opponent');
+    const name = seat.querySelector('.oh-display-name, .gto-seat-details strong').textContent;
+    const position = seat.querySelector('.oh-name small, .gto-seat-details span').textContent.split(' · ')[0];
+    return name + ' · ' + position;
+  }
+
+  function close() {
+    clearTimeout(timer);
+    active?.setAttribute('aria-expanded', 'false');
+    lens?.remove();
+    active = pending = lens = null;
+  }
+
+  // Keep the lens inside this table, including the replay dialog. On a
+  // large table the clearest space can be between a top seat and the board.
+  function position(table, group, count) {
+    const area = table.getBoundingClientRect();
+    const source = group.getBoundingClientRect();
+    const board = table.querySelector(boardSelector).getBoundingClientRect();
+    const details = table.closest('.session')?.querySelector('.pad-extra').getBoundingClientRect();
+    let bottom = details?.height ? Math.min(area.bottom, details.top) : area.bottom;
+    const hole = table.querySelector('.oh-hole:not([data-mucked="true"]), .gto-hero .gto-cards');
+    if (hole) {
+      const bounds = HandMotion.heroCardBounds(table);
+      const heroTop = bounds?.length ? Math.min(...bounds.map(card => card.top)) : hole.getBoundingClientRect().top;
+      if (heroTop - board.bottom >= 110) bottom = Math.min(bottom, heroTop);
+    }
+    const upper = Math.min(source.top, board.top) - area.top;
+    const between = board.top - source.bottom;
+    const lower = bottom - Math.max(source.bottom, board.bottom);
+    const above = upper >= 160 || Math.max(upper, between) > lower;
+    const space = above ? Math.max(upper, between) : lower;
+    const compact = space < 148;
+    const gap = compact ? 7 : 12;
+    lens.classList.toggle('is-compact', compact);
+    lens.style.setProperty('--count', count);
+    // Measure the frame without cards. Preserve a margin around the source
+    // and the floating payout sheet, even on a short portrait screen.
+    const byWidth = (area.width - lens.offsetWidth - 14) / count;
+    const byHeight = (space - lens.offsetHeight - gap - 5) * 5 / 7;
+    const cardWidth = Math.floor(Math.min(108, byWidth, Math.max(44, byHeight)));
+    lens.style.setProperty('--card-width', cardWidth + 'px');
+    const height = lens.offsetHeight;
+    const edge = between > upper ? board.top - area.top : upper;
+    const top = above ? edge - height - gap : bottom - area.top - lower + gap;
+    lens.style.top = Math.max(5, Math.min(top, bottom - area.top - height - 5)) + 'px';
+  }
+
+  function open(group, hover) {
+    close();
+    if (!group.isConnected || !group.getClientRects().length || document.hidden) return;
+    const faces = visibleFaces(group);
+    if (!faces.length) return;
+    const table = group.closest('.play-table, .gto-felt');
+    active = group;
+    hovering = hover;
+    active.setAttribute('aria-expanded', 'true');
+    lens = document.createElement('div');
+    lens.className = 'card-lens';
+    lens.dataset.faceStyle = 'closeup';
+    lens.setAttribute('aria-hidden', 'true');
+    lens.classList.toggle('is-hover', hover);
+    const label = document.createElement('div');
+    label.className = 'card-lens-label';
+    const title = document.createElement('span');
+    title.textContent = caption(group, faces.length);
+    label.append(title);
+    lens.append(label, ...faces.map(face => TableView.createCard(face.dataset.card)));
+    table.append(lens);
+    position(table, group, faces.length);
+  }
+
+  function target(node) {
+    if (!node?.closest || node.closest('.oh-slot-empty, .gto-empty')) return null;
+    return node.closest('[data-inspectable]');
+  }
+
+  function refresh(table) {
+    if ((active && !active.isConnected) || (pending && !pending.isConnected)) close();
+    for (const group of table.querySelectorAll(groupSelector)) {
+      const faces = visibleFaces(group);
+      if (!faces.length) {
+        if (group === active || group === pending) close();
+        if (group.hasAttribute('data-inspectable')) {
+          for (const attr of ['data-inspectable','tabindex','role','aria-label','aria-expanded']) group.removeAttribute(attr);
+        }
+        continue;
+      }
+      const text = caption(group, faces.length) + '，' +
+        faces.map(face => face.getAttribute('aria-label')).join('、') + '，查看特写';
+      if (group.getAttribute('aria-label') === text) continue;
+      if (group === active || group === pending) close();
+      group.dataset.inspectable = '';
+      group.tabIndex = 0;
+      group.setAttribute('role', 'button');
+      group.setAttribute('aria-label', text);
+      group.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  // Both renderers replace seats, and the animation replaces a wrapper with
+  // its face on landing. Ignore chip, clock and lens updates.
+  for (const table of document.querySelectorAll('.play-table, .gto-felt')) {
+    new MutationObserver(records => {
+      if (records.some(({target, addedNodes, removedNodes}) =>
+        target.matches('.oh-slot, .oh-showcard, .gto-board, .gto-opponent') ||
+        [...addedNodes, ...removedNodes].some(node => node.matches?.('.oh-stage, .oh-board, .oh-seat')))) refresh(table);
+    }).observe(table, {childList:true, subtree:true});
+    refresh(table);
+  }
+
+  document.addEventListener('pointerover', event => {
+    const group = target(event.target);
+    if (event.pointerType !== 'mouse' || event.buttons || !group || group === active || group === pending) return;
+    close();
+    pending = group;
+    timer = setTimeout(() => open(group, true), hoverDelay);
+  });
+  document.addEventListener('pointerout', event => {
+    if (event.pointerType !== 'mouse') return;
+    const group = target(event.target);
+    if (!group || group === target(event.relatedTarget)) return;
+    if (group === pending || (hovering && group === active)) close();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!lens?.contains(event.target) && target(event.target) !== active) close();
+  }, true);
+  document.addEventListener('click', event => {
+    const group = target(event.target);
+    if (group && group !== active) open(group, event.pointerType === 'mouse');
+    else close();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && (active || pending)) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if ((event.key === 'Enter' || event.key === ' ') && target(event.target)) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (active === event.target) close();
+      else open(event.target, false);
+    }
+  }, true);
+  document.addEventListener('focusin', event => {
+    if (active && event.target !== active) close();
+  });
+  document.addEventListener('visibilitychange', close);
+  document.addEventListener('close', close, true);
+  for (const event of ['blur', 'resize', 'hashchange', 'pagehide']) window.addEventListener(event, close);
 })();
 </script>
 <script>(() => {
@@ -22422,7 +22657,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   };
   lobby.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || details.hidden || openSeat !== null || event.defaultPrevented ||
-        byId('standard-lobby').hidden || event.target.tagName === 'SELECT') return;
+        byId('standard-page').inert || event.target.tagName === 'SELECT') return;
     expand(false);
     summary.focus();
   });
@@ -23822,6 +24057,49 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   'use strict';
 
   const byId = id => document.getElementById(id);
+  const modes = [...document.querySelectorAll('.lobby-modes a[aria-controls]')];
+  const pages = modes.map(link => byId(link.getAttribute('aria-controls')));
+  const panels = byId('lobby-panels');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function selectMode(id, switching) {
+    const to = modes.findIndex(link => link.id === id);
+    const from = pages.findIndex(page => !page.inert);
+    if (switching && from === to) return;
+
+    // Sample an interrupted slide before cancelling it. Every visible page
+    // travels the same distance, including when a third tab is tapped.
+    const visible = new Map();
+    if (switching && !reducedMotion.matches && !document.hidden) {
+      const view = panels.getBoundingClientRect();
+      for (const page of pages) {
+        if (getComputedStyle(page).visibility !== 'visible') continue;
+        const offset = (page.getBoundingClientRect().left - view.left) / view.width;
+        if (Math.abs(offset) < 1) visible.set(page, offset);
+      }
+    }
+    pages.forEach((page, index) => {
+      for (const animation of page.getAnimations()) animation.cancel();
+      page.inert = index !== to;
+      if (index === to) modes[index].setAttribute('aria-current', 'page');
+      else modes[index].removeAttribute('aria-current');
+    });
+    if (!visible.size) return;
+
+    const next = pages[to];
+    if (!visible.has(next)) {
+      const edge = to > from ? Math.max(...visible.values()) + 1 : Math.min(...visible.values()) - 1;
+      visible.set(next, edge);
+    }
+    const distance = visible.get(next);
+    const frame = x => ({visibility:'visible', transform:'translateX(' + x * 100 + '%)'});
+    for (const [page, offset] of visible) {
+      page.animate([frame(offset), frame(offset - distance)], {
+        duration:250, easing:'cubic-bezier(.3,.1,.2,1)'
+      });
+    }
+  }
+
   const stars = document.querySelector('.club-starfield');
   // Fixed highlights avoid consuming random draws used by the table.
   for (const [x,y,size] of [[8,58,15],[63,20,14],[14,6,21],[81,32,23],[22,25,17],[49,37,16],[64,77,18]]) {
@@ -24006,7 +24284,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
   }
 
-  window.Club = Object.freeze({render, closeLog});
+  window.Club = Object.freeze({render, closeLog, selectMode});
 })();
 </script>
 <script>(() => {
@@ -24422,6 +24700,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     updateStartButton();
   }
   function showLobby({lan = false} = {}) {
+    const switching = document.body.dataset.phase === 'lobby' && !byId('lobby').hidden;
     if (atTable && !isScenario()) LobbySetup.home();
     leaveTable();
     GtoTable.close();
@@ -24430,13 +24709,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     byId('profile-tools').hidden = false;
     byId('table-tools').hidden = true;
     byId('lobby').hidden = false;
-    byId('standard-lobby').hidden = lan || isScenario();
-    byId('practice-lobby').hidden = lan || !isScenario();
-    const active = lan ? 'choose-lan' : isScenario() ? 'choose-scenario' : 'choose-standard';
-    for (const link of document.querySelectorAll('.lobby-modes a')) {
-      if (link.id === active) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    }
+    Club.selectMode(lan ? 'choose-lan' : isScenario() ? 'choose-scenario' : 'choose-standard', switching);
     if (!lan) updateLobbyProgress();
   }
   function route() {
@@ -38788,20 +39061,26 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       opened = false;
     }
     const exchange = isPhone() ? phone.exchange() : null;
-    byId('lan-loading').hidden = service !== null && (!service || !token || Boolean(room));
+    // Keep the entry form in place while discovering the transport. A saved
+    // seat still gets the separate reconnect screen, never a second join form.
+    const discovering = service === null;
+    const reconnecting = discovering ? Boolean(storedToken) : Boolean(service && token && !room);
+    byId('lan-loading').hidden = !reconnecting;
     byId('lan-unavailable').hidden = service !== false;
-    byId('lan-entry').hidden = !service || Boolean(token) || exchange?.side === 'guest';
+    byId('lan-entry').hidden = reconnecting || service === false || Boolean(token) || exchange?.side === 'guest';
+    byId('lan-entry').setAttribute('aria-busy', String(discovering));
     byId('lan-room').hidden = !room;
     byId('lan-room-footer').hidden = !room;
     byId('lan-http-invite').hidden = isPhone();
     byId('lan-new-invite').hidden = !isPhone() || !room?.host || room.members.length >= 6 || Boolean(exchange);
     byId('lan-new-invite').disabled = busy;
-    byId('lan-create').disabled = busy;
-    byId('lan-join').disabled = busy;
+    byId('lan-create').disabled = busy || discovering;
+    byId('lan-join').disabled = busy || discovering;
     byId('lan-scan-invite').hidden = !isPhone() || !LanQr.canScan();
     byId('lan-scan-invite').disabled = busy;
     text(byId('lan-code-label'), isPhone() ? '好友邀请' : '好友房间码');
-    code.placeholder = isPhone() ? '粘贴邀请链接或代码' : '6 位房间码';
+    code.disabled = discovering;
+    code.placeholder = discovering ? '正在连接联机服务…' : isPhone() ? '粘贴邀请链接或代码' : '6 位房间码';
     code.classList.toggle('lan-short-code', !isPhone());
     renderExchange(exchange);
     if (room) renderRoom();
@@ -38950,7 +39229,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
   function route() {
     const match = routePattern.exec(location.hash);
-    panel.hidden = !match;
     if (!match) {
       dismissScanner();
       if (active) {
@@ -38974,6 +39252,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
   byId('lan-entry').addEventListener('submit', event => {
     event.preventDefault();
+    if (!service) return;
     const nickname = name.value.trim();
     if (!nickname) {
       setFeedback('请输入牌桌昵称。');
