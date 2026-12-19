@@ -5650,16 +5650,6 @@ html[data-table-view="3d"] .card-lens-tip[data-tip="classic"] {display:none;}
 }
 </style>
   <style data-table-style="3d" media="not all">/* Seat labels and their hover areas stay horizontal above the room. */
-.play-table .oh-stage button.oh-home {display:none;}
-.play-table .oh-stage[data-looking] button.oh-home {
-  position:absolute;display:flex;align-items:center;justify-content:center;
-  z-index:9;right:10px;top:8px;gap:.5em;
-  font:600 clamp(12px,1.9cqh,16px)/1 var(--sans);color:#ffe4ae;
-  width:auto;min-height:44px;padding:4px 11px;
-  border:1px solid #ffe2a46b;border-radius:7px;background:#041913cc;
-}
-.play-table .oh-stage button.oh-home::before {content:"↶";font-size:1.45em;}
-
 .oh-stage[data-renderer=three][data-plates] .oh-seat {
   --text:var(--bill-text);
   --chip-text:calc(var(--text)*1.19);
@@ -5759,11 +5749,6 @@ html[data-table-view="3d"] .card-lens-tip[data-tip="classic"] {display:none;}
 .oh-stage[data-renderer=three][data-plates] .oh-seat[data-compact] .oh-identity .oh-name {gap:2px;}
 .oh-stage[data-renderer=three][data-plates] .oh-seat[data-compact] .oh-action {font-size:10px;}
 .oh-stage[data-renderer=three][data-plates] .oh-seat[data-compact] .oh-stack {font-size:calc(12px * var(--figure-scale,1));}
-@container table-stage (min-height:480px) and (max-aspect-ratio:1/1) {
-  .oh-stage[data-renderer=three][data-plates][data-gaze=up] .oh-seat[data-dense] .oh-identity .oh-name {
-    display:grid;justify-items:center;gap:1px;
-  }
-}
 .oh-stage[data-renderer=three][data-plates] .oh-seat[data-dense] .oh-identity .oh-name small {font-size:9px;}
 .oh-stage[data-renderer=three][data-plates] .oh-seat[data-dense] .oh-player .oh-identity {padding-inline:1px;}
 .oh-stage[data-renderer=three][data-plates] .oh-seat[data-dense] .oh-identity .oh-stack {
@@ -5775,7 +5760,12 @@ html[data-table-view="3d"] .card-lens-tip[data-tip="classic"] {display:none;}
   pointer-events:none;
 }
 
-/* Keep projected rects measurable as sources for chip and card animations. */
+/* Hidden seats can overlap the next visible name at the edge of a turn.
+   Keep their projected rects for chip and card animations but pass input through. */
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-shot][data-outside],
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-shot][data-outside] .oh-player {
+  pointer-events:none;
+}
 .oh-stage[data-renderer=three][data-plates] .oh-seat[data-outside] :is(.oh-identity,.oh-action,.oh-look,.oh-showcard),
 .gto-felt[data-renderer=three][data-plates] .gto-seat[data-outside] .gto-seat-details,
 .gto-felt[data-renderer=three][data-plates][data-gaze=board] .gto-seat .gto-seat-details,
@@ -5985,29 +5975,19 @@ html[data-table-view="3d"] .card-lens-tip[data-tip="classic"] {display:none;}
   position:absolute;inset:0;transform:none;pointer-events:none;
 }
 .oh-stage[data-renderer=three] .oh-seat[data-seat="0"] .oh-speech {pointer-events:none;}
-.oh-stage button.oh-gaze {display:none;}
-:is(.oh-stage,.gto-felt)[data-renderer=three] {touch-action:pinch-zoom;}
-[data-renderer=three] .oh-lenses {
-  position:absolute;right:10px;top:8px;z-index:9;display:flex;gap:5px;
+/* Leave vertical scrolling to side panels while reserving horizontal
+   drags on the rest of the game screen for turning. */
+:is(#work,#gto-work,#hand-replay):has([data-renderer=three]),
+body:has(:is(#work,#gto-work):not([hidden]) [data-renderer=three]) .nav {
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
 }
-:is(.oh-stage,.gto-felt)[data-renderer=three] .oh-lenses button {
-  position:static;
-  display:flex;gap:6px;align-items:center;justify-content:center;
-  width:auto;min-height:44px;padding:4px 10px;
-  color:#ffe4ae;font:600 clamp(12px,1.9cqh,16px)/1.15 var(--sans);
-  border:1px solid #ffe2a46b;border-radius:7px;background:#041913cc;cursor:pointer;
+:is(.oh-stage,.gto-felt)[data-renderer=three] {
+  touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab;
 }
-[data-renderer=three][data-looking] .oh-lenses,
-:is(.play-table,#hand-replay) .oh-stage[data-renderer=three][data-gaze=board] .oh-lenses .oh-gaze {display:none;}
-[data-renderer=three][data-gaze=board] .oh-lenses button.oh-center {color:#bcf6e0;border-color:#98ddc299;}
-[data-renderer=three] .oh-lenses button:is(:focus-visible,:hover) {background:#174438;border-color:#fff3c3;}
-:is(.oh-stage,.gto-felt)[data-renderer=three]:not([data-looking]) :is(.oh-board .oh-community,.pot,.gto-board,.gto-pot) {
-  pointer-events:auto;cursor:zoom-in;
+:is(.oh-stage,.gto-felt)[data-renderer=three]:active {cursor:grabbing;}
+:is(.oh-stage,.gto-felt)[data-renderer=three] :is(.oh-board .oh-community,.pot,.gto-board,.gto-pot) {
+  pointer-events:auto;
 }
-:is(.oh-stage,.gto-felt)[data-renderer=three][data-gaze=board]:not([data-looking]) :is(.oh-board .oh-community,.pot,.gto-board,.gto-pot) {cursor:zoom-out;}
-.oh-stage button.oh-gaze::before {content:"";display:block;width:8px;height:8px;
-  border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg;translate:0 -2px;}
-.oh-stage[data-gaze=down] button.oh-gaze::before {rotate:-135deg;translate:0 2px;}
 .oh-stage[data-gaze=actor] .oh-seat[data-shot] .oh-speech {z-index:6;}
 .gto-felt[data-renderer=three] :is(.gto-board,.gto-hero .gto-cards) {
   position:absolute;left:0;top:0;translate:none;
@@ -6917,7 +6897,7 @@ html[data-table-view=classic] :is(#street-feed,#bank-player,.wager-summary,.came
     </div>
     <div class="hand-preference-options">
       <label><span>牌桌音效</span><input type="checkbox" name="tableEffects" checked></label>
-      <label class="camera-setting"><span>自动抬头、看牌和悬停特写</span><input type="checkbox" name="followCamera" checked></label>
+      <label class="camera-setting"><span>自动看公牌、鼠标跟随和悬停特写</span><input type="checkbox" name="followCamera" checked></label>
       <label><span>金额显示</span><select name="amountUnit"><option value="bb">BB</option><option value="chips">筹码值</option></select></label>
       <label><span>牌面样式</span><select name="faceStyle"><option value="real">普通牌面</option><option value="closeup">特写牌面</option></select></label>
       <label><span>翻面手牌姿态</span><select name="openPose"><option value="upright">直立</option><option value="flat">放倒</option></select></label>
@@ -6925,7 +6905,7 @@ html[data-table-view=classic] :is(#street-feed,#bank-player,.wager-summary,.came
       <label data-free-only hidden><span>显示 AI 牌手牌风</span><input type="checkbox" name="showAiStyle"></label>
       <label data-free-only hidden><span>显示 AI 手牌</span><input type="checkbox" name="showAiCards"></label>
       <p class="card-lens-tip" data-tip="classic">轻点公牌或对手亮出的手牌可放大查看。用鼠标时，悬停片刻即可。</p>
-      <p class="card-lens-tip" data-tip="3d">点公牌或底池看桌心，再点一次回到手边。抬头后可横拖转头。</p>
+      <p class="card-lens-tip" data-tip="3d">在桌布上向上滑看公牌，向下滑回到手边。左右拖动转头，松手即停。鼠标悬停在牌手身上可看近景。</p>
     </div>
   </dialog>
   <div id="size-ladder" aria-hidden="true" hidden></div>
@@ -13077,7 +13057,7 @@ window.OneHandsEnglish = Object.freeze({
   // and spring away from it between the pressure line and the pinched edge.
   const packetSteps = 224, packetMin = -3, packetStep = 6/packetSteps;
   function bendPacket(sheets, peel, flip, grip, pinned, hardness, gather, layout, profile,
-      hardnessDifference = 0, layerLag = 0, lean = 0, hold = 0) {
+      hardnessDifference = 0, layerLag = 0, lean = 0) {
     const {min,max} = window.PeekCards.hardnessRange;
     const rigid = clamp((hardness-min)/(max-min));
     const dx = (.36+.14*grip.z/(height/2))*grip.x/(width/2), dz = Math.sqrt(1-dx*dx);
@@ -13087,7 +13067,7 @@ window.OneHandsEnglish = Object.freeze({
     const clearance = Math.abs(upper.x-lower.x)-halfX(upper)-halfX(lower);
     const contactWeight = 1-smooth(clearance/.12);
     const support = height*(pinned-.5), tip = height*.5;
-    const amount = peel*(1-smooth(flip))**2 + .23*hold;
+    const amount = peel*(1-smooth(flip))**2;
     const peak = (2.98-.28*rigid)*amount, broad = .13+.26*rigid;
     const leverage = tip-support;
     const pinchX = centerX + grip.x/(width/2)*Math.max(.025,width/2-Math.abs(lower.x-upper.x)/2-.045);
@@ -13451,12 +13431,12 @@ window.OneHandsEnglish = Object.freeze({
         projectionDirty = true;
       }
       if (layers) {
-        const {peel,flip,grip,hold=0} = poses[fromIndex];
+        const {peel,flip,grip} = poses[fromIndex];
         const hardness = (cardAt(0).hardness+cardAt(1).hardness)/2;
         const difference = cardAt(0).hardness-cardAt(1).hardness, lag = poses[0].layerLag || 0;
-        const inputs = [peel,flip,grip.x,grip.z,pinned,hardness,difference,lag,gather,crossing,keepOpenStack,lean,hold];
+        const inputs = [peel,flip,grip.x,grip.z,pinned,hardness,difference,lag,gather,crossing,keepOpenStack,lean];
         if (!lastPacket || inputs.some((value,i) => value !== lastPacket[i])) {
-          bendPacket(sheets,peel,flip,grip,pinned,hardness,gather,layers,profile,difference,lag,lean,hold);
+          bendPacket(sheets,peel,flip,grip,pinned,hardness,gather,layers,profile,difference,lag,lean);
           sheets.forEach(upload);
           lastPacket = inputs;
         }
@@ -14003,7 +13983,7 @@ window.OneHandsEnglish = Object.freeze({
   const openLean = {upright:Math.PI / 15, flat:Math.PI / 2};
   // Hold the revealed packet at 62° to the felt. Move its foot a little
   // closer to the rail as it rises, leaving the full board in view.
-  const standingLean = 28*Math.PI/180, peelLean = 50*Math.PI/180;
+  const standingLean = 28*Math.PI/180;
   const turnDuration = 395;
   const holdDelay = 315;
   const clamp = n => Math.max(0, Math.min(1, n));
@@ -14265,18 +14245,6 @@ window.OneHandsEnglish = Object.freeze({
         hole.toggleAttribute('data-world',Boolean(world));
       }
 
-      function raisedCorners(lean) {
-        if (!world || !poses.some(pose => pose.peel)) return poses;
-        // Seen from above, curling just the near corner reveals the underside
-        // nearly edge-on. Roll the packet up under the grip after that initial
-        // curl, then let the normal flip take over without committing a peek.
-        const peak = lean === openLean.flat ? .51 : .655;
-        return poses.map(pose => {
-          const hold = (1-pose.flip)*smooth(clamp((pose.peel-.22)/.52));
-          return {...pose,flip:pose.flip+peak*hold,hold};
-        });
-      }
-
       function draw(time) {
         frameId = 0;
         for (const pose of poses) {
@@ -14319,16 +14287,12 @@ window.OneHandsEnglish = Object.freeze({
         if ((frame || world) && !contextLost && (!mucked || folding)) {
           const flight = flightsAt(time);
           const standing = world && preferences.openPose !== 'flat';
-          // Keep the original curvature of a held peek. Relax the pinch as
-          // the cards finish turning, independent of the direction of gaze.
-          const held = poses[active].peel ? 1-poses[active].flip : 0;
-          const lean = standing ? standingLean+(peelLean-standingLean)*held : openLean[button.dataset.openPose];
-          // In flat mode draw back only while gripping the lifted corners.
-          // Releasing them puts both cards exactly back on their marks.
-          const edgePull = standing ? .30 : .55*held;
-          renderer.render(raisedCorners(lean),0,pinned,Math.min(1,slide),active,1,Math.max(0,slide-1),
+          // A peek bends only the gripped edge in both views. Only a real
+          // flip can fan the cards out, tilt them or draw them off the felt.
+          const lean = standing ? standingLean : openLean[button.dataset.openPose];
+          renderer.render(poses,0,pinned,Math.min(1,slide),active,1,Math.max(0,slide-1),
             {fixedCamera:true,tablePitch,keepOpenStack:showOpenStack(),frame:world ? null : frame,
-              flight,world,openLean:lean,edgePull,carried});
+              flight,world,openLean:lean,edgePull:standing ? .30 : 0,carried});
           const revealed = poses.every(pose => pose.flip === 1 && !pose.turn);
           const bounds = world || revealed || hole.parentElement.dataset.speaking === 'true' ? cardBounds() : undefined;
           if (world) placeTarget(bounds);
@@ -14348,11 +14312,11 @@ window.OneHandsEnglish = Object.freeze({
         return grouped ? poses : [poses[index]];
       }
 
-      function setPeel(index, amount, grip, ease = false) {
+      function setPeel(index, amount, grip) {
         const set = affected(index);
         for (const pose of set) {
-          pose.lift = ease && world ? tween(pose.peel,clamp(amount),135) : null;
-          if (!pose.lift) pose.peel = clamp(amount);
+          pose.lift = null;
+          pose.peel = clamp(amount);
           if (grip) pose.grip = grip;
         }
         button.style.setProperty('--peel-x', Math.min(100,amount*123)+'%');
@@ -14498,7 +14462,7 @@ window.OneHandsEnglish = Object.freeze({
           if (!press.grip) return;
           press.mode = 'peel';
           press.base = .70;
-          setPeel(active,press.base,press.grip,true);
+          setPeel(active,press.base,press.grip);
         },holdDelay);
       });
 
@@ -14601,7 +14565,7 @@ window.OneHandsEnglish = Object.freeze({
           event.preventDefault();
           if (event.repeat) return;
           keyboardPeek = true;
-          setPeel(active,.70,renderer.defaultGrip,true);
+          setPeel(active,.70,renderer.defaultGrip);
         }
       });
       on(button,'keyup', event => {
@@ -19872,7 +19836,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const mode=reveal?'reveal':'world';
       if (stage.dataset.plates!==mode) stage.dataset.plates=mode;
       const n=seats.length;
-      const overview=stage.dataset.gaze==='up' && W<H;
       const deck=world.project({...world.deck,z:world.deck.z-world.deck.width*.72},W,H);
       const boardEdge=world.board.map(card=>world.project({...card,z:card.z-card.width*5/7},W,H));
       const aboveCards=(x,w)=>{
@@ -19892,7 +19855,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       // Follow each chair just beyond the cards and gloves.
-      const columns=W>=46*n ? n : Math.ceil(n/2);
       const anchors=seats.map((s,i)=>{
         point.set(0,0,.48).applyMatrix4(s.body.matrixWorld);
         const p=world.project(point,W,H);
@@ -19900,10 +19862,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // Stay clear of the dealer's stock and the two outer chip stacks.
         p.x=solo ? face.x : face.x+.12*(face.railX-face.x)-Math.sin(s.yaw)*15;
         p.away=p.depth<=camera.near || p.y>=H || p.y+height<=0 ||
-          (stage.dataset.gaze!=='up' && (face.x < -face.width*.15 || face.x > W+face.width*.15));
+          face.x < -face.width*.15 || face.x > W+face.width*.15;
         return p;
       });
-      if (!solo && !overview) {
+      if (!solo) {
         // Reserve a real touch target for every visible seat. Run back from
         // the far edge after the forward pass to keep edge seats in bounds.
         const visible=anchors.filter(p=>!p.away).sort((a,b)=>a.x-b.x);
@@ -19936,33 +19898,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           x=Math.max(6+w/2,face.x-face.width*1.1-w/2);
           top=Math.max(54,Math.min(face.y+face.width*.62,aboveCards(x,w)-68));
         } else {
-          // In a portrait overview the full ring fits but there is no
-          // vertical gap between each pair of hands and the shared cards.
-          // Put the names over their heads in the empty upper half instead.
-          // At 320px eight targets do not fit in a single row. The two
-          // outer seats have space along the sides of the felt.
-          const ends=overview && columns<n;
-          const overhead=overview && (!ends || (i>0 && i<n-1));
-          if (overhead) {
-            const span=Math.min(W/(ends?n-2:n),134);
-            w=Math.max(44,Math.min(base,span-4));
-            x=W/2+(i+.5-n/2)*span;
-          } else if (ends) {
-            w=54;
-            x=i?W-29:29;
-          }
-          h=w<56 && overhead && H>=480 ? 56 : clamp(w*.69,42,80);
+          h=clamp(w*.69,42,80);
           const cards=row.querySelector('.oh-showcard');
           const clearance=cards ? clamp(H*.07,25,65) : 0;
           let cap=aboveCards(x,w)-h-gap-clearance;
           if (deck.depth>camera.near && Math.abs(deck.x-x)<(w+deck.width)/2 && deck.y>face.y) {
             cap=Math.min(cap,deck.y-h-2);
           }
-          if (overhead) {
-            top=Math.max(54,face.y-face.width*1.13-h-gap-clearance);
-          } else {
-            top=Math.max(face.y+face.width*.66,Math.min(top,cap));
-          }
+          top=Math.max(face.y+face.width*.66,Math.min(top,cap));
         }
         if (!solo) {
           set(row,'correction',face.x-Math.round(x));
@@ -20446,8 +20389,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script>(() => {
   'use strict';
-  const interactive='button,a,input,select,textarea,.oh-look,.oh-portrait-wrap,.oh-hole,.gto-hero .gto-cards';
-  const center='.oh-community,.pot,.cm-center,.gto-board,.gto-pot';
+  const interactive='button,a,input,select,textarea,label,summary,[role=button],[contenteditable],'+
+    '.oh-hole,.gto-hero .gto-cards,.gto-ranges,.feed-scroll,.payout-list,#pad-details,.replay-timeline';
   // Test the projected paper, including the gap between the two cards.
   // No hit layer over the felt: the ordinary click and drag handlers keep
   // their targets, even as the cards move toward the pointer.
@@ -20490,88 +20433,75 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     document.addEventListener('visibilitychange',release,{signal});
     signal.addEventListener('abort',release,{once:true});
   }
-  function attach(stage,gaze,extend) {
+  function attach(stage,preview) {
     const events=new AbortController();
-    handPreview(stage,events.signal,extend);
-    const controls=document.createElement('div');
-    controls.className='oh-lenses';
-    const button=document.createElement('button');
-    button.type='button';
-    button.className='oh-center';
-    const label=document.createElement('span');
-    button.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true">'+
-      '<rect x="8.5" y="4" width="12" height="16" rx="2"/><path d="M6 6 2.8 7.1a1.2 1.2 0 0 0-.7 1.4l3.3 11M14.5 9l2 3-2 3-2-3z"/></svg>';
-    button.append(label);
-    controls.append(button);
-    stage.append(controls);
-    const active=()=>stage.dataset.gaze==='board';
-    function choose(board) {
-      gaze(board?'board':'hand');
-      // The projected paper is not focusable. Keep Escape and keyboard
-      // activation local to this table even after clicking the pot.
-      if (board) button.focus({preventScroll:true});
+    const options={signal:events.signal};
+    const surface=stage.closest('#work,#hand-replay,#gto-work') ?? stage;
+    handPreview(stage,events.signal,raised=>PovRoom.get(stage)?.extendHand(raised));
+    let drag;
+    function finish(commit) {
+      if (!drag) return;
+      const {id,axis}=drag;
+      drag=null;
+      if (stage.hasPointerCapture(id)) stage.releasePointerCapture(id);
+      if (axis==='x') PovRoom.get(stage)?.endTurn(commit);
     }
-    const toggle=()=>choose(!active());
-    function sync() {
-      const text=active()?'看手牌':stage.querySelector('.oh-community .oh-card,.gto-board .gto-card')?'看公牌':'看桌心';
-      if (label.textContent===text) return;
-      label.textContent=text;
-      button.setAttribute('aria-label',text);
-      button.title=text+' · 在桌面上滑或向上滚动看桌心，下滑或向下滚动看手牌';
+    const cancel=()=>finish(false);
+    function start(e) {
+      if (!e.isPrimary) return cancel();
+      if (e.button!==0 || e.defaultPrevented || e.target.closest(interactive)) return;
+      if (!PovRoom.get(stage) || !stage.getClientRects().length) return;
+      // Read-only and lifted cards may have no pointer target of their own.
+      const paper=stage.querySelector('.oh-hole:not([data-offscreen],[data-mucked=true]) .hm-hand')?.getBoundingClientRect();
+      if (paper?.width && e.clientX>=paper.left && e.clientX<=paper.right &&
+          e.clientY>=paper.top && e.clientY<=paper.bottom) return;
+      drag={id:e.pointerId,mouse:e.pointerType==='mouse',x:e.clientX,y:e.clientY,onTable:stage.contains(e.target)};
+      stage.setPointerCapture(e.pointerId);
     }
-    button.addEventListener('click',toggle);
-    const listen=(type,fn,opts={})=>stage.addEventListener(type,fn,{...opts,signal:events.signal});
-    const allowed=e=>!stage.hasAttribute('data-looking') && !e.target.closest(interactive);
-    // Use the projected landing rectangles, including empty slots. Do not
-    // leave a stationary hit area behind when the camera turns to a seat.
-    function onBoard(e) {
-      return [...stage.querySelectorAll(center)].some(node=>{
-        const r=node.getBoundingClientRect();
-        return r.width && r.height && Math.abs(e.clientX-r.x-r.width/2)<=Math.max(22,r.width/2) &&
-          Math.abs(e.clientY-r.y-r.height/2)<=Math.max(22,r.height/2);
-      });
+    // Allow a turn to start on empty chrome and beside the action controls.
+    // Keep vertical camera gestures on the felt and never cross into a dialog.
+    surface.addEventListener('pointerdown',start,options);
+    if (surface.matches('#work,#gto-work')) {
+      document.querySelector('.nav')?.addEventListener('pointerdown',start,options);
     }
-    let start,dragged=false;
-    listen('pointerdown',e=>{
-      start=null;
-      dragged=false;
-      if (!e.isPrimary || e.button!==0 || !allowed(e)) return;
-      const r=stage.getBoundingClientRect();
-      if (!active() && e.clientY<r.top+.39*r.height) return;
-      start={x:e.clientX,y:e.clientY,id:e.pointerId};
-    });
-    listen('pointercancel',()=>{start=null;});
-    listen('pointerup',e=>{
-      if (!start || start.id!==e.pointerId) return;
-      const dy=e.clientY-start.y,dx=e.clientX-start.x;
-      start=null;
-      dragged=Math.hypot(dx,dy)>12;
-      if (Math.abs(dy)>Math.max(38,Math.abs(dx)*1.5) && allowed(e)) choose(dy<0);
-    });
-    listen('click',e=>{
-      if (dragged || !allowed(e) || !onBoard(e)) return;
-      e.stopPropagation();
-      toggle();
-    },{capture:true});
-    listen('wheel',e=>{
-      const overHand=active() && e.target.closest('.oh-hole,.gto-hero .gto-cards');
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY)<=Math.abs(e.deltaX) || (!overHand && !allowed(e))) return;
-      if (e.deltaMode===0 && Math.abs(e.deltaY)<5) return;
-      e.preventDefault();
-      const direction=e.deltaY<0?'board':'down';
-      if (stage.dataset.gaze!==direction) choose(direction==='board');
-    },{passive:false});
-    listen('keydown',e=>{
-      if (active() && e.key==='Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        gaze('hand');
+    function travel(e) {
+      if (drag?.id!==e.pointerId) return;
+      // Pointer capture can keep delivering off-window coordinates.
+      if (drag.mouse && (e.clientX<0 || e.clientY<0 || e.clientX>=innerWidth || e.clientY>=innerHeight)) {
+        finish(true);
+        return;
       }
-    });
-    return {sync,get width(){return controls.offsetWidth;},destroy() {
-      events.abort();
-      controls.remove();
-    }};
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      const x=Math.abs(dx),y=Math.abs(dy);
+      if (!drag.axis && Math.max(x,y)>9) {
+        if (y>x*1.25) drag.axis='y';
+        else if (x>y*1.25) {
+          drag.axis='x';
+          preview.reset();
+        }
+      }
+      if (drag.axis==='x') PovRoom.get(stage)?.turn(dx);
+      return {dy,x,y};
+    }
+    stage.addEventListener('pointermove',travel,options);
+    stage.addEventListener('pointerup',e=>{
+      const shift=travel(e);
+      if (!shift) return;
+      const {axis,onTable}=drag;
+      const {dy,x,y}=shift;
+      finish(true);
+      if (axis==='x') preview.afterTurn(e);
+      if (axis!=='y' || !onTable || y<26 || y<x*1.25) return;
+      preview.reset();
+      PovRoom.get(stage)?.gaze(dy<0?'board':'down');
+    },options);
+    for (const type of ['pointercancel','lostpointercapture']) {
+      stage.addEventListener(type,e=>{if (drag?.id===e.pointerId) cancel();},options);
+    }
+    window.addEventListener('blur',()=>finish(drag?.mouse),options);
+    window.addEventListener('resize',cancel,options);
+    document.addEventListener('visibilitychange',cancel,options);
+    return {cancel,destroy(){cancel();events.abort();}};
   }
   window.BoardView=Object.freeze({attach});
 })();
@@ -20662,7 +20592,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const project=new T.Vector3();
     let manualGaze='',revealing=false,resized=false;
     let reach=0,extension=null;
-    const lenses=BoardView.attach(stage,gaze,extendHand);
     function extendHand(raised) {
       const target=raised && view?.lift ? 1:0;
       if (disposed || (extension?.to ?? reach)===target) return;
@@ -20689,19 +20618,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return true;
     }
     const automatic=()=>HandPreferences.current().followCamera && !reduced.matches;
-    let direction=0,portrait;
+    const basePitch=.54;
+    const maxTilt=radians(1.4);
+    let direction=0,tilt=0,portrait,manualYaw=null,drag;
     // Mouse steering reaches 90% of a turn in about 290 ms. Direct
     // dragging and deliberate changes of shot have their own timing.
     const mouseFollowMs=125;
-    function sideAngle(f) {
+    function sideRange(f) {
       // Enough travel to see the near chair on a narrow table. A wide
       // viewport already contains that chair and only needs a small turn.
       const extent=Math.abs(bearing(seats[0]))-Math.atan(.34*W/f);
-      return direction*clamp(extent,.118,.34);
+      return clamp(extent,.118,.34);
     }
-    function steer(amount) {
-      if (amount!==null) direction=amount;
-      if (single || !view || !automatic() || dragView) return;
+    // A neutral point recentres the eye. Null holds the actual rendered
+    // direction, even if the pointer left before the easing finished.
+    function steer(point={x:0,y:0}) {
+      // A dragged heading is the new resting direction, including after
+      // leaving a hover. Edge following resumes on the next view change.
+      if (manualYaw!==null) return;
+      const amount=point?.x ?? 0;
+      if (point) {
+        direction=amount;
+        tilt=point.y*maxTilt;
+      }
+      if (single || !view || !automatic()) return;
       if (portrait) {
         // Keep the lens still between visible faces. At the edge of a
         // close-up let a sweep reveal the next chair, even on narrow tables.
@@ -20713,11 +20653,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const turn=sign*Math.max(0,sign*(edge-view.yaw));
         look.yaw=view.yaw+turn*strength;
       } else {
-        if (stage.dataset.gaze!=='up' && stage.dataset.gaze!=='down') return;
-        look.yaw=amount===null ? view.yaw : sideAngle(look.f);
+        if (stage.dataset.gaze!=='down') return;
+        if (point) {
+          look.yaw=direction*sideRange(look.f);
+          look.pitch=basePitch+tilt;
+        } else if (!transition) {
+          look.yaw=view.yaw;
+          look.pitch=view.pitch;
+          direction=view.yaw/sideRange(view.f);
+          tilt=view.pitch-basePitch;
+        }
       }
       if (transition && look.yaw===view.yaw) transition.from.yaw=view.yaw;
-      if (look.yaw!==view.yaw) wake();
+      if (look.yaw!==view.yaw || look.pitch!==view.pitch) wake();
       const remaining=look.yaw-view.yaw;
       if (portrait) return Math.abs(remaining)>.01;
       // A quick sweep on a tall screen can end over the previous face or
@@ -20744,90 +20692,49 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // eye and orientation unchanged this holds for every eased frame.
       const pose={...view, f:view.f*factor,
         cx:x+(view.cx-x)*factor, dy:y-.5+(view.dy+.5-y)*factor,
-        light:seats[focus-1].yaw,accent:1,overview:0,lift:1};
+        light:seats[focus-1].yaw,accent:1,lift:1};
       portrait={id:focus,pose};
       return pose;
     }
     // This is also the starting pose for bringing a pair of open cards up
     // to the eye. Keep the hand and the room on the same ease and clock.
     function downView() {
-      const pitch=.54, f=Math.min(H*.855,W*1.37);
+      const pitch=basePitch, f=Math.min(H*.855,W*1.37);
       const down=Math.atan2(eye-world.hero.y,cameraZ-world.hero.z);
       const dy=.317-f/H*Math.tan(down-pitch);
-      return {yaw:0,pitch,dy,f,cx:.5,light:0,accent:0,overview:0,lift:0,eyeY:eye,eyeZ:cameraZ};
+      return {yaw:0,pitch,dy,f,cx:.5,light:0,accent:0,lift:0,eyeY:eye,eyeZ:cameraZ};
     }
-    function goal(mode) {
-      const near=mode==='actor';
-      const seat=seats[focus-1];
+    function boardView() {
       const narrow=W/H<1;
-      const wide=Math.min(W*(.74-(n-5)*.034),H*1.02);
-      if (mode==='board') {
-        // Dolly over the felt and tip down at the middle card. Keep the full
-        // five-card row in frame even if the last slots have yet to be dealt.
-        const target=world.board[2];
-        const eyeY=1.1*scale,eyeZ=target.z+.79*scale;
-        const pitch=Math.atan2(eyeY-target.y,eyeZ-target.z);
-        const range=Math.hypot(eyeY-target.y,eyeZ-target.z);
-        const span=world.board[4].x-world.board[0].x+target.width;
-        // On wide tables leave room for the stock and burn pile to the left.
-        const width=Math.min(W*(narrow?.90:.64),H*1.02,Math.max(148,(H-136)/.58));
-        const f=width*range/span;
-        const cx=narrow?.5:.5+.143*width/W;
-        // Short landscape screens need a little extra felt below the pot
-        // for a full-height hand. Keep this framing fixed while hovering.
-        const dy=narrow ? -.065 : Math.max((54+width*.11)/H-.5,-.12-clamp((520-H)*.14,0,32)/H);
-        return {yaw:0,pitch,eyeY,eyeZ,dy,f,cx,light:0,accent:0,overview:0};
-      }
-      if (mode==='down') return downView();
-      const yaw=near ? bearing(seat)*(narrow ? .82:.67) : 0;
-      const dx=seat.body.position.x,dz=cameraZ-seat.body.position.z;
-      const range=dz*Math.cos(yaw)-dx*Math.sin(yaw);
-      let f=near ? clamp(range*H*.42,H*.99,H*1.62) : wide;
-      const depth=near?range:cameraZ+R;
-      const pitch=near ? Math.atan2(eye-.46,depth)+.18 : .352;
-      let headY=near ? .265:narrow ? .304:.215;
-      const headSlope=Math.tan(pitch-Math.atan2(eye-.485,depth));
-      if (near && !single) {
-        // Frame a centred speaker with enough room for the pot, best five
-        // and a raised pair. Side shots leave this space free already.
-        const pot=world.pot, z=cameraZ-pot.z, c=Math.cos(yaw), s=Math.sin(yaw);
-        const range=z*c-pot.x*s, drop=eye-pot.y;
-        const lateral=(pot.x*c+z*s)/(range*Math.cos(pitch)+drop*Math.sin(pitch));
-        const card=world.hand.widthFor(W,H);
-        if (Math.abs(f*lateral)<card+clamp(H*.14,52,130)) {
-          const span=headSlope-Math.tan(pitch-Math.atan2(drop,range));
-          const baseline=H-card*1.4-clamp(H*.10,46,77);
-          headY=clamp((baseline-f*span)/H,.18,headY);
-          if (span>0) f=clamp((baseline-headY*H)/span,f*.82,f);
-        }
-      }
-      const dy=headY-.5+f/H*headSlope;
-      return {yaw,pitch,dy,f,cx:.5,light:seat.yaw,accent:near?1:0,overview:near?0:1};
+      // Keep all five slots in frame, even before the cards arrive.
+      const target=world.board[2];
+      const eyeY=1.1*scale,eyeZ=target.z+.79*scale;
+      const pitch=Math.atan2(eyeY-target.y,eyeZ-target.z);
+      const range=Math.hypot(eyeY-target.y,eyeZ-target.z);
+      const span=world.board[4].x-world.board[0].x+target.width;
+      // Allow for the stock on the left and the raised hand below the pot.
+      const width=Math.min(W*(narrow?.90:.64),H*1.02,Math.max(148,(H-136)/.58));
+      const f=width*range/span;
+      const cx=narrow?.5:.5+.143*width/W;
+      const dy=narrow ? -.065 : Math.max((54+width*.11)/H-.5,-.12-clamp((520-H)*.14,0,32)/H);
+      return {yaw:0,pitch,eyeY,eyeZ,dy,f,cx,light:0,accent:0,lift:1};
     }
     // Interpolate lens and yaw in camera space. No actor is repositioned in
     // world space to frame a shot, even when looking across the near seats.
     function move(snap=false) {
       if (!size()) return;
-      // The action seat drives the light, never the lens. Only a deliberate
-      // hover or drag can put a single player in close-up.
-      const mode=framing==='actor' ? 'actor' : revealing ? 'board' :
-        manualGaze || (automatic() ? framing : 'down');
-      const pinned=mode==='actor' && stage.hasAttribute('data-hover-seat') && cache[focus-1];
+      // Only a confirmed mouse hover may change focal length to see a player.
+      const pinned=framing==='actor' && stage.hasAttribute('data-hover-seat') && cache[focus-1];
+      const mode=pinned ? 'actor' : revealing || manualGaze==='board' ? 'board' : 'down';
       if (!pinned) portrait=null;
-      const next=pinned ? magnify() : {eyeY:eye,eyeZ:cameraZ,lift:1,...goal(mode)};
-      if (!single && automatic() && (mode==='up' || mode==='down')) next.yaw=sideAngle(next.f);
+      const next=pinned ? magnify() : mode==='board' ? boardView() : downView();
+      if (!pinned && manualYaw!==null) aim(next,mode);
+      else if (!single && automatic() && mode==='down') {
+        next.yaw=direction*sideRange(next.f);
+        next.pitch+=tilt;
+      }
       stage.dataset.gaze=mode;
       stage.dataset.lens=mode==='actor'?'near':'wide';
-      lenses.sync();
-      const toggle=stage.querySelector('.oh-gaze');
-      if (toggle) {
-        const down=mode==='down';
-        const text=down?'抬头看全桌':'低头看牌';
-        if (toggle.getAttribute('aria-label')!==text) {
-          toggle.setAttribute('aria-label',text);
-          toggle.textContent=down?'抬头':'看手牌';
-        }
-      }
       if (snap || !view || !automatic()) {
         transition=null;view={...next};
       } else if (!look || Object.keys(next).some(k=>Math.abs(next[k]-look[k])>.00001)) {
@@ -20848,19 +20755,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function gaze(mode) {
       if (mode==='finish' && !revealing) return;
-      if (mode==='reveal' && (framing==='actor' || manualGaze || document.hidden || !automatic())) return;
+      if (mode==='reveal' && (framing==='actor' || drag || manualGaze || document.hidden || !automatic())) return;
       revealing=mode==='reveal';
-      if (mode) direction=0;
-      if (mode==='board') manualGaze='board';
-      else if (mode==='hand') manualGaze='down';
-      else if (mode==='toggle') manualGaze=stage.dataset.gaze==='down'?'up':'down';
-      else manualGaze='';
-      dragView=null;
+      if (mode || manualYaw!==null) direction=tilt=0;
+      manualGaze=mode==='board' || mode==='down' ? mode:'';
+      if (!drag) manualYaw=null;
       if (mode) move();
     }
     function position(id,mode,snap) {
       focus=id;
-      dragView=null;
       framing=mode;
       size();
       stage.dataset.focus=String(id);
@@ -20887,30 +20790,48 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function sync() {
       plaques.refresh();
-      lenses.sync();
       worldCards?.project();
       if (!single) for (const s of seats) s.row=stage.querySelector('.oh-seat[data-seat="'+s.id+'"]');
       layoutDirty=poseDirty=true;
       wake();
     }
-    // A real drag previews the next bearing continuously before settling.
-    let dragView;
-    function turn(dx) {
-      if (!view || stage.dataset.gaze==='board' || !automatic()) return;
-      if (dx===null) {
-        if (dragView) move();
-        dragView=null;
-        return;
+    function aim(pose,mode) {
+      pose.yaw=manualYaw;
+      if (mode==='down') {
+        pose.pitch=basePitch+tilt;
+        const t=clamp(Math.abs(manualYaw)/.42,0,1);
+        pose.lift=t*t*(3-2*t);
       }
-      direction=0;
-      dragView ??= {...view};
-      const limit=Math.abs(bearing(seats[0]))*.86;
-      const yaw=clamp(dragView.yaw+Math.atan(dx/dragView.f),-limit,limit);
-      transition=look=null;
-      const t=clamp(Math.abs(yaw)/.42,0,1);
-      view={...dragView,yaw,lift:Math.max(dragView.lift,t*t*(3-2*t))};
+    }
+    function turn(dx) {
+      if (!view) return;
+      if (!drag) {
+        drag={previous:manualYaw,dx:0,scale:Math.max(look.f,W*.82)};
+        manualYaw=view.yaw;
+        direction=0;
+        // A horizontal drag keeps the pitch at which the mouse grabbed the felt.
+        if (!transition && stage.dataset.gaze==='down') tilt=view.pitch-basePitch;
+      }
+      // Consume deltas, so reversing from either limit takes effect at once.
+      const limit=single ? .36 : Math.abs(bearing(seats[0]));
+      manualYaw=clamp(manualYaw+(dx-drag.dx)/drag.scale,-limit,limit);
+      drag.dx=dx;
+      aim(look,stage.dataset.gaze);
+      // If a prior hover is easing out, let it finish without easing yaw.
+      if (transition) {
+        transition.from.yaw=manualYaw;
+        view.yaw=manualYaw;
+      } else aim(view,stage.dataset.gaze);
       layoutDirty=true;
       wake();
+    }
+    function endTurn(commit) {
+      if (!drag) return;
+      if (!commit) {
+        manualYaw=drag.previous;
+        move();
+      }
+      drag=null;
     }
     function hit(clientX,clientY) {
       if (!view || stage.dataset.gaze==='board') return;
@@ -20977,21 +20898,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const bubble=speaker?.row.querySelector('.oh-speech');
         if (bubble) {
           const face=cache[speaker.id-1], half=bubble.offsetWidth/2;
-          let x=face.x, y=face.y-face.width*.77-bubble.offsetHeight-4;
-          // In portrait the names sit above the heads. Point at the name
-          // instead of covering it or pointing at a neighbouring player.
-          if (W<H && stage.dataset.gaze==='up') {
-            const plate=speaker.row.style;
-            const top=parseFloat(plate.getPropertyValue('--bill-y'));
-            if (top<face.y && top-bubble.offsetHeight>=64) {
-              x=parseFloat(plate.getPropertyValue('--bill-x'));
-              y=top-bubble.offsetHeight-9;
-            }
-          }
-          // Only avoid the lens controls on rows where they actually sit.
-          const left=5;
-          const right=y<56 ? lenses.width+16:5;
-          const center=clamp(x,left+half,W-right-half);
+          const x=face.x, y=face.y-face.width*.77-bubble.offsetHeight-4;
+          const center=clamp(x,5+half,W-5-half);
           bubble.style.setProperty('--callout-x',(center-face.x)+'px');
           bubble.style.setProperty('--callout-y',Math.max(6,y)+'px');
           bubble.style.setProperty('--tip',clamp(x-center+half,7,2*half-7)+'px');
@@ -21028,7 +20936,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function frame(now) {
       frameId=0;
       if (disposed || !view || !stage.isConnected || document.hidden || !stage.clientWidth) return;
-      const moving=!!transition || (look && look.yaw!==view.yaw);
+      const moving=!!transition || (look && (look.yaw!==view.yaw || look.pitch!==view.pitch));
       if (transition) {
         const t=clamp((now-transition.start)/transition.duration,0,1);
         const ease=t*t*(3-2*t);
@@ -21039,8 +20947,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // Follow a continuously moving mouse without restarting a tween
         // for each input event. The response is independent of frame rate.
         const dt=clamp(now-lastTime,0,50);
-        view.yaw=mix(view.yaw,look.yaw,1-Math.exp(-dt/mouseFollowMs));
+        const follow=1-Math.exp(-dt/mouseFollowMs);
+        view.yaw=mix(view.yaw,look.yaw,follow);
+        view.pitch=mix(view.pitch,look.pitch,follow);
         if (Math.abs(view.yaw-look.yaw)<.00008) view.yaw=look.yaw;
+        if (Math.abs(view.pitch-look.pitch)<.00008) view.pitch=look.pitch;
         layoutDirty=true;
       }
       const still=reduced.matches;
@@ -21104,7 +21015,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       document.removeEventListener('visibilitychange',wake);
       cancelAnimationFrame(frameId);
       canvas.remove();
-      lenses.destroy();
       delete stage.dataset.renderer;
       delete stage.dataset.gaze;
       delete stage.dataset.bankAway;
@@ -21140,7 +21050,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     canvas.addEventListener('webglcontextlost',lost);
     const resize=single ? new ResizeObserver(()=>move(true)) : null;
     resize?.observe(stage);
-    const room={world,position,gaze,sync,express,turnAngle,turn,steer,canFocus,hit,anchor,geometry,destroy,
+    const room={world,position,gaze,sync,express,turnAngle,turn,endTurn,steer,canFocus,hit,anchor,geometry,extendHand,destroy,
       get turning(){return look && Math.abs(look.yaw-view.yaw)>.014;},
       get ready(){return lastTime>0;}};
     rooms.set(stage,room);
@@ -21166,7 +21076,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const events=new AbortController();
     const opts={signal:events.signal,passive:true};
     const dwell=240, settle=48, slop=3;
-    let seat=0,timer,x,y,rest;
+    let seat=0,timer,x,y,rest,release,overPanel=false;
     const enabled=()=>stage.isConnected && !document.hidden && !reduced.matches &&
       HandPreferences.current().followCamera && stage.dataset.gaze!=='board';
     function set(id) {
@@ -21181,12 +21091,27 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       changed();
     }
     function reset() {
+      overPanel=false;
       rest=null;
-      PovRoom.get(stage)?.steer(0);
+      PovRoom.get(stage)?.steer();
       set(0);
     }
+    function pause() {
+      // Cancel an unfinished dwell without dismissing a confirmed close-up.
+      clearTimeout(timer);
+      overPanel=false;
+      rest=null;
+      PovRoom.get(stage)?.steer(null);
+    }
+    function waitForPanel() {
+      // The route to the top or right edge can cross the header or controls.
+      // Recenter only when the mouse actually comes to rest inside the app.
+      clearTimeout(timer);
+      overPanel=true;
+      timer=setTimeout(reset,150);
+    }
     const atOrigin=e=>seat && Math.hypot(e.clientX-x,e.clientY-y)<22;
-    const controls='.oh-hole,.oh-board .pot,.oh-community,.oh-lenses,.gto-hero,.gto-board,.gto-pot,button';
+    const controls='.oh-hole,.oh-board .pot,.oh-community,.gto-hero,.gto-board,.gto-pot,button';
     function target(e) {
       if (e.target.closest(controls)) return 0;
       if (atOrigin(e)) return seat;
@@ -21195,13 +21120,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (e.target.closest('.gto-opponent .oh-avatar,.gto-opponent .gto-seat-details')) return 1;
       return PovRoom.get(stage)?.hit(e.clientX,e.clientY) || 0;
     }
+    function edge(value,dead,span) {
+      const t=Math.max(0,Math.min(1,(Math.abs(value)-dead)/span));
+      return Math.sign(value)*t*t*(3-2*t);
+    }
     function direction(e) {
       const b=stage.getBoundingClientRect();
-      const u=1-2*(e.clientX-b.left)/b.width;
-      // Rest in the middle third. Keep the hand and the lower edge calm.
-      const t=Math.max(0,Math.min(1,(Math.abs(u)-.33)/.58));
-      const weight=Math.max(0,Math.min(1,(.91-(e.clientY-b.top)/b.height)/.19));
-      return Math.sign(u)*t*t*(3-2*t)*weight;
+      const u=(e.clientX-b.left)/b.width,v=(e.clientY-b.top)/b.height;
+      // Keep the middle still. Looking down at the rail should not turn
+      // the eye sideways as the pointer approaches the cards.
+      const weight=Math.max(0,Math.min(1,(.91-v)/.19));
+      return {x:edge(1-2*u,.33,.58)*weight,y:edge(2*v-1,.20,.74)};
     }
     function subject(e) {
       const id=target(e);
@@ -21235,6 +21164,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     stage.addEventListener('pointermove',e=>{
       if (e.pointerType!=='mouse' || e.buttons || !enabled()) return;
       const {clientX,clientY,timeStamp}=e;
+      // Releasing capture can send a move over a face. Wait for actual
+      // mouse travel before starting another dwell.
+      if (release && Math.hypot(clientX-release.x,clientY-release.y)<6) return;
+      release=null;
       // Measure total travel from the beginning of the pause. Even a slow
       // sweep made up of one-pixel events must keep resetting the clock.
       if (rest && Math.hypot(clientX-rest.clientX,clientY-rest.clientY)<slop) return;
@@ -21245,10 +21178,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const room=PovRoom.get(stage);
       const control=e.target.closest(controls);
       let revealing=false;
-      if (room && !stage.hasAttribute('data-looking')) {
+      if (room) {
         const hold=id && (id===seat || !travelling);
         // Give a hidden chair time to enter a close-up before hit testing.
-        revealing=room.steer(hold ? null : control ? 0 : direction(e));
+        revealing=room.steer(hold ? null : control ? undefined : direction(e));
       }
       // Keep one uninterrupted close-up across faces and the gaps between
       // chairs. Returning to the cards or controls dismisses it promptly.
@@ -21256,17 +21189,38 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       else if (id!==seat || (travelling && revealing)) timer=setTimeout(settlePointer,settle,revealing);
     },opts);
     stage.addEventListener('pointerdown',e=>{
+      release=null;
       // A press cancels pending focus. Leave an existing hover in place.
-      if (e.pointerType!=='mouse' || !seat || target(e)!==seat) reset();
-      else {rest=null;set(seat);}
+      if (e.pointerType!=='mouse' || e.target.closest(controls)) reset();
+      else {
+        pause();
+        if (seat && target(e)!==seat) set(0);
+      }
     },{...opts,capture:true});
-    for (const type of ['pointerleave','pointercancel','wheel']) stage.addEventListener(type,reset,{...opts,capture:type==='wheel'});
-    window.addEventListener('blur',reset,opts);
+    stage.addEventListener('pointerleave',e=>{
+      if (e.pointerType!=='mouse') return reset();
+      pause();
+      if (e.relatedTarget) waitForPanel();
+    },opts);
+    stage.addEventListener('pointerenter',()=>{
+      if (overPanel) pause();
+    },opts);
+    document.addEventListener('pointermove',e=>{
+      if (overPanel && e.pointerType==='mouse') waitForPanel();
+    },opts);
+    document.documentElement.addEventListener('pointerleave',e=>{
+      if (overPanel && e.pointerType==='mouse') pause();
+    },opts);
+    for (const type of ['pointercancel','wheel']) stage.addEventListener(type,reset,{...opts,capture:type==='wheel'});
+    window.addEventListener('blur',pause,opts);
     window.addEventListener('resize',reset,opts);
     document.addEventListener('visibilitychange',reset,opts);
     document.addEventListener('keydown',e=>{if (e.key==='Escape') reset();},opts);
     reduced.addEventListener('change',reset,opts);
-    return {get seat(){return seat;},reset,destroy(){
+    function afterTurn(e) {
+      release=e.pointerType==='mouse' ? {x:e.clientX,y:e.clientY} : null;
+    }
+    return {get seat(){return seat;},reset,afterTurn,destroy(){
       clearTimeout(timer);
       events.abort();
       delete stage.dataset.hoverSeat;
@@ -21305,14 +21259,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Each player owns their unfinished look, independently of camera cuts.
     const looks=new Map();
     let boardReviews;
-    let focus, hand, lastKey, disposed=false, manual=false, homeSeat;
-    let finishing=false;
+    let focus, hand, lastKey, disposed=false;
     const preview=hover(stage,()=>position(focus));
     let room=PovRoom.create(stage,players,() => {
       room=null;
       for (const actor of players.values()) actor.play(actor.motion,{at:actor.started,pace:actor.pace,snap:true});
       position(focus,true);
     });
+    const gestures=BoardView.attach(stage,preview);
     const n = rows.length;
     const later = (delay,fn) => {
       const timer=setTimeout(() => {
@@ -21324,7 +21278,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function stopTimers() {
       timers.forEach(clearTimeout);
       timers.clear();
-      finishing=false;
     }
     function play(id,scene,options = {}) {
       players.get(id)?.play(scene,options);
@@ -21336,44 +21289,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function position(baseSeat, snap=false) {
       focus=baseSeat;
       const id=preview.seat || focus;
-      const near=manual || !!preview.seat;
-      if (room) {
-        const resting=hand.actor || finishing ? 'up':'down';
-        return room.position(id,near?'actor':resting,snap);
-      }
+      const near=!!preview.seat;
+      if (room) return room.position(id,near?'actor':'down',snap);
       const width=stage.clientWidth;
       const height=stage.querySelector('.oh-lights').offsetHeight;
       if (!width || !height) return;
       const follow=HandPreferences.current().followCamera && !reduced.matches;
       const lane=width/n;
-      const tight=follow && manual;
-      const spread=tight ? Math.max(lane*1.26,Math.min(width*.365,height*.82)) : lane;
-      const centre=(n+1)/2;
-      // On wide shots the camera can only travel as far as the last chair.
-      const travel=Math.min((n-1)/2,Math.max(0,(n-width/spread)/2-(width/height<3.15 && tight ? .23 : 0)));
-      const pan=Math.max(-travel,Math.min(travel,id-centre));
-      const axis=centre+pan;
-      const angle=(axis-centre)/(n/2);
       stage.dataset.focus=String(id);
-      stage.dataset.lens=tight?'near':'wide';
-      stage.style.setProperty('--pan',(-angle*7).toFixed(2)+'%');
-      const focalX=width/2+(id-axis)*spread;
-      stage.style.setProperty('--spotlight',(focalX/width*100)+'%');
-      const size=Math.min(height*.966,spread*(tight?1.39:1.21));
+      stage.dataset.lens='wide';
+      stage.style.setProperty('--spotlight',((id-.5)/n*100)+'%');
+      const base=Math.round(Math.min(height*.966,lane*1.21));
       for (const [i,row] of stage.querySelectorAll('.oh-seat:not([data-seat="0"])').entries()) {
         const slot=i+1;
         const wrap=row.querySelector('.oh-portrait-wrap');
-        const x=width/2+(slot-axis)*spread;
-        const distance=Math.abs(id-slot);
-        const depth=tight ? 1 - Math.min(.31,distance*.20) : 1;
-        const base=Math.round(size*depth);
         const w=preview.seat===slot ? base*1.32 : base;
         // The painted face is 62% of the way up from the bottom pivot.
         const y=(w-base)*.62;
         row.dataset.shot=slot===id?'lead':slot<id?'left':'right';
-        // The transparent margins allow a slight shoulder overlap, but never
-        // obscure an adjacent face. A moving crop keeps the gaze continuous.
-        const target='translate3d('+(x-(slot-.5)*lane).toFixed(2)+'px,'+y.toFixed(2)+'px,0) scale('+(w/height).toFixed(4)+')';
+        const target='translateY('+y.toFixed(2)+'px) scale('+(w/height).toFixed(4)+')';
         if (wrap.style.transform!==target) {
           wrap.style.transitionDuration=snap||!follow?'0ms':near?'465ms':'595ms';
           wrap.style.transform=target;
@@ -21387,9 +21321,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     resize.observe(stage);
     function syncPreferences() {
       if (reduced.matches) stopLooks(true);
+      gestures.cancel();
       preview.reset();
       room?.gaze();
-      if (manual) home();
       if (focus) position(focus,true);
     }
     const unsubscribe=HandPreferences.subscribe((next,old) => {
@@ -21416,9 +21350,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         stopTimers();
         if (changedStreet || seek || !animate || state.outcome || state.phase==='deal') stopLooks();
         boardReviews=live && changedStreet && !state.outcome ? options.rechecks : null;
-        if (!sameRound || seek) room?.gaze();
-        manual=false;
-        stage.removeAttribute('data-looking');
+        if (!sameRound || seek) {
+          gestures.cancel();
+          room?.gaze();
+        }
       }
       for (const [id,actor] of players) {
         const seat=state.seats[id];
@@ -21465,18 +21400,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       if (live && !state.board.length && !state.outcome) approachTurn();
-      if (!same || seek) {
-        // Keep the whole table in frame through the last chip release or
-        // second knock. Do not hold up the action controls or clock.
-        if (transient && !state.actor && room && stage.dataset.gaze==='up') {
-          finishing=true;
-          later(685,()=>{
-            finishing=false;
-            position(focus);
-          });
-        }
-        position(follow,seek||first);
-      }
+      if (!same || seek) position(follow,seek||first);
       room?.sync();
       return transient ? durations[action.action] : 0;
     }
@@ -21492,29 +21416,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       room.gaze('reveal');
       later(duration,()=>room?.gaze('finish'));
     }
-    function glance(dx) {
-      if (hand.phase==='hero') {
-        if (dx!==null) preview.reset();
-        room?.turn(dx);
-      }
-    }
-    function panBy(delta) {
-      if (hand.phase!=='hero' || !HandPreferences.current().followCamera || reduced.matches) return;
-      room?.gaze();
-      const start=room && !manual ? (n+1)/2 : focus;
-      const id=Math.max(1,Math.min(n,(delta>0?Math.floor(start):Math.ceil(start))+delta));
-      if (!manual) homeSeat=focus;
-      manual=true;
-      stage.setAttribute('data-looking','');
-      position(id);
-    }
-    function home() {
-      if (!manual) return;
-      manual=false;
-      stage.removeAttribute('data-looking');
-      position(homeSeat);
-    }
-
     const ready=() => (!room || room.ready) && [...players.values()].every(player => player.ready);
 
     function cancelLook(id) {
@@ -21651,6 +21552,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function destroy() {
       disposed=true;
       stopLooks();
+      gestures.destroy();
       preview.destroy();
       room?.destroy();
       document.removeEventListener('visibilitychange',visibility);
@@ -21660,8 +21562,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       stopTimers();
       players.forEach(actor => actor.destroy());
     }
-    return {update,destroy,receiveCard,panBy,glance,home,ready,dealt,revealBoard,
-      gaze:()=>room?.gaze('toggle')};
+    return {update,destroy,receiveCard,ready,dealt,revealBoard};
   }
   globalThis.PlayerScene=Object.freeze({create,anchor,hover,geometry:stage=>PovRoom.get(stage)?.geometry()});
 })();
@@ -21814,49 +21715,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return state.outcome?.winners.find(id => id > 0) || state.actor ||
       history.findLast(e => live(e.seat) && ['raise','bet'].includes(e.action))?.seat ||
       history.findLast(e => live(e.seat))?.seat || seats.find(s => live(s.id))?.id || 1;
-  }
-
-  function bindCamera(stage, director) {
-    const home=document.createElement('button');
-    home.type='button';
-    home.className='oh-home';
-    home.textContent='低头看牌';
-    home.addEventListener('click',()=>director.home());
-    const gaze=document.createElement('button');
-    gaze.type='button';
-    gaze.className='oh-gaze';
-    gaze.addEventListener('click',()=>director.gaze());
-    stage.append(home);
-    (stage.querySelector('.oh-lenses') ?? stage).prepend(gaze);
-    let pan;
-    stage.addEventListener('pointerdown', event => {
-      const wrap=event.target.closest('.oh-portrait-wrap');
-      if (stage.dataset.gaze==='board' || !event.isPrimary || event.button!==0 || event.target.closest('button,.oh-look')) return;
-      const bounds=stage.getBoundingClientRect();
-      if (!wrap && (!PovRoom.get(stage) || event.clientY>bounds.top+bounds.height*.39)) return;
-      pan={x:event.clientX,y:event.clientY,id:event.pointerId};
-      (wrap??stage).setPointerCapture(event.pointerId);
-    });
-    stage.addEventListener('pointermove', event => {
-      if (pan?.id!==event.pointerId) return;
-      const dx=event.clientX-pan.x;
-      if (Math.abs(dx)>8 || pan.dragged) {
-        director.glance(dx);
-        pan.dragged=true;
-      }
-    });
-    stage.addEventListener('pointercancel', () => { pan=null; director.glance(null); });
-    stage.addEventListener('pointerup', event => {
-      if (pan?.id!==event.pointerId) return;
-      const dx=event.clientX-pan.x;
-      if (Math.abs(dx)>Math.max(30,Math.abs(event.clientY-pan.y)*1.5)) {
-        const steps=Math.max(1,Math.round(Math.abs(dx)/Math.max(90,stage.clientWidth*.23)));
-        director.panBy(dx<0?steps:-steps);
-      } else {
-        director.glance(null);
-      }
-      pan=null;
-    });
   }
 
   const observers = new WeakMap();
@@ -22076,7 +21934,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         lamps.setAttribute('aria-hidden', 'true');
         next.prepend(lamps);
         director = PlayerScene.create(next);
-        bindCamera(next, director);
       }
     } else {
       stage.dataset.showAiStyle = next.dataset.showAiStyle;
@@ -29206,9 +29063,11 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
     }
   }
 
-  let preview;
+  let preview, gestures;
   function suspend() {
     clearTimeout(timer);
+    gestures?.destroy();
+    gestures=null;
     preview?.destroy();
     preview=null;
     window.PovRoom?.get(felt)?.destroy();
@@ -29351,6 +29210,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
   }
 
   function direct(state, event) {
+    gestures?.cancel();
     window.PovRoom?.get(felt)?.gaze();
     const opponent = state.seats[1 - state.hero];
     if (state.phase === 'result') {
@@ -29432,6 +29292,7 @@ AVYcD7br3I69c4AqVVcHkUCkQ/pIykSA0zyOTId+fxUyo+iD26aWZ9erNN60rSP8hXJHZQbVA4gOyBus
       theatre = PlayerTheatre.mount(portrait, {avatar:'owl', facing:1, scene:'idle', index:1});
       window.PovRoom?.solo?.(felt, theatre)?.position(1, 'down', true);
       preview=PlayerScene.hover(felt,()=>frame());
+      gestures=BoardView.attach(felt,preview);
     }
     const opponent = state.seats[1 - state.hero];
     theatre?.setHandNumber(state.handNumber);
