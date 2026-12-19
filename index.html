@@ -6905,7 +6905,7 @@ html[data-table-view=classic] :is(#street-feed,#bank-player,.wager-summary,.came
       <label data-free-only hidden><span>显示 AI 牌手牌风</span><input type="checkbox" name="showAiStyle"></label>
       <label data-free-only hidden><span>显示 AI 手牌</span><input type="checkbox" name="showAiCards"></label>
       <p class="card-lens-tip" data-tip="classic">轻点公牌或对手亮出的手牌可放大查看。用鼠标时，悬停片刻即可。</p>
-      <p class="card-lens-tip" data-tip="3d">在桌布上向上滑看公牌，向下滑回到手边。左右拖动转头，松手即停。鼠标悬停在牌手身上可看近景。</p>
+      <p class="card-lens-tip" data-tip="3d">左右拖动转头，上滑看公牌，下滑回手边。鼠标悬停在牌手或公牌上可看近景，移开后回到原视角。</p>
     </div>
   </dialog>
   <div id="size-ladder" aria-hidden="true" hidden></div>
@@ -20590,7 +20590,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let painted=-Infinity,focus=1,framing='down',lastTime=0;
     const cache=[];
     const project=new T.Vector3();
-    let manualGaze='',revealing=false,resized=false;
+    let manualGaze='',revealing=false,hoveringBoard=false,resized=false;
     let reach=0,extension=null;
     function extendHand(raised) {
       const target=raised && view?.lift ? 1:0;
@@ -20635,7 +20635,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function steer(point={x:0,y:0}) {
       // A dragged heading is the new resting direction, including after
       // leaving a hover. Edge following resumes on the next view change.
-      if (manualYaw!==null) return;
+      // The pointer movement leaving a board preview should not overwrite
+      // the heading we're returning to halfway through the same gesture.
+      if (manualYaw!==null || transition?.fromBoardHover) return;
       const amount=point?.x ?? 0;
       if (point) {
         direction=amount;
@@ -20725,10 +20727,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!size()) return;
       // Only a confirmed mouse hover may change focal length to see a player.
       const pinned=framing==='actor' && stage.hasAttribute('data-hover-seat') && cache[focus-1];
-      const mode=pinned ? 'actor' : revealing || manualGaze==='board' ? 'board' : 'down';
+      // Hover is a temporary lean. Keep the player's yaw and pitch intact
+      // underneath it, including a direction locked by a horizontal drag.
+      const wasHovering=hoveringBoard;
+      hoveringBoard=stage.hasAttribute('data-hover-board');
+      const mode=pinned ? 'actor' : hoveringBoard || revealing || manualGaze==='board' ? 'board' : 'down';
       if (!pinned) portrait=null;
       const next=pinned ? magnify() : mode==='board' ? boardView() : downView();
-      if (!pinned && manualYaw!==null) aim(next,mode);
+      if (!pinned && !hoveringBoard && manualYaw!==null) aim(next,mode);
       else if (!single && automatic() && mode==='down') {
         next.yaw=direction*sideRange(next.f);
         next.pitch+=tilt;
@@ -20739,7 +20745,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         transition=null;view={...next};
       } else if (!look || Object.keys(next).some(k=>Math.abs(next[k]-look[k])>.00001)) {
         const turn=Math.abs(next.yaw-view.yaw);
-        transition={from:{...view},start:performance.now(),duration:pinned?355:clamp(390+turn*200,435,665)};
+        transition={from:{...view},start:performance.now(),fromBoardHover:wasHovering && mode==='down',
+          duration:pinned?355:clamp(390+turn*200,435,665)};
       }
       look=next;
       layoutDirty=true;
@@ -20756,6 +20763,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function gaze(mode) {
       if (mode==='finish' && !revealing) return;
       if (mode==='reveal' && (framing==='actor' || drag || manualGaze || document.hidden || !automatic())) return;
+      delete stage.dataset.hoverBoard;
       revealing=mode==='reveal';
       if (mode || manualYaw!==null) direction=tilt=0;
       manualGaze=mode==='board' || mode==='down' ? mode:'';
@@ -21017,6 +21025,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       canvas.remove();
       delete stage.dataset.renderer;
       delete stage.dataset.gaze;
+      delete stage.dataset.hoverBoard;
       delete stage.dataset.bankAway;
       delete stage.dataset.smallPot;
       worldCards?.destroy();
@@ -21051,6 +21060,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const resize=single ? new ResizeObserver(()=>move(true)) : null;
     resize?.observe(stage);
     const room={world,position,gaze,sync,express,turnAngle,turn,endTurn,steer,canFocus,hit,anchor,geometry,extendHand,destroy,
+      get restoringBoardHover(){return !!transition?.fromBoardHover;},
       get turning(){return look && Math.abs(look.yaw-view.yaw)>.014;},
       get ready(){return lastTime>0;}};
     rooms.set(stage,room);
@@ -21077,23 +21087,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const opts={signal:events.signal,passive:true};
     const dwell=240, settle=48, slop=3;
     let seat=0,timer,x,y,rest,release,overPanel=false;
+    const board='board';
+    const peeking=()=>stage.hasAttribute('data-hover-board');
+    const current=()=>peeking() ? board : seat;
     const enabled=()=>stage.isConnected && !document.hidden && !reduced.matches &&
-      HandPreferences.current().followCamera && stage.dataset.gaze!=='board';
+      HandPreferences.current().followCamera && (stage.dataset.gaze!=='board' || peeking());
     function set(id) {
       clearTimeout(timer);
-      if (seat===id) return;
-      seat=id;
-      if (seat) {
-        x=rest.clientX;y=rest.clientY;
-        stage.dataset.hoverSeat=String(seat);
-      }
+      if (current()===id) return;
+      if (id) {x=rest.clientX;y=rest.clientY;}
+      seat=id===board ? 0 : id;
+      stage.toggleAttribute('data-hover-board',id===board);
+      if (seat) stage.dataset.hoverSeat=String(seat);
       else delete stage.dataset.hoverSeat;
       changed();
     }
     function reset() {
       overPanel=false;
       rest=null;
-      PovRoom.get(stage)?.steer();
+      if (!peeking()) PovRoom.get(stage)?.steer();
       set(0);
     }
     function pause() {
@@ -21112,6 +21124,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     const atOrigin=e=>seat && Math.hypot(e.clientX-x,e.clientY-y)<22;
     const controls='.oh-hole,.oh-board .pot,.oh-community,.gto-hero,.gto-board,.gto-pot,button';
+    // The invisible landing boxes use the same projection as the WebGL cards.
+    // A face being dealt is wrapped until its flip has finished.
+    function onCard(node) {
+      return stage.dataset.renderer==='three' &&
+        node.closest('.oh-community > .oh-slot:has(> .oh-card[data-card]),.gto-board > .gto-card[data-card]');
+    }
     function target(e) {
       if (e.target.closest(controls)) return 0;
       if (atOrigin(e)) return seat;
@@ -21133,32 +21151,36 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return {x:edge(1-2*u,.33,.58)*weight,y:edge(2*v-1,.20,.74)};
     }
     function subject(e) {
+      if (onCard(e.target)) return board;
       const id=target(e);
       const room=PovRoom.get(stage);
       return id && id!==seat && room && !room.canFocus(id) ? 0 : id;
     }
     // While turning, the last pointer event can refer to a seat which has
     // already passed underneath it. Re-test against the actual frame.
-    function restingSeat() {
+    function restingSubject() {
       const el=document.elementFromPoint(rest.clientX,rest.clientY);
       return stage.contains(el) ? subject({...rest,target:el}) : 0;
     }
-    function settlePointer(revealing) {
+    function settlePointer(revealing,fromBoard=false) {
       if (!enabled()) return reset();
       const room=PovRoom.get(stage);
       const elapsed=performance.now()-rest.start;
       // The last part of a large turn takes longer on a slower display.
       // Wait for the view, not just a fixed delay after the mouse stops.
-      if (revealing && room?.turning && elapsed<400) {
-        timer=setTimeout(settlePointer,24,true);
+      if ((revealing && room?.turning && elapsed<400) || (fromBoard && room?.restoringBoardHover && elapsed<750)) {
+        timer=setTimeout(settlePointer,24,revealing,fromBoard);
         return;
       }
-      const id=restingSeat();
+      const id=restingSubject();
+      // A player may be under the cursor once the room comes back into
+      // view. Don't re-enter a card which has just slid under the cursor.
+      if (fromBoard && id===board) return;
       if (id) room?.steer(null);
-      if (id===seat) return;
+      if (id===current()) return;
       timer=setTimeout(()=>{
         if (!enabled()) return reset();
-        set(id && restingSeat()===id ? id : 0);
+        set(id && restingSubject()===id ? id : 0);
       },Math.max(70,dwell-elapsed));
     }
     stage.addEventListener('pointermove',e=>{
@@ -21174,24 +21196,35 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const travelling=rest && timeStamp-rest.timeStamp<100;
       rest={clientX,clientY,timeStamp,start:performance.now()};
       clearTimeout(timer);
-      const id=subject(e);
+      if (peeking()) {
+        // Leaning moves the board under a stationary pointer. Allow a little
+        // motion at the original spot and crossing the gaps in the new row.
+        if (Math.hypot(clientX-x,clientY-y)<10 || onCard(e.target) ||
+            e.target.matches('.oh-community,.gto-board')) return;
+        set(0);
+      }
       const room=PovRoom.get(stage);
+      if (room?.restoringBoardHover) {
+        timer=setTimeout(settlePointer,settle,false,true);
+        return;
+      }
+      const id=subject(e);
       const control=e.target.closest(controls);
       let revealing=false;
       if (room) {
-        const hold=id && (id===seat || !travelling);
+        const hold=id===board || (id && (id===seat || !travelling));
         // Give a hidden chair time to enter a close-up before hit testing.
         revealing=room.steer(hold ? null : control ? undefined : direction(e));
       }
       // Keep one uninterrupted close-up across faces and the gaps between
       // chairs. Returning to the cards or controls dismisses it promptly.
-      if (seat && control) timer=setTimeout(()=>set(0),130);
+      if (seat && control && id!==board) timer=setTimeout(()=>set(0),130);
       else if (id!==seat || (travelling && revealing)) timer=setTimeout(settlePointer,settle,revealing);
     },opts);
     stage.addEventListener('pointerdown',e=>{
       release=null;
       // A press cancels pending focus. Leave an existing hover in place.
-      if (e.pointerType!=='mouse' || e.target.closest(controls)) reset();
+      if (e.pointerType!=='mouse' || peeking() || e.target.closest(controls)) reset();
       else {
         pause();
         if (seat && target(e)!==seat) set(0);
@@ -21224,6 +21257,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       clearTimeout(timer);
       events.abort();
       delete stage.dataset.hoverSeat;
+      delete stage.dataset.hoverBoard;
     }};
   }
 
