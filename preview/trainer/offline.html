@@ -34012,8 +34012,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
   const opponentDelay = 650;
   const betweenStreetsDelay = 400;
   const openingDelay = 120;
-  const classicPace = {opening:120, opponent:440, street:220, motionScale:.68, motionPadding:32};
-  const mutedClassicPace = {opening:65, opponent:230, street:120, motionScale:.52, motionPadding:24};
+  const classicPace = {opening:120, opponent:440, street:220, mutedAction:570, motionScale:.68, motionPadding:32};
   const decisions = new Set(['fold','check','call','bet','raise']);
   const soundSupported = Boolean(window.AudioContext || window.webkitAudioContext);
   const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
@@ -34319,12 +34318,13 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     const id = scheduleId;
     const classic = !TableMode.is3D();
     const acting = !classic && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const pace = soundEnabled ? classicPace : mutedClassicPace;
     const delay = classic
-      ? afterOpeningDeal ? pace.opening : game.phase === 'deal' ? pace.street : pace.opponent
+      ? afterOpeningDeal ? classicPace.opening : game.phase === 'deal' ? classicPace.street : classicPace.opponent
       : afterOpeningDeal ? (acting ? 1260 : openingDelay) :
         acting && game.phase === 'opponent' ? 1150 :
         game.phase === 'deal' && !actionEvent ? betweenStreetsDelay : opponentDelay;
+    // Leave time to read a muted action, as when its spoken cue is playing.
+    const mutedPause = classic && !soundEnabled && actionEvent ? classicPace.mutedAction : 0;
     async function advance() {
       if (id !== scheduleId || !atTable || document.hidden || game !== expected || newerTable()) return;
       timer = undefined;
@@ -34344,7 +34344,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       // The pace and the cue run together. Classic only plays already loaded cues.
       await spoken;
       advance();
-    }, Math.max(delay, motionUntil - performance.now()));
+    }, Math.max(delay, mutedPause, motionUntil - performance.now()));
   }
   function prepareResearchPolicy(hand) {
     if (researchHandId !== hand.handId) {
@@ -34594,10 +34594,9 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       const expected = game;
       const generation = presentationGeneration;
       const classic = !TableMode.is3D();
-      const pace = soundEnabled ? classicPace : mutedClassicPace;
       const duration = TableView.render(table, state, {
         ...transition, actionEvent, resultInfo, amounts, handId:game.handId, deal:dealing, publicHistory:game.events,
-        motionScale:classic ? pace.motionScale : 1,
+        motionScale:classic ? classicPace.motionScale : 1,
         tells:!classic && transition.events?.length ? PlayerMind.project(game) : undefined,
         rechecks:!classic && transition.events?.length ? PlayerMind.rechecks(game) : undefined,
         showAiStyle:freeMode && preferences.showAiStyle,
@@ -34620,7 +34619,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
           else render({keepSchedule:true});
         })
       });
-      if (gameChanged) motionUntil = performance.now() + (duration || 0) + (classic ? pace.motionPadding : 100);
+      if (gameChanged) motionUntil = performance.now() + (duration || 0) + (classic ? classicPace.motionPadding : 100);
     }
     const revealing = HandMotion.isRevealing(table);
     const paying = ChipMotion.isAwarding(table);
