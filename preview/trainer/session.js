@@ -9,6 +9,7 @@
   const betweenStreetsDelay = 400;
   const openingDelay = 120;
   const classicPace = {opening:80, opponent:300, street:150, motionScale:.60, motionPadding:32};
+  const mutedClassicPace = {opening:40, opponent:150, street:80, motionScale:.42, motionPadding:16};
   const decisions = new Set(['fold','check','call','bet','raise']);
   const soundSupported = Boolean(window.AudioContext || window.webkitAudioContext);
   const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
@@ -314,8 +315,9 @@
     const id = scheduleId;
     const classic = !TableMode.is3D();
     const acting = !classic && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pace = soundEnabled ? classicPace : mutedClassicPace;
     const delay = classic
-      ? afterOpeningDeal ? classicPace.opening : game.phase === 'deal' ? classicPace.street : classicPace.opponent
+      ? afterOpeningDeal ? pace.opening : game.phase === 'deal' ? pace.street : pace.opponent
       : afterOpeningDeal ? (acting ? 1260 : openingDelay) :
         acting && game.phase === 'opponent' ? 1150 :
         game.phase === 'deal' && !actionEvent ? betweenStreetsDelay : opponentDelay;
@@ -587,9 +589,10 @@
       const expected = game;
       const generation = presentationGeneration;
       const classic = !TableMode.is3D();
+      const pace = soundEnabled ? classicPace : mutedClassicPace;
       const duration = TableView.render(table, state, {
         ...transition, actionEvent, resultInfo, amounts, handId:game.handId, deal:dealing, publicHistory:game.events,
-        motionScale:classic ? classicPace.motionScale : 1,
+        motionScale:classic ? pace.motionScale : 1,
         tells:!classic && transition.events?.length ? PlayerMind.project(game) : undefined,
         rechecks:!classic && transition.events?.length ? PlayerMind.rechecks(game) : undefined,
         showAiStyle:freeMode && preferences.showAiStyle,
@@ -612,7 +615,7 @@
           else render({keepSchedule:true});
         })
       });
-      if (gameChanged) motionUntil = performance.now() + (duration || 0) + (classic ? classicPace.motionPadding : 100);
+      if (gameChanged) motionUntil = performance.now() + (duration || 0) + (classic ? pace.motionPadding : 100);
     }
     const revealing = HandMotion.isRevealing(table);
     const paying = ChipMotion.isAwarding(table);
