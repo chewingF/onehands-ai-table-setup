@@ -11239,14 +11239,14 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     if (!enabled) stop();
   }
 
-  async function play(event, {isCurrent} = {}) {
+  async function play(event, {readyOnly = false} = {}) {
     const move = event.action;
     const wager = move === 'call' || move === 'bet' || move === 'raise';
     const word = wager && event.stack === 0 ? 'allIn' : move;
     if (!enabled || document.hidden || !context) return false;
     const token = generation;
     if (!clips || context.state !== 'running') {
-      if (!unlocking || !await unlocking) return false;
+      if (readyOnly || !unlocking || !await unlocking) return false;
     }
     if (token !== generation || !enabled || document.hidden || context.state !== 'running' ||
         !Object.hasOwn(clips.cues, word)) return false;
@@ -11254,9 +11254,6 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     // Reserve separate slots on the audio clock if the player responds immediately.
     const [offset, duration] = clips.cues[word];
     const when = Math.max(context.currentTime, nextStart);
-    // Fast Classic actions keep the soundtrack in sync by omitting queued
-    // words or a cue which became stale while the audio device was unlocking.
-    if (isCurrent && (!isCurrent() || when > context.currentTime)) return false;
     return new Promise(resolve => {
       let source, watchdog;
       function finish(completed) {
@@ -34015,8 +34012,8 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
   const opponentDelay = 650;
   const betweenStreetsDelay = 400;
   const openingDelay = 120;
-  const classicPace = {opening:80, opponent:300, street:150, motionScale:.60, motionPadding:32};
-  const mutedClassicPace = {opening:40, opponent:150, street:80, motionScale:.42, motionPadding:16};
+  const classicPace = {opening:120, opponent:440, street:220, motionScale:.68, motionPadding:32};
+  const mutedClassicPace = {opening:65, opponent:230, street:120, motionScale:.52, motionPadding:24};
   const decisions = new Set(['fold','check','call','bet','raise']);
   const soundSupported = Boolean(window.AudioContext || window.webkitAudioContext);
   const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
@@ -34252,8 +34249,8 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     if (!event || !decisions.has(event.action) || document.hidden) return;
     actionEvent = event;
     ActionAudio.play(event);
-    const isCurrent = TableMode.is3D() || LanTable.active() ? undefined : () => actionEvent === event;
-    const completed = voiceFinished = ActionVoice.play(event, {isCurrent});
+    const readyOnly = !TableMode.is3D() && !LanTable.active();
+    const completed = voiceFinished = ActionVoice.play(event, {readyOnly});
     actionTimeout = setTimeout(async () => {
       await completed;
       if (actionEvent === event) clearFeedback();
@@ -34342,9 +34339,10 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       }
       commitStep(Hand.advance(game, undefined, {researchAvailable}));
     }
+    const spoken = voiceFinished;
     timer = setTimeout(async () => {
-      // Spoken feedback plays alongside Classic actions and card animations.
-      if (!classic) await voiceFinished;
+      // The pace and the cue run together. Classic only plays already loaded cues.
+      await spoken;
       advance();
     }, Math.max(delay, motionUntil - performance.now()));
   }
@@ -35196,11 +35194,11 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     if (LanTable.active()) LanTable.leave();
     else returnToLobby();
   });
-  function beginNextHand() {
+  function beginNextHand({skip = false} = {}) {
     stopTimer();
     finishPresentation();
     clearFeedback();
-    ActionVoice.stop();
+    if (skip || TableMode.is3D()) ActionVoice.stop();
     ActionAudio.stop();
     save(Hand.next(game));
     dealingGame = game;
@@ -35232,7 +35230,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
         if (id !== scheduleId || !atTable || document.hidden || game !== expected || newerTable()) return;
       }
       if (game.phase !== 'result') save(Hand.finishFolded(game, {foldOnTurn:foldQueued, researchAvailable}));
-      if (Hand.canNext(game)) beginNextHand();
+      if (Hand.canNext(game)) beginNextHand({skip:true});
       else render();
       byId('turn').focus({preventScroll:true});
       return;

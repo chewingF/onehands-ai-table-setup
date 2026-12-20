@@ -8,8 +8,8 @@
   const opponentDelay = 650;
   const betweenStreetsDelay = 400;
   const openingDelay = 120;
-  const classicPace = {opening:80, opponent:300, street:150, motionScale:.60, motionPadding:32};
-  const mutedClassicPace = {opening:40, opponent:150, street:80, motionScale:.42, motionPadding:16};
+  const classicPace = {opening:120, opponent:440, street:220, motionScale:.68, motionPadding:32};
+  const mutedClassicPace = {opening:65, opponent:230, street:120, motionScale:.52, motionPadding:24};
   const decisions = new Set(['fold','check','call','bet','raise']);
   const soundSupported = Boolean(window.AudioContext || window.webkitAudioContext);
   const streets = {preflop:'翻前', flop:'翻牌', turn:'转牌', river:'河牌'};
@@ -245,8 +245,8 @@
     if (!event || !decisions.has(event.action) || document.hidden) return;
     actionEvent = event;
     ActionAudio.play(event);
-    const isCurrent = TableMode.is3D() || LanTable.active() ? undefined : () => actionEvent === event;
-    const completed = voiceFinished = ActionVoice.play(event, {isCurrent});
+    const readyOnly = !TableMode.is3D() && !LanTable.active();
+    const completed = voiceFinished = ActionVoice.play(event, {readyOnly});
     actionTimeout = setTimeout(async () => {
       await completed;
       if (actionEvent === event) clearFeedback();
@@ -335,9 +335,10 @@
       }
       commitStep(Hand.advance(game, undefined, {researchAvailable}));
     }
+    const spoken = voiceFinished;
     timer = setTimeout(async () => {
-      // Spoken feedback plays alongside Classic actions and card animations.
-      if (!classic) await voiceFinished;
+      // The pace and the cue run together. Classic only plays already loaded cues.
+      await spoken;
       advance();
     }, Math.max(delay, motionUntil - performance.now()));
   }
@@ -1189,11 +1190,11 @@
     if (LanTable.active()) LanTable.leave();
     else returnToLobby();
   });
-  function beginNextHand() {
+  function beginNextHand({skip = false} = {}) {
     stopTimer();
     finishPresentation();
     clearFeedback();
-    ActionVoice.stop();
+    if (skip || TableMode.is3D()) ActionVoice.stop();
     ActionAudio.stop();
     save(Hand.next(game));
     dealingGame = game;
@@ -1225,7 +1226,7 @@
         if (id !== scheduleId || !atTable || document.hidden || game !== expected || newerTable()) return;
       }
       if (game.phase !== 'result') save(Hand.finishFolded(game, {foldOnTurn:foldQueued, researchAvailable}));
-      if (Hand.canNext(game)) beginNextHand();
+      if (Hand.canNext(game)) beginNextHand({skip:true});
       else render();
       byId('turn').focus({preventScroll:true});
       return;

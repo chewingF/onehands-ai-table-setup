@@ -55,14 +55,14 @@
     if (!enabled) stop();
   }
 
-  async function play(event, {isCurrent} = {}) {
+  async function play(event, {readyOnly = false} = {}) {
     const move = event.action;
     const wager = move === 'call' || move === 'bet' || move === 'raise';
     const word = wager && event.stack === 0 ? 'allIn' : move;
     if (!enabled || document.hidden || !context) return false;
     const token = generation;
     if (!clips || context.state !== 'running') {
-      if (!unlocking || !await unlocking) return false;
+      if (readyOnly || !unlocking || !await unlocking) return false;
     }
     if (token !== generation || !enabled || document.hidden || context.state !== 'running' ||
         !Object.hasOwn(clips.cues, word)) return false;
@@ -70,9 +70,6 @@
     // Reserve separate slots on the audio clock if the player responds immediately.
     const [offset, duration] = clips.cues[word];
     const when = Math.max(context.currentTime, nextStart);
-    // Fast Classic actions keep the soundtrack in sync by omitting queued
-    // words or a cue which became stale while the audio device was unlocking.
-    if (isCurrent && (!isCurrent() || when > context.currentTime)) return false;
     return new Promise(resolve => {
       let source, watchdog;
       function finish(completed) {
