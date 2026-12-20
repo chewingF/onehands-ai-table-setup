@@ -1,0 +1,160 @@
+/* Shared materials for the setup, practice, room and profile screens. */
+:root {
+  --form-well: #0c201e;
+  --form-face: #1c3330;
+  --form-edge: #c1decf3a;
+  --form-highlight: #215247;
+  --form-warning: #ffad93;
+  --form-shadow: inset 0 1px #fffff00b, 0 12px 42px #010c0a55;
+  --form-print: radial-gradient(circle, #ffe5ab13 .8px, transparent 1px) 0 0 / 5px 5px;
+}
+
+:is(.practice-panel, .lan-panel) {
+  isolation: isolate;
+  color: var(--paper);
+  border: 1px solid var(--form-edge);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--form-shadow);
+  flex: none;
+}
+@media (orientation:portrait),(max-width:559px) {
+  #lobby[data-expanded=true] #standard-format { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+}
+@media (orientation:landscape) and (min-width:560px) {
+  #setup-details { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+}
+:is(#standard-format, #practice-lobby, #lan-lobby, #seat-menu, #profiles-dialog, #practice-card-picker, .plan-dialog:not(#hand-history)) {
+  accent-color: var(--jade);
+  scrollbar-color: #537b70 var(--form-well);
+  scrollbar-width: thin;
+}
+:is(#standard-format, #practice-lobby, #lan-lobby, #seat-menu, #profiles-dialog, #practice-card-picker, .plan-dialog:not(#hand-history)) :is(button, select, input, textarea, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+:is(#practice-form, #standard-format, #lan-lobby, #profiles-dialog, .plan-dialog:not(#hand-history)) :is(input:not([type=range],[type=checkbox],[type=radio]), select, textarea) {
+  color: var(--paper);
+  background-color: var(--form-well);
+  border: 1px solid var(--form-edge);
+  border-radius: 9px;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 10px;
+  font: 600 16px/1.25 var(--sans);
+}
+:is(#practice-form, #standard-format, #lan-lobby, #profiles-dialog, .plan-dialog:not(#hand-history)) :is(input,textarea)[aria-invalid=true] {
+  border-color: var(--form-warning);
+}
+:is(#practice-form, #standard-format, #lan-lobby, #profiles-dialog, .plan-dialog:not(#hand-history)) input::placeholder {
+  color: var(--muted);
+  font: 500 14px/1.35 var(--sans);
+}
+:is(#practice-form, #standard-format) select {
+  appearance: none;
+  padding-right: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' stroke='%23f3c478' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  cursor: pointer;
+}
+:is(#practice-form, #profiles-dialog) input[type=range] {
+  border: none;
+  accent-color: var(--jade);
+  background: transparent;
+}
+:is(.profiles-dialog, .plan-dialog:not(#hand-history), #practice-card-picker, #lan-scanner) {
+  background: var(--surface);
+  color: var(--paper);
+  border: 1px solid var(--form-edge);
+  box-shadow: var(--form-shadow);
+}
+:is(.profiles-dialog, .plan-dialog:not(#hand-history), #practice-card-picker)::backdrop {
+  background: #030f0de0;
+  backdrop-filter: blur(5px);
+}
+:is(.profiles-dialog-head, .plan-dialog:not(#hand-history) .plan-dialog-head, #practice-card-picker .hand-pick-header) {
+  padding: 5px 10px 5px 17px;
+  border-bottom: 1px solid var(--line);
+  background: var(--form-print), linear-gradient(115deg, #275045, #162e2a 88%);
+}
+:is(.profiles-dialog-head, .plan-dialog:not(#hand-history) .plan-dialog-head, #practice-card-picker .hand-pick-header) h2 {
+  font: 800 19px/1.3 var(--sans);
+}
+:is(#practice-lobby, #lan-lobby, #profiles-dialog, #practice-card-picker, .plan-dialog:not(#hand-history)) :is(.primary,.profiles-primary,.plan-commit) {
+  min-height: 48px;
+  min-width: 44px;
+  font: 780 16px/1.25 var(--sans);
+}
+#profiles-dialog .profiles-primary, .plan-dialog:not(#hand-history) .plan-commit {
+  color: #fff6e1;
+  background: linear-gradient(160deg,#ff5938,#df361f);
+  border: 1px solid #ff7855;
+  border-bottom: 3px solid #962715;
+  border-radius: 11px;
+  box-shadow: inset 0 1px #ffdea042,0 5px 14px #040c0a38;
+  text-shadow: 0 1px 2px #7c220d70;
+}
+:is(#practice-lobby, #lan-lobby, #profiles-dialog, #practice-card-picker, .plan-dialog:not(#hand-history)) :is(.primary,.profiles-primary,.plan-commit):enabled:hover {
+  filter: brightness(1.1);
+}
+:is(.profiles-dialog, .plan-dialog:not(#hand-history), #practice-card-picker) :is(.plan-dismiss,.profiles-dismiss,#practice-hand-close) {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  font: 400 26px/1 var(--sans);
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+}
+:is(.profiles-dialog, .plan-dialog:not(#hand-history), #practice-card-picker) :is(.plan-dismiss,.profiles-dismiss,#practice-hand-close):hover {
+  background: #ffffff0e;
+}
+@media (max-width: 367px) {
+  #standard-format select { font-size: 14px; padding-left: 6px; padding-right: 19px; background-position: right 4px center; }
+}
+@media (orientation: portrait) and (max-height: 880px) {
+  #lobby[data-expanded=true] .setup-stakes { padding-block: 8px; gap: 6px 10px; }
+  #lobby[data-expanded=true] .setup-opponents { padding-top: 8px; }
+  #lobby[data-expanded=true] .setup-presets button { padding-block: 6px; min-height: 54px; }
+  #lobby[data-expanded=true] .setup-presets { gap: 6px; }
+}
+@media (orientation: landscape) and (min-width: 660px) and (max-height: 540px) {
+  #lobby[data-expanded=true] .setup-stakes { padding-block: 5px; gap: 4px 6px; }
+  #lobby[data-expanded=true] .setup-modes { margin-bottom: 6px; }
+  #lobby[data-expanded=true] .setup-presets { gap: 6px; }
+  #lobby[data-expanded=true] .setup-presets button { min-height: 56px; padding-block: 5px; }
+}
+@media (orientation: landscape) and (min-width: 824px) and (max-height: 540px) {
+  #lobby[data-expanded=true] .setup-stakes label {
+    grid-template-columns: auto minmax(0,1fr);
+    align-items: center;
+    font-size: 12px;
+  }
+  #lobby[data-expanded=true] .setup-stakes select {
+    font-size: 14px;
+    padding-inline: 6px 19px;
+    background-position: right 4px center;
+  }
+  #lobby[data-expanded=true] .plan-share-actions { margin-block: 0 4px; }
+}
+@media (orientation: landscape) and (min-width: 660px) and (min-height: 620px) {
+  .setup-presets button { font-size: 17px; }
+  .setup-presets small { font-size: 13px; }
+  #builtin-plans { margin-bottom: 14px; }
+  #builtin-plans button { min-height: 74px; padding-inline: 62px 12px; }
+  #builtin-plans button::before { left: 17px; scale: 1.1; }
+  #builtin-plans button::after { left: 23px; scale: 1.1; }
+  #preset-recipe { padding-top: 12px; border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.profiles-dialog, .plan-dialog:not(#hand-history), #practice-card-picker)[open] {
+    animation: sheet-enter .18s ease-out;
+  }
+  :is(#standard-format, #practice-lobby, #lan-lobby, #profiles-dialog, #practice-card-picker, .plan-dialog:not(#hand-history)) :is(button, .profiles-avatar-choice) {
+    transition: color .14s, border-color .14s, background-color .14s, box-shadow .14s;
+  }
+}
+@keyframes sheet-enter {
+  from { opacity: 0; translate: 0 10px; }
+}

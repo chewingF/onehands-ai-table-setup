@@ -1,0 +1,22 @@
+.profile-avatar {
+  display: inline-block;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: center / 400% 300% no-repeat url("brand/cast.webp");
+  background-origin: border-box;
+  background-clip: padding-box;
+}
+
+.profile-avatar[data-avatar="panther"] { background-position: 0% 0%; }
+.profile-avatar[data-avatar="ram"] { background-position: 33.33333% 0%; }
+.profile-avatar[data-avatar="owl"] { background-position: 66.66667% 0%; }
+.profile-avatar[data-avatar="crane"] { background-position: 100% 0%; }
+.profile-avatar[data-avatar="fox"] { background-position: 0% 50%; }
+.profile-avatar[data-avatar="wolf"] { background-position: 33.33333% 50%; }
+.profile-avatar[data-avatar="leopard"] { background-position: 66.66667% 50%; }
+.profile-avatar[data-avatar="bear"] { background-position: 100% 50%; }
+.profile-avatar[data-avatar="deer"] { background-position: 0% 100%; }
+.profile-avatar[data-avatar="rabbit"] { background-position: 33.33333% 100%; }
+.profile-avatar[data-avatar="raven"] { background-position: 66.66667% 100%; }
+.profile-avatar[data-avatar="tiger"] { background-position: 100% 100%; }

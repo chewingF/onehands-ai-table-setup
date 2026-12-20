@@ -1,0 +1,165 @@
+/* Seat labels and their hover areas stay horizontal above the room. */
+.oh-stage[data-renderer=three][data-plates] .oh-seat {
+  --text:var(--bill-text);
+  --chip-text:calc(var(--text)*1.19);
+  --title-height:calc(var(--bill-height) - var(--text)*1.54);
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-shot] {
+  --tag:var(--bill-y);
+  left:calc(var(--bill-x) - var(--bill-width)/2);
+  top:var(--tag);width:var(--bill-width);height:var(--bill-height);display:block;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-shot] .oh-portrait-wrap {
+  left:calc(50% + var(--bill-correction));
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-shot] .oh-speech {
+  left:calc(50% + var(--bill-correction) + var(--callout-x));
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-shot] .oh-showcard {
+  left:50%;translate:-50% 0;top:var(--bill-cards);
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-seat="0"]:has(.oh-hole[data-held]) {
+  /* The bank can project behind a raised card on a turn to the left. */
+  --hero-label-x:clamp(calc(var(--bill-width)/2 + 5px),var(--bill-x),calc(var(--hand-left) - var(--bill-width)/2 - 9px));
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-seat="0"] :is(.oh-player,.oh-action) {
+  left:var(--hero-label-x,var(--bill-x));translate:-50% 0;transform:none;bottom:auto;
+  top:calc(var(--bill-y) - 75.5cqh);width:var(--bill-width);max-width:var(--bill-width);
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-seat="0"] .oh-action {
+  top:calc(var(--bill-y) - 75.5cqh + var(--title-height));
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-player {
+  display:block;width:100%;height:var(--title-height);
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-player .oh-identity,
+.gto-felt[data-renderer=three][data-plates] .gto-seat .gto-seat-details {
+  display:grid;align-content:center;justify-items:center;
+  border-radius:6px;padding:0 3px;gap:2px;
+  background:linear-gradient(155deg,#10322ddd,#031916e8);
+  box-shadow:inset 0 1px #ffe3a957,inset 0 0 0 1px #dfc79330,0 2px 5px #00161154;
+  color:#fff5dc;text-shadow:0 1px 2px #02140fab;
+  pointer-events:none;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-player .oh-identity {
+  min-width:0;max-width:none;width:100%;height:100%;
+  grid-template-columns:minmax(0,1fr);font-size:var(--text);
+  transition:box-shadow .18s ease;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat:is([data-actor=true],[data-won=true]) .oh-player .oh-identity,
+.gto-felt[data-renderer=three][data-plates] .gto-seat[data-acting=true] .gto-seat-details {
+  background:linear-gradient(155deg,#934023ee,#482012ee);
+  box-shadow:inset 0 0 0 1px #ffc86c,0 2px 7px #270f0566;
+}
+.oh-stage[data-renderer=three][data-plates]:is([data-hover-seat],[data-touch-seat]) .oh-seat[data-shot=lead] .oh-player .oh-identity {
+  box-shadow:inset 0 0 0 1.5px #ffdb8e,0 0 12px #ffcd653d,0 2px 7px #0b0d0699;
+}
+.gto-felt[data-renderer=three][data-plates]:not([data-gaze=board]) .gto-opponent .gto-seat-details {
+  pointer-events:auto;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat:has(.oh-folded-tag) .oh-player .oh-identity,
+.gto-felt[data-renderer=three][data-plates] .gto-seat[data-folded=true] .gto-seat-details {
+  opacity:1;background:#302222;
+  box-shadow:inset 0 0 0 1px #b77f75,0 2px 5px #140c0b80;
+}
+.oh-stage .oh-folded-tag,
+.gto-felt .gto-seat .gto-seat-details .oh-folded-tag {
+  flex:none;padding:0 .27em;border:1px solid #c39186;border-radius:3px;
+  background:#51302f;color:#ffe0d5;font:700 .88em/1.2 var(--sans);text-shadow:none;white-space:nowrap;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-dense] .oh-folded-tag {
+  padding-inline:.12em;font-size:.82em;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-name {
+  display:flex;font-size:var(--text);gap:.32em;line-height:1.14;white-space:nowrap;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-name small {
+  color:#f4ce90;display:inline;font-size:.86em;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-display-name {max-width:100%;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-identity .oh-stack {
+  font-size:calc(var(--chip-text)*var(--figure-scale,1));line-height:1;
+  white-space:nowrap;letter-spacing:-.025em;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-identity .oh-stack small {
+  position:static;clip-path:none;width:auto;overflow:visible;color:#e9d9b7;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-identity .oh-name .oh-dealer {
+  position:absolute;left:0;top:0;bottom:auto;translate:-16% -35%;margin:0;
+  width:1.44em;font-size:var(--text);line-height:1;
+  box-shadow:0 1px 2px #200d0599,inset 0 0 0 1px #bf512f;
+}
+.oh-stage[data-renderer=three][data-plates][data-show-ai-style=true] .oh-seat .oh-name .oh-ai-style {
+  position:absolute;inset:auto 0 100%;background:#001711ce;border-radius:4px 4px 0 0;
+  font-size:.9em;line-height:1.25;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-action {
+  position:relative;display:flex;gap:3px;width:max-content;max-width:100%;
+  min-height:0;height:calc(var(--text)*1.38);margin:2px auto 0;padding:0 3px;
+  font:650 var(--text)/1.1 var(--sans);text-align:center;white-space:nowrap;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-seat="0"] .oh-action {
+  position:absolute;width:max-content;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-status {min-width:0;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-wager {font-size:1em;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat .oh-action:empty {display:none;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-compact] .cm-bank {display:none;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-compact] .oh-identity .oh-name {gap:2px;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-compact] .oh-action {font-size:10px;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-compact] .oh-stack {font-size:calc(12px * var(--figure-scale,1));}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-dense] .oh-identity .oh-name small {font-size:9px;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-dense] .oh-player .oh-identity {padding-inline:1px;}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-dense] .oh-identity .oh-stack {
+  font-size:calc(11px * var(--figure-scale,1));gap:1px;
+}
+
+.oh-stage[data-renderer=three][data-gaze=board] .oh-seat .oh-portrait-wrap,
+.oh-stage[data-renderer=three][data-gaze=board] .oh-seat .oh-portrait-wrap .oh-avatar {
+  pointer-events:none;
+}
+
+/* An offscreen actor keeps the live label, while their projected cards
+   and speech stay with the actor rather than jumping to the label. */
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-shot][data-outside]:not([data-edge]),
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-shot][data-outside]:not([data-edge]) .oh-player {
+  pointer-events:none;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-edge] {
+  z-index:6;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-seat="0"] {
+  z-index:7;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-edge=left] .oh-identity,
+.gto-felt[data-renderer=three][data-plates] .gto-seat[data-edge=left] .gto-seat-details {
+  border-inline-start-color:#ebcc8ea6;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-edge=right] .oh-identity,
+.gto-felt[data-renderer=three][data-plates] .gto-seat[data-edge=right] .gto-seat-details {
+  border-inline-end-color:#ebcc8ea6;
+}
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-outside]:not([data-edge]) :is(.oh-identity,.oh-action,.oh-look),
+.oh-stage[data-renderer=three][data-plates] .oh-seat[data-outside] :is(.oh-showcard,.oh-speech),
+.gto-felt[data-renderer=three][data-plates] .gto-seat[data-outside]:not([data-edge]) .gto-seat-details,
+.gto-felt[data-renderer=three][data-plates][data-gaze=board] .gto-seat .gto-seat-details,
+.oh-stage[data-renderer=three][data-plates][data-gaze=board] .oh-seat :is(.oh-player,.oh-action,.oh-look,.oh-speech,.oh-portrait-wrap,.oh-showcard) {
+  visibility:hidden;pointer-events:none;opacity:0;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .gto-felt[data-renderer=three][data-plates][data-gaze=board] .gto-seat .gto-seat-details,
+  .oh-stage[data-renderer=three][data-plates][data-gaze=board] .oh-seat :is(.oh-player,.oh-action) {
+    transition:opacity .13s ease,visibility .13s;
+  }
+}
+
+/* Heads-up uses its existing seat details, projected under the dealer. */
+.gto-felt[data-renderer=three][data-plates] .gto-seat:is(.gto-opponent,.gto-hero) .gto-seat-details {
+  left:var(--bill-x);top:var(--bill-y);translate:-50% 0;transform:none;
+  padding:.36em .32em;gap:2px .5em;
+  width:var(--bill-width);max-width:none;font-size:var(--bill-text);line-height:1.2;
+}
+.gto-felt[data-renderer=three][data-plates] .gto-hero .gto-seat-details {
+  white-space:normal;
+}
+.gto-felt[data-renderer=three][data-plates] .gto-seat .gto-seat-details span {font-size:.88em;}

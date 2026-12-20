@@ -1,0 +1,238 @@
+@property --hero-deal-offset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.hm-hole {z-index:2;filter:drop-shadow(1px 4px 3px #03120d80);}
+.hm-hand {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 44px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 3px 4px;
+  background: transparent;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  cursor: grab;
+  --peel-x: 0%;
+  --peel-y: 0%;
+  --lift: 0px;
+  --bend: 0deg;
+  --hero-covered-x: 0px;
+  --hero-covered-y: 6px;
+}
+.hm-hand:active { filter: none; }
+.hm-hand[data-dragging="true"] { cursor: grabbing; }
+.hm-hand[data-open="true"] { cursor: default; }
+.hm-unit {
+  display: block;
+  position: relative;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  pointer-events: none;
+}
+.hm-hand .hm-unit + .hm-unit { margin-left: calc(var(--card-width) * -.21); }
+.hm-hand .hm-unit { perspective: 250px; }
+.hm-sheet {
+  position: absolute;
+  inset: 0;
+  border-radius: 7% / 5%;
+  overflow: hidden;
+  transform: rotate(-9deg);
+  transform-origin: 60% 87%;
+  translate: 0 var(--lift);
+  rotate: x var(--bend);
+  transition: rotate .16s ease-out, translate .16s ease-out;
+  background: #f3e6c8;
+  box-shadow: 0 1px 0 #c3b090, 0 2px 3px #071a16ba;
+}
+.hm-unit + .hm-unit .hm-sheet { transform: translateY(-2px) rotate(7deg); }
+.oh-hole .hm-sheet > .oh-card {
+  position: absolute; inset: 0;
+  z-index: 0;
+  width: 100%; margin: 0;
+  transform: none;
+  box-shadow: none;
+}
+.hm-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 7% / 5%;
+  /* Offline fallback when WebGL is unavailable. */
+  background: #783e3d url("brand/club-back.svg") center / 100% 100%;
+  box-shadow: inset 0 0 0 1px #593b2c, 0 1px 2px #051911a6;
+}
+.hm-hand .hm-back {
+  z-index: 1;
+  clip-path: polygon(var(--peel-x) 0,100% 0,100% 100%,0 100%,0 var(--peel-y),
+    calc(var(--peel-x) * .27) calc(var(--peel-y) * .86),calc(var(--peel-x) * .56) calc(var(--peel-y) * .62),
+    calc(var(--peel-x) * .81) calc(var(--peel-y) * .32));
+  transition: clip-path .16s ease-out;
+}
+.hm-curl {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+  width: var(--peel-x); height: var(--peel-y);
+  opacity: 0;
+  /* The bowed crease catches light on its ridge, then casts a shadow back onto the ink. */
+  clip-path: polygon(76% 0,100% 0,81% 32%,56% 62%,27% 86%,0 100%,0 78%,22% 68%,45% 48%,64% 22%);
+  background: linear-gradient(137deg,#60523d90 32%,#a5947599 40%,#d4c2a6 44%,#fff9e9 48%,
+    #fffdf4 50%,#e8d9c1 53%,#ad9878 56%,#655542 59%,#473c2b66 63%,transparent 68%);
+  transition: width .16s ease-out, height .16s ease-out, opacity .15s;
+}
+.hm-hand[data-peeking="true"] .hm-curl { opacity: 1; }
+.hm-hand[data-dragging="true"] :is(.hm-sheet,.hm-back,.hm-curl) { transition: none; }
+.hm-hand[data-open="true"] :is(.hm-back,.hm-curl) { display: none; }
+.hm-hand[data-open="false"] { translate: var(--hero-covered-x) var(--hero-covered-y); }
+.hm-hand:not(.hm-hero-input)[data-open="false"] {
+  translate: var(--hero-covered-x) calc(var(--hero-covered-y) + var(--hm-covered-drop, 0px) + var(--hero-deal-offset, 0px));
+}
+.hm-hand[data-open="true"][data-open-pose="flat"] .hm-sheet { rotate: x var(--table-pitch); }
+.hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback)[data-open="true"] {
+  translate: 0 var(--hm-open-drop, 0px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback) { transition: translate .24s ease-out; }
+}
+.hm-hole[data-mucked="true"], .hm-opponent-rack[data-mucked="true"] { visibility: hidden; pointer-events: none; }
+@property --card-yaw {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --hm-flight-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+.hm-opponent-racks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+/* The table owns each pair's center, so changes to the seat contents cannot move it. */
+.hm-opponent-rack {
+  --card-width:min(var(--lane) * .28,5cqh,40px);
+  --rack-yaw:calc(180deg + (var(--slot) + .5 - var(--rivals) * .5) * 5deg);
+  position:absolute;left:calc((var(--slot) + .5)*var(--lane));top:var(--racks);
+}
+/* Both renderers and the flight endpoints read these same two card positions. */
+.hm-opponent-rack .hm-unit {
+  --pair-offset: calc(var(--card-width) * -.34);
+  --card-yaw: calc(var(--rack-yaw) - 8deg);
+  position: absolute;
+  left: calc(var(--pair-offset) * cos(var(--rack-yaw)));
+  top: calc(var(--pair-offset) * sin(var(--rack-yaw)) * var(--table-depth-scale));
+  translate: -50% -50%;
+}
+.hm-opponent-rack .hm-unit + .hm-unit {
+  --pair-offset: calc(var(--card-width) * .34);
+  --card-yaw: calc(var(--rack-yaw) + 8deg);
+}
+.hm-opponent-rack .hm-back {
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw)) scale(var(--card-scale, 1));
+}
+
+.hm-deck, .hm-muck {
+  --card-width: clamp(14px,min(6.2cqw,6cqh),48px);
+  position: absolute;
+  z-index: 1;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  pointer-events: none;
+}
+.hm-deck {
+  --card-yaw: -12deg;
+  z-index: 2;
+  left: clamp(10%,50% - 42cqh,24%); top: var(--pot);
+  transform: translate(-50%,-50%) perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw));
+  transform-style: preserve-3d;
+}
+.hm-deck::before, .hm-deck::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 7% / 5%;
+  background: #d6c4a5;
+}
+.hm-deck::before {
+  transform: translateZ(-4px);
+  box-shadow: 0 2px 4px #071d16a6;
+}
+.hm-deck::after { transform: translateZ(-2px); background: #e3d1ae; }
+.hm-muck { left: clamp(19%,50% - 32cqh,31%); top: var(--pot); transform: translate(-50%,-50%); }
+.hm-muck .hm-back {
+  translate: calc(var(--card-width) * var(--scatter-x))
+    calc(var(--card-width) * var(--scatter-y) * var(--table-depth-scale));
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw));
+}
+.oh-stage [data-hm-in-flight] { visibility: hidden; }
+.hm-card-flight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  pointer-events: none;
+}
+.hm-card-flight:is([data-kind="burn"], [data-kind="fold"]) { z-index: 1; }
+.hm-card-flight > .hm-back {
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch))
+    rotateZ(var(--card-yaw)) scale(var(--hm-flight-scale));
+}
+.hm-card-turn {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.hm-card-turn > :is(.oh-card, .hm-back) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  backface-visibility: hidden;
+}
+.hm-card-turn > .hm-back { transform: rotateY(180deg); }
+.oh-showcard > .hm-card-turn {
+  --hm-showcard-yaw: -3deg;
+  rotate: x -12deg;
+}
+.oh-showcard > .hm-card-turn:nth-child(2) { --hm-showcard-yaw: 3deg; }
+.oh-showcard > .hm-card-turn > .oh-card { transform: rotateZ(var(--hm-showcard-yaw)); }
+.oh-showcard > .hm-card-turn > .hm-back { transform: rotateZ(var(--hm-showcard-yaw)) rotateY(180deg); }
+.oh-showcard > .hm-card-turn + .oh-card { transform: rotateX(-12deg) rotateZ(3deg); }
+.hm-table-card-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* On short tables there is space beside the row, under the outside seats. */
+@container table-stage (max-height:480px) and (min-aspect-ratio:1.15) {
+  .hm-deck {top:65%;left:17%;}
+  .hm-muck {top:65%;left:25%;}
+}
+.oh-stage:has(.oh-showcard) .hm-table-card-canvas {z-index:5;}
+/* Seat information stays above face-down cards. */
+.oh-stage:not(:has(.oh-showcard)) .hm-table-card-canvas { z-index: 1; }
+.oh-stage.has-table-card-3d .hm-deck::before,
+.oh-stage.has-table-card-3d .hm-deck::after,
+.oh-stage.has-table-card-3d :is(.hm-deck, .hm-muck, .hm-card-flight, .hm-card-turn) > .hm-back,
+.oh-stage.has-table-card-3d .hm-opponent-rack .hm-back,
+.oh-stage.has-table-card-3d :is(.oh-community, .oh-showcard) .oh-card { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .hm-hand :is(.hm-sheet,.hm-back,.hm-curl) { transition: none; }
+}

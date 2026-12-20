@@ -1,0 +1,34 @@
+/* All lengths here come from the perspective camera, in stage pixels.
+   A point is allowed to leave the viewport. Only controls stay attached
+   to the screen. */
+.oh-stage[data-renderer=three] .oh-board {
+  position:absolute;inset:0;transform:none;pointer-events:none;
+}
+.oh-stage[data-renderer=three] .oh-seat[data-seat="0"] .oh-speech {pointer-events:none;}
+/* Leave vertical scrolling to side panels while reserving horizontal
+   drags on the rest of the game screen for turning. */
+:is(#work,#gto-work,#hand-replay):has([data-renderer=three]),
+body:has(:is(#work,#gto-work):not([hidden]) [data-renderer=three]) .nav {
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+}
+:is(.oh-stage,.gto-felt)[data-renderer=three] {
+  touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab;
+}
+:is(.oh-stage,.gto-felt)[data-renderer=three]:active {cursor:grabbing;}
+:is(.oh-stage,.gto-felt)[data-renderer=three] :is(.oh-board .oh-community,.pot,.gto-board,.gto-pot) {
+  pointer-events:auto;
+}
+.oh-stage[data-gaze=actor] .oh-seat[data-shot] .oh-speech {z-index:6;}
+.gto-felt[data-renderer=three] :is(.gto-board,.gto-hero .gto-cards) {
+  position:absolute;left:0;top:0;translate:none;
+  transform:var(--felt-matrix) translate(-50%,-50%);
+  transform-origin:0 0;animation:none;
+}
+.gto-felt[data-renderer=three] .gto-seat.gto-opponent .gto-cards {top:calc(var(--owl-y) + var(--owl-size)*1.35);}
+
+/* Match the rank and suit centers printed on the WebGL close-up face.
+   Fixed tracks keep the font's line box from pushing the lower row down. */
+.gto-felt[data-renderer=three][data-face-style=closeup] .gto-hero .oh-index,
+[data-face-style=closeup] .oh-hole[data-paper] .oh-index {
+  inset:0;grid-template-rows:55% 32%;
+}

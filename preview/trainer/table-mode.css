@@ -1,0 +1,82 @@
+/* Keep the camera choice outside the game tabs and the saved setup. */
+.nav:has(#profile-tools[hidden]) #table-view-switch,
+html[data-table-view=classic] :is(#street-feed,#bank-player,.wager-summary,.camera-setting) {display:none;}
+#table-view-switch {
+  --classic-width:80px;--three-width:104px;
+  display:flex;align-items:center;position:relative;isolation:isolate;flex:none;
+  padding:0 3px;min-width:0;margin:0 auto 0 10px;border:0;
+}
+#table-view-switch::before,#table-view-switch::after {
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+}
+#table-view-switch::before {
+  inset:2px 0;border:1px solid #a7c8b63b;border-radius:11px;
+  background:#041311;box-shadow:inset 0 2px 5px #0003;
+}
+/* Animate the selection only. A resize must reposition both ends immediately. */
+@property --view-slide {syntax:"<number>";inherits:false;initial-value:0;}
+#table-view-switch::after {
+  --view-slide:0;
+  left:calc(4px + var(--classic-width) * var(--view-slide));
+  right:calc(4px + var(--three-width) * (1 - var(--view-slide)));
+  top:6px;bottom:6px;border-radius:7px;
+  background:linear-gradient(160deg,#ffe3aa,#e9b368);box-shadow:inset 0 1px #fff8,0 2px 5px #0005;
+}
+[data-table-view="3d"] #table-view-switch::after {--view-slide:1;}
+#table-view-switch label {position:relative;cursor:pointer;touch-action:manipulation;}
+#table-view-switch input {position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0;}
+#table-view-switch span {
+  height:44px;width:var(--classic-width);display:flex;align-items:center;justify-content:center;gap:6px;
+  font:650 14px/1 var(--sans);color:#bfd2c8;border-radius:9px;
+}
+#table-view-switch .view-3d span {width:var(--three-width);gap:4px;}
+#table-view-switch .view-3d small {
+  padding:2px 4px;border-radius:4px;white-space:nowrap;
+  font:650 11px/1.2 var(--sans);color:#ffb99f;background:#52271e;
+}
+#table-view-switch input:checked + span small {color:#fff3dc;background:#913820;}
+#table-view-switch svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;}
+@media(hover:hover) {#table-view-switch label:hover span {color:var(--paper);}}
+#table-view-switch input:checked + span {color:#302112;}
+#table-view-switch input:focus-visible + span {outline:2px solid var(--gold);outline-offset:-1px;}
+@media(prefers-reduced-motion:no-preference) {
+  #table-view-switch::after {transition:--view-slide .2s ease;}
+  #table-view-switch span {transition:color .16s;}
+}
+@media (max-width:1399px) {
+  #table-view-switch {--three-width:80px;}
+  #table-view-switch .view-3d svg {display:none;}
+}
+@media (max-width:1279px) {
+  #table-view-switch {--classic-width:70px;margin-left:0;}
+  #table-view-switch span {gap:5px;}
+  .nav #profile-tools {gap:3px;}
+}
+@media (max-width:1219px) {
+  .nav:has(#profile-tools:not([hidden])) .brand b {display:none;}
+  .nav #profile-tools #player-profile span:last-child {display:none;}
+  .nav #profile-tools #custom-opponents {padding-inline:5px;}
+  .nav #profile-tools #open-cast {padding:0;}
+}
+@media (min-width:1220px) and (max-width:1320px) {
+  .nav:has(#profile-tools:not([hidden])) .brand {font-size:19px;}
+}
+@media (max-width:700px), (orientation:landscape) and (max-height:540px) and (max-width:840px) {
+  .nav:has(#profile-tools:not([hidden])) {gap:4px;padding-inline:8px;}
+  .nav #profile-tools {gap:0;}
+  #table-view-switch {--classic-width:62px;--three-width:76px;}
+  #table-view-switch span {font-size:13px;gap:4px;}
+  #table-view-switch svg {width:16px;height:16px;}
+}
+@media (max-width:369px), (orientation:landscape) and (min-width:560px) and (max-width:710px) and (max-height:540px) {
+  #table-view-switch {--classic-width:46px;--three-width:66px;}
+  #table-view-switch .view-3d span {gap:2px;}
+  #table-view-switch .view-3d small {padding-inline:3px;}
+  #table-view-switch svg {display:none;}
+  .nav #profile-tools #custom-opponents {font-size:12px;padding:0;}
+}
+@media (orientation:landscape) and (min-width:560px) and (max-width:644px) and (max-height:540px) {
+  .nav:has(#profile-tools:not([hidden])) .brand {display:none;}
+  .nav #profile-tools #custom-opponents {font-size:0;}
+  .nav #profile-tools #custom-opponents::before {display:block;}
+}

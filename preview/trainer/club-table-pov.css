@@ -1,0 +1,109 @@
+/* The 3D table shares the main action tray and settlement details. */
+.spotlight,#hand-feed {display:none;}
+#street-feed,#bank-player {display:none;}
+#commands [data-action=size] {
+  background:linear-gradient(155deg,#ffe2a4,#e3a054);border-color:#ffe6b7;
+  color:#35190e;border-bottom-color:#936634;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#commands [data-action=size]::after {content:"↑ 上滑选额";margin-top:2px;font:600 12px/1.15 var(--sans);}
+@media(orientation:landscape) and (min-width:560px) {
+  .session {padding:0;gap:0;}
+  .pad {
+    align-self:stretch;justify-content:safe center;padding:14px 14px max(14px,env(safe-area-inset-bottom));--command-gap:14px;
+    border:0;border-left:1px solid #ecd19866;border-radius:0;
+    background:radial-gradient(ellipse at 100% 66%,#1f3932,transparent 72%),
+      linear-gradient(110deg,#10231f,#0b1918 55%);
+    box-shadow:inset 4px 0 #081817,inset 5px 0 #ebc98038;
+  }
+  #commands [data-action=size]::after {margin:0;font-size:13px;}
+}
+@media(orientation:landscape) and (min-width:960px) and (min-height:600px) {
+  .session {grid-template-columns:minmax(0,1fr) clamp(268px,24vw,350px);}
+  .pad {
+    --pad:clamp(18px,1.8vw,28px);--button-h:clamp(48px,7svh,66px);
+    --rhythm:clamp(12px,2.9svh,32px);padding:var(--rhythm) var(--pad);
+    justify-content:start;
+  }
+  .pad > #street-feed {display:flex;flex:1 1 0;min-height:44px;flex-direction:column;margin-bottom:var(--command-gap);}
+  .feed-heading {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e0cf9e3d;}
+  .feed-heading h3 {font:700 16px var(--sans);letter-spacing:.08em;}
+  .pad #feed-open {
+    display:flex;align-items:center;gap:4px;padding:0 0 0 8px;
+    font-size:13px;font-weight:500;color:var(--gold);border:none;background:none;
+  }
+  .pad #feed-open:hover {color:var(--paper);}
+  /* A bottom scroll origin follows the newest entry even after a rotation.
+     DOM order stays chronological for the keyboard and screen readers. */
+  .feed-scroll {
+    min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;
+    display:flex;flex-direction:column-reverse;margin-block:6px;
+  }
+  #street-events {flex:none;--line-h:clamp(28px,4.2svh,46px);font-size:14px;color:#d5ded4;}
+  #street-events h4 {
+    position:sticky;top:0;z-index:1;margin:0;padding:5px 0;background:#10211e;
+    color:#b2c6b9;font:600 12px/18px var(--sans);
+  }
+  #street-events div {
+    position:relative;display:grid;align-items:center;height:var(--line-h);padding-left:18px;
+    grid-template-columns:46px minmax(0,1fr) auto;
+  }
+  #street-events div::before {content:"";position:absolute;left:4px;top:0;bottom:0;width:1px;background:#e2c89645;}
+  #street-events h4 + div::before {top:50%;}
+  #street-events div:last-child::before {bottom:50%;}
+  #street-events div::after {content:"";position:absolute;left:1.5px;width:6px;height:6px;rotate:45deg;background:#68877c;}
+  #street-events div:last-child::after {background:var(--gold);box-shadow:0 0 10px #ffb84288;}
+  #street-events span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}
+  #street-events b {font-weight:600;color:var(--paper);}
+  #street-events [data-kind=fold] :is(span,b) {color:#a3b4ae;}
+  #street-events :is([data-kind=raise],[data-kind=bet]) b {color:var(--gold);}
+  #street-events small {color:var(--jade);font:600 13px var(--figure);}
+  #bank-player {
+    display:block;margin:auto 0 var(--rhythm);padding:0 0 var(--rhythm);
+    border-bottom:1px solid #d7c59545;
+    background:url("brand/cashier.svg") no-repeat right 2px top 5px / auto min(9svh,86px);
+  }
+  .bank-label {display:flex;align-items:center;gap:12px;font-size:14px;color:#c8d6cc;}
+  #bank-name {font:600 13px var(--sans);color:var(--gold);}
+  #player-stack {font:700 clamp(32px,5.7svh,52px)/1.15 var(--figure);color:var(--paper);letter-spacing:-.035em;margin-block:3px;}
+  #player-stack small {font-size:17px;letter-spacing:0;color:var(--gold);}
+  #player-stack:has(b[data-long]) {font-size:clamp(21px,2.4vw,32px);}
+  #player-in {font:600 16px var(--figure);color:var(--gold);}
+  #commands {min-height:calc(3 * var(--button-h) + 16px);justify-content:end;}
+  #commands button {flex:none;min-height:var(--button-h);font-size:20px;padding-inline:18px;}
+  #commands:has([data-action=review]) {min-height:auto;}
+  #commands .auto-progress {height:var(--button-h);}
+  #peek-guide {margin-bottom:0;position:absolute;bottom:calc(var(--rhythm) + var(--button-h) + 22px);inset-inline:0;}
+  .action-row:has([data-action=skip],[data-action=fold],[data-action=check]) #peek-guide {display:none;}
+}
+
+#size-ladder {
+  position:fixed;z-index:20;pointer-events:none;display:flex;flex-direction:column-reverse;
+  width:174px;background:#0d1d1bfd;box-shadow:0 10px 40px #0009,0 0 0 1px #d2a86a99;
+  color:var(--paper);border-radius:9px;
+}
+#size-ladder::after {
+  content:"松手预填 · 下滑取消";font-size:12px;line-height:30px;text-align:center;color:#d8e1d9;
+}
+#size-ladder[data-cancel=true]::after {content:"松手取消";color:#ffaf93;}
+#size-ladder div {
+  display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;
+  font-weight:600;font-size:14px;border-radius:6px;
+}
+#size-ladder b {font:700 16px var(--figure);}
+#size-ladder .selected {background:#f5cd82;color:#27180c;}
+#size-ladder .selected:last-child {background:#b83e24;color:#ffefd5;}
+.wager-summary {display:flex;align-items:center;gap:12px;margin-top:14px;}
+.wager-split {
+  flex:1;height:7px;border-radius:2px;
+  background:repeating-linear-gradient(90deg,transparent 0 9%,#0e221fcc 9% 10%),
+    linear-gradient(90deg,var(--gold) var(--cost),#498777 var(--cost));
+}
+#price-pot {font-size:13px;color:#e5d1a3;}
+#price-preview {font:600 13px/1.4 var(--sans);margin-block:7px 13px;color:var(--jade);}
+#price-preview span {color:var(--gold);}
+@media(orientation:landscape) and (max-height:540px) {
+  .wager-summary {margin-top:7px;}
+  #price-pot {font-size:12px;}
+  #price-preview {margin:6px 0;font-size:12px;}
+}

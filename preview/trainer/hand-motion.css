@@ -1,0 +1,339 @@
+@property --hero-deal-offset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.hm-hole {
+  --hero-felt-margin: clamp(12px, 5.5cqh, 22px);
+  position: relative;
+  z-index: 2;
+  translate: 0 calc(-11.65cqh - var(--hero-felt-margin));
+  filter: drop-shadow(1px 4px 3px #03120d80);
+}
+@media (orientation: portrait) {
+  .hm-hole { --hero-deal-offset: calc(var(--card-width) * .62); }
+}
+@media (orientation: landscape) {
+  .hm-hole { translate: 0 calc(-7cqh - var(--hero-felt-margin)); }
+  @container table-stage (max-height: 375px) and (max-aspect-ratio: 1.45) {
+    .hm-hole { translate: 0 calc(-3.5cqh - var(--hero-felt-margin)); }
+  }
+}
+@media (orientation:landscape) {
+  @container table-stage (max-height:445px) {
+    .hm-hole {translate:0 -7cqh;--hm-open-felt-gap:12px;}
+  }
+}
+.hm-hand {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 44px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 3px 4px;
+  background: transparent;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  cursor: grab;
+  --peel-x: 0%;
+  --peel-y: 0%;
+  --lift: 0px;
+  --bend: 0deg;
+  --hero-covered-x: 0px;
+  --hero-covered-y: 6px;
+}
+.hm-hand:active { filter: none; }
+.hm-hand[data-dragging="true"] { cursor: grabbing; }
+.hm-hand[data-open="true"] { cursor: default; }
+.hm-unit {
+  display: block;
+  position: relative;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  pointer-events: none;
+}
+.hm-hand .hm-unit + .hm-unit { margin-left: calc(var(--card-width) * -.21); }
+.hm-hand .hm-unit { perspective: 250px; }
+.hm-sheet {
+  position: absolute;
+  inset: 0;
+  border-radius: 7% / 5%;
+  overflow: hidden;
+  transform: rotate(-9deg);
+  transform-origin: 60% 87%;
+  translate: 0 var(--lift);
+  rotate: x var(--bend);
+  transition: rotate .16s ease-out, translate .16s ease-out;
+  background: #f3e6c8;
+  box-shadow: 0 1px 0 #c3b090, 0 2px 3px #071a16ba;
+}
+.hm-unit + .hm-unit .hm-sheet { transform: translateY(-2px) rotate(7deg); }
+.oh-hole .hm-sheet > .oh-card {
+  position: absolute; inset: 0;
+  z-index: 0;
+  width: 100%; margin: 0;
+  transform: none;
+  box-shadow: none;
+}
+.hm-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 7% / 5%;
+  /* Offline fallback when WebGL is unavailable. */
+  background: #783e3d url("brand/club-back.svg") center / 100% 100%;
+  box-shadow: inset 0 0 0 1px #593b2c, 0 1px 2px #051911a6;
+}
+.hm-hand .hm-back {
+  z-index: 1;
+  clip-path: polygon(var(--peel-x) 0,100% 0,100% 100%,0 100%,0 var(--peel-y),
+    calc(var(--peel-x) * .27) calc(var(--peel-y) * .86),calc(var(--peel-x) * .56) calc(var(--peel-y) * .62),
+    calc(var(--peel-x) * .81) calc(var(--peel-y) * .32));
+  transition: clip-path .16s ease-out;
+}
+.hm-curl {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+  width: var(--peel-x); height: var(--peel-y);
+  opacity: 0;
+  /* The bowed crease catches light on its ridge, then casts a shadow back onto the ink. */
+  clip-path: polygon(76% 0,100% 0,81% 32%,56% 62%,27% 86%,0 100%,0 78%,22% 68%,45% 48%,64% 22%);
+  background: linear-gradient(137deg,#60523d90 32%,#a5947599 40%,#d4c2a6 44%,#fff9e9 48%,
+    #fffdf4 50%,#e8d9c1 53%,#ad9878 56%,#655542 59%,#473c2b66 63%,transparent 68%);
+  transition: width .16s ease-out, height .16s ease-out, opacity .15s;
+}
+.hm-hand[data-peeking="true"] .hm-curl { opacity: 1; }
+.hm-hand[data-dragging="true"] :is(.hm-sheet,.hm-back,.hm-curl) { transition: none; }
+.hm-hand[data-open="true"] :is(.hm-back,.hm-curl) { display: none; }
+.hm-hand[data-open="false"] { translate: var(--hero-covered-x) var(--hero-covered-y); }
+.hm-hand:not(.hm-hero-input)[data-open="false"] {
+  translate: var(--hero-covered-x) calc(var(--hero-covered-y) + var(--hm-covered-drop, 0px) + var(--hero-deal-offset, 0px));
+}
+.hm-hand[data-open="true"][data-open-pose="flat"] .hm-sheet { rotate: x var(--table-pitch); }
+.hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback)[data-open="true"] {
+  translate: 0 var(--hm-open-drop, 0px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hm-hand:is(:not(.hm-hero-input),.hm-hero-fallback) { transition: translate .24s ease-out; }
+}
+.hm-hole[data-mucked="true"], .hm-opponent-rack[data-mucked="true"] { visibility: hidden; pointer-events: none; }
+@property --card-yaw {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --hm-flight-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+.hm-opponent-racks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+/* The table owns each pair's center, so changes to the seat contents cannot move it. */
+.hm-opponent-rack {
+  --card-width:clamp(14px,min(6.1cqw,5.8cqh),40px);
+  --rack-yaw:calc(var(--rack-side,1)*var(--rack-angle,180deg));
+  position:absolute;left:var(--rack-x);top:var(--rack-y);
+}
+.hm-opponent-rack:is([data-seat="1"]:not([data-spot]), [data-seat="2"]:not([data-spot]), [data-spot^="left-"], [data-spot="top-left"]) {
+  --rack-x:var(--rack-inset);
+}
+.hm-opponent-rack:is([data-seat="4"]:not([data-spot]), [data-seat="5"]:not([data-spot]), [data-spot^="right-"], [data-spot="top-right"]) {
+  --rack-side:-1;--rack-x:calc(100% - var(--rack-inset));
+}
+.hm-opponent-rack:is([data-seat="1"]:not([data-spot]), [data-seat="5"]:not([data-spot])) {
+  --rack-inset:30%;--rack-y:62%;--rack-angle:45deg;
+}
+.hm-opponent-rack:is([data-seat="2"]:not([data-spot]), [data-seat="4"]:not([data-spot])) {
+  --rack-inset:34%;--rack-y:22%;--rack-angle:137deg;
+}
+.hm-opponent-rack:is([data-seat="3"]:not([data-spot]), [data-spot="top-center"]) {
+  --rack-x:50%;--rack-y:22.5%;
+}
+.hm-opponent-rack[data-spot$="-low"] {
+  --rack-inset:27%;--rack-y:calc(var(--low-y) - 5%);--rack-angle:39deg;
+}
+.hm-opponent-rack[data-spot$="-mid"] {
+  --rack-inset:27.5%;--rack-y:calc(var(--mid-y) + 2%);--rack-angle:85deg;
+}
+.hm-opponent-rack[data-spot$="-high"] {
+  --rack-inset:29%;--rack-y:calc(var(--high-y) + 4%);--rack-angle:130deg;
+}
+.hm-opponent-rack:is([data-spot="top-left"], [data-spot="top-right"]) {
+  --rack-inset:calc(53% - var(--top-spread));--rack-y:21.5%;--rack-angle:163deg;
+}
+@media (orientation:portrait) {
+  .oh-expanded .hm-opponent-rack {--card-width:clamp(14px,min(5cqw,4.8cqh),32px);}
+  .oh-stage[data-seat-count="7"] .hm-opponent-rack[data-spot$="-high"] {--rack-y:26.5%;}
+  .oh-stage[data-seat-count="8"] .hm-opponent-rack[data-spot$="-high"] {--rack-inset:35%;--rack-y:22%;}
+  .oh-stage[data-seat-count="8"] .hm-opponent-rack[data-spot="top-center"] {--rack-y:20%;}
+  @container table-stage (max-height:525px) {
+    .hm-opponent-rack {--card-width:min(5cqw,4.8cqh);}
+    .oh-expanded .hm-opponent-rack {--card-width:min(4.4cqw,4cqh);}
+    .hm-opponent-rack:is([data-seat="3"]:not([data-spot]), [data-spot="top-center"]) {--rack-x:66.5%;--rack-y:14%;}
+    .oh-stage[data-seat-count="8"] .hm-opponent-rack[data-spot="top-center"] {--rack-y:14%;}
+    .hm-opponent-rack:is([data-spot="top-left"], [data-spot="top-right"]) {--rack-y:23.5%;}
+  }
+}
+/* Both renderers and the flight endpoints read these same two card positions. */
+.hm-opponent-rack .hm-unit {
+  --pair-offset: calc(var(--card-width) * -.34);
+  --card-yaw: calc(var(--rack-yaw) - 8deg);
+  position: absolute;
+  left: calc(var(--pair-offset) * cos(var(--rack-yaw)));
+  top: calc(var(--pair-offset) * sin(var(--rack-yaw)) * var(--table-depth-scale));
+  translate: -50% -50%;
+}
+.hm-opponent-rack .hm-unit + .hm-unit {
+  --pair-offset: calc(var(--card-width) * .34);
+  --card-yaw: calc(var(--rack-yaw) + 8deg);
+}
+.hm-opponent-rack .hm-back {
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw)) scale(var(--card-scale, 1));
+}
+
+.hm-deck, .hm-muck {
+  --card-width: clamp(16px,min(6.6cqw,5.9cqh),42px);
+  position: absolute;
+  z-index: 1;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  pointer-events: none;
+}
+.hm-deck {
+  --card-yaw: -12deg;
+  z-index: 2;
+  left: 43%; top: 29%;
+  transform: translate(-50%,-50%) perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw));
+  transform-style: preserve-3d;
+}
+.hm-deck::before, .hm-deck::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 7% / 5%;
+  background: #d6c4a5;
+}
+.hm-deck::before {
+  transform: translateZ(-4px);
+  box-shadow: 0 2px 4px #071d16a6;
+}
+.hm-deck::after { transform: translateZ(-2px); background: #e3d1ae; }
+.hm-muck { left: 56%; top: 30.5%; transform: translate(-50%,-50%); }
+.hm-muck .hm-back {
+  translate: calc(var(--card-width) * var(--scatter-x))
+    calc(var(--card-width) * var(--scatter-y) * var(--table-depth-scale));
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch)) rotateZ(var(--card-yaw));
+}
+@media (orientation:portrait) {
+  @container table-stage (max-height:480px) {
+    .oh-stage .hm-deck {top:31.5%;--card-width:4.7cqh;}
+    .oh-stage .hm-muck {top:32%;--card-width:4.7cqh;}
+    .oh-stage[data-seat-count="9"] .hm-opponent-rack[data-spot$="-high"] {--rack-inset:28.5%;--rack-y:30.5%;}
+  }
+}
+@media (orientation:landscape) {
+  .hm-opponent-rack {--card-width:clamp(13px,min(3.6cqw,5.1cqh),38px);}
+  .hm-opponent-rack:is([data-seat="1"]:not([data-spot]),[data-seat="5"]:not([data-spot]),[data-spot$="-mid"]) {
+    --rack-inset:20%;--rack-y:48%;--rack-angle:87deg;
+  }
+  .hm-opponent-rack:is([data-seat="2"]:not([data-spot]), [data-seat="4"]:not([data-spot])) {
+    --rack-inset:34%;--rack-y:20%;--rack-angle:125deg;
+  }
+  .hm-opponent-rack:is([data-seat="3"]:not([data-spot]),[data-spot="top-center"]) {
+    --rack-x:50%;--rack-y:28.8%;
+  }
+  .hm-opponent-rack[data-spot$="-low"] {
+    --rack-inset:calc(var(--low-x) + 9%);--rack-y:calc(var(--low-y) - 9%);--rack-angle:49deg;
+  }
+  .hm-opponent-rack[data-spot$="-high"] {
+    --rack-inset:calc(var(--high-x) + 11%);--rack-y:calc(var(--high-y) + 6%);--rack-angle:122deg;
+  }
+  .hm-opponent-rack:is([data-spot="top-left"],[data-spot="top-right"]) {
+    --rack-inset:calc(51% - var(--top-spread));--rack-y:26%;--rack-angle:160deg;
+  }
+  .hm-deck,.hm-muck {--card-width:clamp(14px,min(3.6cqw,5cqh),38px);}
+  .hm-deck {left:19%;top:60%;}
+  .hm-muck {left:26%;top:61%;}
+  .oh-expanded .hm-deck {left:21%;top:57%;}
+  .oh-expanded .hm-muck {left:29%;top:59%;}
+  .oh-stage[data-seat-count="7"] .hm-muck {left:24%;top:51%;}
+  .oh-stage[data-seat-count="7"] .hm-deck {left:16%;top:48.5%;}
+  .oh-stage[data-seat-count="7"] .hm-opponent-rack[data-spot$="-high"] {--rack-y:33%;--rack-inset:25%;}
+  .oh-stage[data-seat-count="7"] .hm-opponent-rack[data-spot$="-low"] {--rack-y:65%;}
+  @container table-stage (min-height:421px) {
+    .hm-opponent-rack:is([data-spot="top-left"],[data-spot="top-right"]) {--rack-y:27.5%;}
+  }
+  @container table-stage (max-height:420px) {
+    .hm-opponent-rack {--card-width:min(3.4cqw,4.7cqh);}
+    .oh-stage .hm-opponent-rack:is([data-seat="3"]:not([data-spot]),[data-spot="top-center"]) {--rack-x:50%;--rack-y:30.5%;}
+    .hm-opponent-rack:is([data-spot="top-left"],[data-spot="top-right"]) {--rack-y:30.5%;}
+    .oh-stage[data-seat-count="9"] .hm-opponent-rack[data-spot$="-high"] {--rack-inset:31.5%;--rack-y:28.8%;}
+    .oh-stage[data-seat-count="7"] .hm-opponent-rack[data-spot$="-high"] {--rack-inset:26.5%;--rack-y:32%;}
+  }
+}
+.oh-stage [data-hm-in-flight] { visibility: hidden; }
+.hm-card-flight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  pointer-events: none;
+}
+.hm-card-flight:is([data-kind="burn"], [data-kind="fold"]) { z-index: 1; }
+.hm-card-flight > .hm-back {
+  transform: perspective(var(--table-distance)) rotateX(var(--table-pitch))
+    rotateZ(var(--card-yaw)) scale(var(--hm-flight-scale));
+}
+.hm-card-turn {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.hm-card-turn > :is(.oh-card, .hm-back) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  backface-visibility: hidden;
+}
+.hm-card-turn > .hm-back { transform: rotateY(180deg); }
+.oh-showcard > .hm-card-turn {
+  --hm-showcard-yaw: -3deg;
+  rotate: x -12deg;
+}
+.oh-showcard > .hm-card-turn:nth-child(2) { --hm-showcard-yaw: 3deg; }
+.oh-showcard > .hm-card-turn > .oh-card { transform: rotateZ(var(--hm-showcard-yaw)); }
+.oh-showcard > .hm-card-turn > .hm-back { transform: rotateZ(var(--hm-showcard-yaw)) rotateY(180deg); }
+.oh-showcard > .hm-card-turn + .oh-card { transform: rotateX(-12deg) rotateZ(3deg); }
+.hm-table-card-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Seat information stays above face-down cards. Revealed cards cover the avatars. */
+.oh-stage:not(:has(.oh-showcard)) .hm-table-card-canvas { z-index: 1; }
+.oh-stage.has-table-card-3d .hm-deck::before,
+.oh-stage.has-table-card-3d .hm-deck::after,
+.oh-stage.has-table-card-3d :is(.hm-deck, .hm-muck, .hm-card-flight, .hm-card-turn) > .hm-back,
+.oh-stage.has-table-card-3d .hm-opponent-rack .hm-back,
+.oh-stage.has-table-card-3d :is(.oh-community, .oh-showcard) .oh-card { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .hm-hand :is(.hm-sheet,.hm-back,.hm-curl) { transition: none; }
+}

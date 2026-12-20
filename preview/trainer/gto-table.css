@@ -1,0 +1,104 @@
+#gto-work {
+  width: min(100%, 1140px);
+  margin-inline: auto;
+  padding: clamp(12px, 3vw, 30px) var(--gutter) max(20px, env(safe-area-inset-bottom));
+}
+.gto-heading {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin-bottom: 14px;
+}
+.gto-heading h1 {color: var(--paper-key); font-size: clamp(17px, 3vw, 23px);}
+.gto-heading h1:focus {outline: none;}
+.gto-hand-number, .gto-memory {color: var(--soft); font-size: 13px;}
+.gto-layout {
+  --felt-height:clamp(330px, 50svh, 590px);
+  display:grid;gap:clamp(16px, 3vw, 32px);align-items:center;
+}
+.gto-felt {
+  position: relative; isolation: isolate;
+  display: grid; justify-items: center; align-content: space-between;
+  min-height: var(--felt-height); padding-block: 4px; gap: 10px;
+}
+.gto-art {
+  position:absolute;inset:0;container-type:size;z-index:-1;
+  --table-distance:max(1200px,160svh);--table-pitch:26deg;
+}
+.gto-art .oh-table-art {--table-inset:1% 1% 0;--table-radius:47% / 34%;--rail-width:clamp(14px,4cqw,22px);}
+.gto-art .oh-print {top:50%;}
+.gto-seat .profile-avatar {width:clamp(40px,7vw,58px);border:2px solid var(--gold);}
+.gto-seat {
+  display: flex; align-items: center; gap: 11px; padding: 6px 9px;
+  border: 1px solid #ceaf73a3; border-radius: 14px; background: #0f2421;
+  box-shadow: 0 3px 8px #0b191352;
+}
+.gto-seat[data-acting="true"] {border-color: var(--gold); box-shadow: 0 0 0 2px #cfb78333;}
+.gto-seat-details {display: grid; gap: 2px;}
+.gto-seat-details strong {color: #f7efda; font-size: 15px;}
+.gto-seat-details span {color: #d0d9c6; font-size: 12px;}
+.gto-center {display: grid; justify-items: center; gap: 8px;}
+.gto-pot {color: var(--paper-key); font: 650 clamp(15px, 3vw, 20px)/1.2 var(--sans);}
+.gto-cards {display: flex; gap: clamp(3px, .7vw, 7px);}
+.gto-card {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  width: clamp(36px, 11vw, 70px); aspect-ratio: 5 / 7;
+  border-radius: 5px; color: #22332b; background: var(--paper);
+  box-shadow: 0 2px 4px #06120d4d; font: 700 clamp(23px, 6vw, 36px)/1 Georgia,serif;
+}
+.gto-card i {font: normal .78em/1.1 Georgia, serif;}
+.gto-card[data-suit="d"], .gto-card[data-suit="h"] {color: #ac2931;}
+.gto-seat .gto-card {width: clamp(32px, 8vw, 48px); font-size: clamp(17px, 4vw, 25px);}
+.gto-back {
+  background: url("brand/club-back.svg") center / 100% 100%;
+}
+.gto-empty {border: 1px dashed #bcd3aa88; background: #17463855; box-shadow: none;}
+.gto-controls, .gto-message {
+  padding: clamp(15px, 2.5vw, 24px);
+  border: 1px solid var(--edge); border-radius: 16px; background: var(--surface);
+}
+.gto-status {font-size: clamp(21px, 3vw, 26px); color: #f5eed9;}
+.gto-status:focus {outline: none;}
+.gto-last {line-height: 1.5; color: #dde5d4;}
+.gto-last:not(:empty) {margin-top: 5px;}
+.gto-actions {display: flex; flex-wrap: wrap; gap: 7px;}
+.gto-actions:not(:empty), .gto-message button, .gto-memory {margin-top: 12px;}
+.gto-actions button, .gto-message button {
+  min-height: 45px; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 7px;
+  color: var(--paper-key); background: #24423b; font-weight: 650;
+}
+.gto-actions button {flex: 1 1 auto;}
+.gto-actions button[data-kind=FOLD] {background:#6d3329;}
+.gto-actions button:is([data-kind=CHECK],[data-kind=CALL]) {background:#19584e;}
+.gto-actions button:is([data-kind=BET],[data-kind=RAISE]) {background:#614b23;}
+.gto-actions button:only-child {color:var(--paper);background:#bf3925;}
+.gto-actions button:hover, .gto-message button:hover {filter: brightness(1.12);}
+.gto-ranges {margin-top: 16px; border-top: 1px solid var(--edge); color: var(--soft); font-size: 13px;}
+.gto-ranges summary {cursor: pointer; min-height:44px; padding: 12px 0 3px; color: var(--paper-key); font-weight: 600;}
+.gto-ranges dl {margin: 10px 0;}
+.gto-ranges dt {margin-top: 8px; color: var(--gold);}
+.gto-ranges dd {margin: 2px 0; color: var(--ink); font-family: var(--figure);}
+@media (orientation:landscape) {
+  .gto-art .oh-table-art {--table-radius:36% / 50%;--rail-width:clamp(12px,4cqh,27px);}
+}
+@media (orientation:landscape) and (min-width:960px) and (min-height:600px) {
+  #gto-work {min-height:calc(100svh - var(--bar));display:grid;align-content:center;}
+  .gto-layout {--felt-height:min(calc(100svh - 142px),640px);}
+}
+@media (min-width: 760px) {
+  .gto-layout {grid-template-columns: minmax(0, 1fr) minmax(240px, 30%);}
+  .gto-controls {max-height:var(--felt-height);overflow:auto;}
+  .gto-actions {flex-direction: column;}
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+  #gto-work {padding-block: 7px;}
+  .gto-layout {grid-template-columns: minmax(0, 1fr) minmax(200px, 33%); gap: 12px;}
+  .gto-heading {margin-bottom: 4px;}
+  .gto-layout {--felt-height:calc(100svh - 92px);}
+  .gto-felt {gap:4px;}
+  .gto-controls {max-height:var(--felt-height);padding:10px;overflow:auto;}
+  .gto-actions {flex-direction:row;}
+  .gto-actions button {font-size:13px;padding:5px;}
+  .gto-status {font-size:17px;}
+  .gto-card {width:clamp(32px,12svh,50px);font-size:23px;}
+  .gto-seat .gto-card {width:32px;font-size:16px;}
+  .gto-seat .profile-avatar {width:37px;}
+}

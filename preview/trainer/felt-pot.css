@@ -1,0 +1,96 @@
+/* Anchor the amount and the collection point independently. The chip flight
+   must still land on the stack when its distance from the label foreshortens. */
+.gto-felt[data-renderer=three][data-felt-pot] .gto-pot {
+  display:flex;align-items:center;gap:.33em;line-height:1;
+  background:none;color:#ffe1a1;font-size:clamp(12px,2.66cqh,22px);
+  transition:none;text-shadow:0 2px 3px #122519;
+  top:var(--pot-y);left:var(--pot-x);translate:-50% -50%;white-space:nowrap;
+  width:max-content;justify-content:center;
+}
+.gto-felt[data-renderer=three][data-felt-pot] .gto-pot strong {
+  color:#ffe295;font:850 1.6em/1 var(--figure);
+  text-shadow:0 1px #935219,0 2px #50280b,0 3px 5px #001810;
+}
+.gto-felt[data-renderer=three][data-felt-pot][data-gaze=board] .gto-pot {
+  font-size:clamp(14px,min(4cqh,var(--pot-size)*.07),30px);
+}
+.oh-stage[data-renderer=three][data-felt-pot][data-small-pot] .oh-board .pot-label {
+  position:absolute;clip-path:inset(50%);
+}
+.oh-stage[data-renderer=three][data-felt-pot] .oh-board .cm-center,
+.gto-felt[data-renderer=three][data-felt-pot] .gto-pot .cm-center {
+  position:absolute;
+  left:calc(50% + var(--pile-dx));top:calc(50% + var(--pile-dy));
+  transform:translate(-50%,-50%);
+  height:1em;width:calc(var(--pot-size)*.326);
+}
+.gto-felt .gto-pot .cm-center::before,.gto-felt .gto-pot .cm-center::after {content:none;}
+.oh-stage[data-renderer=three][data-felt-pot] .oh-board .pot {
+  left:var(--pot-x);
+  top:var(--pot-y);
+  --metal-type:clamp(16px,min(8.8cqh,var(--pot-size)*.139),62px);
+  width:max-content;justify-content:center;white-space:nowrap;
+  min-width:0;
+  height:6.7cqh;
+  gap:clamp(3px,.85cqh,9px);
+  padding:0;
+  background:none;
+  border:0;
+  box-shadow:none;
+  align-items:center;
+  isolation:isolate;
+  text-shadow:0 1px 1px #211300,0 2px 5px #001510;
+  color:#fff0be;
+}
+.oh-stage[data-renderer=three][data-felt-pot] .oh-board .cm-center {
+  width:calc(var(--pot-size)*.326);
+  height:90%;
+  margin:0;
+}
+.oh-stage[data-renderer=three][data-felt-pot] .cm-center::before,
+.oh-stage[data-renderer=three][data-felt-pot] .cm-center::after {content:none;}
+.oh-stage[data-renderer=three][data-felt-pot] .pot::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-7% -1.1em -12%;
+  background:radial-gradient(ellipse,#00130ed1 4%,#01140f88 46%,transparent 73%);
+}
+.oh-stage[data-renderer=three][data-felt-pot] .oh-board .pot strong {
+  font:850 max(14px,calc(var(--metal-type)*var(--figure-scale,1)))/1 var(--figure);
+  letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;
+  color:#ffdc85;
+  text-shadow:none;
+  filter:drop-shadow(0 1px #915017) drop-shadow(0 1px #492506) drop-shadow(0 2px 2px #00180f);
+}
+@supports (background-clip:text) {
+  .oh-stage[data-renderer=three][data-felt-pot] .oh-board .pot strong {
+    background:linear-gradient(177deg,#ffe29b 12%,#fff7d4 36%,#ffd166 57%,#ef9d30 84%);
+    background-clip:text;
+    color:transparent;
+  }
+}
+.oh-stage[data-renderer=three][data-felt-pot] .oh-board .pot-label,
+.oh-stage[data-renderer=three][data-felt-pot] .oh-board .pot small {
+  font-weight:700;
+  font-size:clamp(10px,min(4cqh,var(--pot-size)*.061),25px);
+  line-height:1;
+  color:#ffe3a1;
+  margin:0;
+}
+.oh-stage[data-renderer=three][data-felt-pot] .oh-board .pot small {
+  font-size:clamp(11px,min(4cqh,var(--pot-size)*.064),25px);
+  color:#ffcf6f;
+}
+.oh-stage[data-renderer=three][data-felt-pot] .oh-board .round-marks {
+  left:var(--pot-x);
+  top:calc(var(--pot-y) + clamp(10px,min(4.8cqh,var(--pot-size)*.08),36px));
+  margin:0;
+}
+@container table-stage (max-width:610px) {
+  .oh-stage[data-renderer=three][data-felt-pot] .oh-board .pot {gap:.7cqw;}
+}
+@media (forced-colors:active) {
+  .oh-stage[data-renderer=three][data-felt-pot] .oh-board .pot strong {color:CanvasText;filter:none;}
+}

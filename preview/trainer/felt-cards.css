@@ -1,0 +1,80 @@
+/* The primary camera draws the cards in WorldCards. Keep the same paper
+   rectangles available for speech placement, interaction and accessibility.
+   The 70 × 100 local units below map exactly to each physical card. */
+.oh-stage[data-renderer=three] {
+  --table-pitch:49deg;
+  --table-distance:max(665px,150cqh);
+}
+.oh-stage[data-world-cards] :is(.oh-community,.hm-deck,.hm-muck,.hm-card-flight[data-world-flight]) {
+  opacity:0;
+  pointer-events:none;
+}
+.oh-stage[data-world-cards] .oh-board .oh-community {
+  --card-width:70px;
+  position:absolute;
+  left:0;
+  top:0;
+  width:max-content;
+  gap:var(--world-gap,5px);
+  transform-origin:0 0;
+  transform:var(--felt-matrix,none) translate(-50%,-50%);
+}
+.oh-stage[data-world-cards] .oh-slot {aspect-ratio:7/10;}
+.oh-stage[data-renderer=three][data-world-cards] :is(.hm-deck,.hm-muck) {
+  --card-width:70px;
+  width:70px;
+  height:100px;
+  left:0;
+  top:0;
+  transform:none;
+}
+.oh-stage[data-renderer=three][data-world-cards] :is(.hm-deck,.hm-muck .hm-back) {
+  translate:none;
+  transform-origin:0 0;
+  transform:var(--felt-matrix,none) translate(-50%,-50%);
+}
+
+/* Keyboard focus and touch bounds enclose the visible, projected paper.
+   A camera cut never leaves a clickable rectangle in the previous shot. */
+.oh-stage .oh-hole[data-world] {
+  left:var(--hand-x);top:var(--hand-y);bottom:auto;
+  transform:translate(-50%,-50%);padding:0;filter:none;
+}
+.oh-stage .oh-hole[data-world] .hm-hero-input {
+  width:max(44px,var(--hand-width));height:max(44px,var(--hand-height));
+  translate:none;transition:none;flex:none;
+}
+.oh-stage .oh-hole[data-world]:has(:disabled) {pointer-events:none;}
+#hand-replay .oh-hole[data-world] .hm-hero-input {
+  width:max(44px,var(--hand-width));padding:0;background:transparent;
+}
+.oh-stage :is(.oh-hole,.oh-best)[data-offscreen] {visibility:hidden;pointer-events:none;}
+.oh-stage .oh-hole[data-paper] {
+  --card-width:70px;
+  left:0;top:-75.5cqh;bottom:auto;width:150px;height:100px;padding:0;
+  transform:var(--felt-matrix) translate(-50%,-50%);transform-origin:0 0;
+}
+.oh-stage .oh-hole[data-paper] .hm-hand[data-open] {
+  width:150px;height:100px;background:none;translate:none;padding:0;
+}
+.oh-stage .oh-hole[data-paper] .hm-sheet {rotate:none;}
+
+.oh-stage[data-renderer=three] .oh-seat[data-seat="0"] .oh-best {
+  top:var(--readout-y,1.12cqh);left:var(--readout-x,50%);
+  transform:translate(-50%,-50%) perspective(520px) rotateX(11deg);
+  text-shadow:0 1px 2px #001811,1px 2px 5px #001108;
+}
+.oh-stage[data-renderer=three] .oh-seat[data-seat="0"]:has(.oh-hole[data-held]) .oh-best:not([data-beside]) {
+  top:min(var(--readout-y),calc(var(--hand-top) - 1.5em));
+}
+.oh-stage[data-renderer=three] .oh-seat[data-seat="0"] .oh-best[data-beside] {
+  top:min(var(--readout-y),calc(24.5cqh - 1.5em));
+}
+@container table-stage (min-aspect-ratio:.75) {
+  .oh-stage[data-renderer=three] .oh-hole:not(.hm-hole) {--card-width:min(16cqw,12.2cqh,108px);}
+}
+@container table-stage (max-height:435px) {
+  .oh-stage[data-renderer=three] .oh-seat[data-seat="0"] .oh-best {
+    font-size:11px;gap:.26em;
+  }
+}
