@@ -70,7 +70,7 @@
     }
     function dress() {
       if (body) clear(body);
-      body = PlayerBody.create(role.value,1,AnimalModels.create(role.value),suit ? 'suit' : 'default');
+      body = PlayerBody.create(role.value,1,AnimalModels.create(role.value),selectedGender());
       scene.add(body);
       canvas.setAttribute('aria-label',names.get(role.value)+'，左右方向键转动视角');
     }
@@ -114,7 +114,8 @@
     }};
   }
 
-  let view, expression, scene, selected = 'relief', suit = false, angle = 0;
+  let view, expression, scene, selected = 'relief', gender, angle = 0;
+  const selectedGender = () => gender ?? PlayerProfiles.genderOf({avatar:role.value});
   let frame, previous, age = 0, elapsed = 0, drag;
   let habits, study, take = 1, studying = false, action = 'idle', magnification = 0;
   let pressure = false, direction = 1, size = 1.25, trial;
@@ -367,10 +368,9 @@
   }
   function wardrobe(reset=false) {
     if (!view) return;
-    const style = costumes[role.value];
-    change.hidden = !style;
+    const suit = selectedGender() === 'male';
     change.textContent = suit ? '换礼服' : '换西装';
-    byId('outfit').textContent = style && !suit ? style : '俱乐部西装';
+    byId('outfit').textContent = suit ? '俱乐部西装' : costumes[role.value] ?? '俱乐部晚礼服';
     dialog.querySelector('.cast-number span').textContent = 'CAST   '+String(role.selectedIndex+1).padStart(2,'0')+'  /  '+roles.length;
     variation(reset);
     if (reset) {loadSettings();loadMind();loadActing();}
@@ -416,14 +416,14 @@
   }
   function selectRole(step=0) {
     role.selectedIndex = (role.selectedIndex + roles.length + step)%roles.length;
-    suit = false;
+    gender = undefined;
     take = 1;
     wardrobe(true);
   }
   byId('prev').onclick = () => selectRole(-1);
   byId('next').onclick = () => selectRole(1);
   role.onchange = () => selectRole();
-  change.onclick = () => {suit = !suit;wardrobe();};
+  change.onclick = () => {gender = selectedGender() === 'male' ? 'female' : 'male';wardrobe();};
   for (const name of tabs) byId(name).onclick = () => panel(name);
   function compare() {
     // Small screens share a row between the save confirmation and the

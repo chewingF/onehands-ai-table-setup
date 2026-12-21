@@ -12,10 +12,10 @@
     escalation: {label: '激化', help: '数值越高，越倾向再加注。高值还会在合适牌局中增加超池下注和过牌反加。'}
   };
 
-  function avatar(id) {
+  function avatar(id, gender) {
     const portrait = document.createElement('span');
     portrait.className = 'profile-avatar';
-    portrait.dataset.avatar = id;
+    PlayerProfiles.setPortrait(portrait, {avatar:id, gender});
     portrait.setAttribute('aria-hidden', 'true');
     return portrait;
   }
@@ -53,6 +53,7 @@
 
   function close() {
     if (pending) return;
+    ActionVoice.stopPreview();
     closeHelp();
     dialog.close();
     opener?.focus({ preventScroll: true });
@@ -71,6 +72,7 @@
   });
 
   function show(view, title, markup) {
+    ActionVoice.stopPreview();
     closeHelp();
     dialog.dataset.view = view;
     heading.textContent = title;
@@ -151,7 +153,7 @@
 
   function renderPlayer() {
     const {player} = PlayerProfiles.read();
-    portrait.dataset.avatar = player.avatar;
+    PlayerProfiles.setPortrait(portrait, player);
     playerName.textContent = player.name;
     playerButton.setAttribute('aria-label', '玩家资料：' + player.name);
   }
@@ -199,7 +201,7 @@
       <div class="profiles-empty" hidden>
         <div class="profiles-lineup" aria-hidden="true"></div>
         <strong>还没有自定义牌手</strong>
-        <p>选个头像，调一调牌风，邀请新对手上桌。</p>
+        <p>选形象、听声线，调好牌风再邀请上桌。</p>
       </div>
       <button type="button" class="profiles-primary profiles-add">新建牌手</button>
       <p class="profiles-status" role="status"></p>`);
@@ -208,7 +210,7 @@
     create.disabled = opponents.length >= MAX_CUSTOM;
     create.onclick = () => showEditor(null);
     body.querySelector('.profiles-empty').hidden = opponents.length > 0;
-    body.querySelector('.profiles-lineup').append(avatar('fox'), avatar('tiger'), avatar('owl'));
+    body.querySelector('.profiles-lineup').append(avatar('fox','female'), avatar('tiger'), avatar('owl','female'));
     const list = body.querySelector('.profiles-list');
     list.hidden = opponents.length === 0;
     body.querySelector('.profiles-status').textContent = message || (create.disabled ? '容量已满。删除一个后可新建。' : '');
@@ -222,7 +224,7 @@
       edit.className = 'profiles-list-item';
       edit.innerHTML = `<span class="profiles-list-name"><strong></strong><small></small></span>
         <span class="profiles-list-edit" aria-hidden="true">编辑</span>`;
-      edit.prepend(avatar(opponent.avatar));
+      edit.prepend(avatar(opponent.avatar,opponent.gender));
       edit.querySelector('strong').textContent = opponent.name;
       edit.querySelector('small').textContent = styles[opponent.style] + (opponent.adjustments ? ' · 已调整' : '');
       edit.setAttribute('aria-label', '编辑牌手「' + opponent.name + '」');
@@ -287,21 +289,97 @@
     };
   }
 
+  function bindAppearance(profile) {
+    const form = body.querySelector('form');
+    const options = form.querySelector('.profiles-avatar-options');
+    const preview = avatar(profile?.avatar || 'owl');
+    form.querySelector('#profile-name').before(preview);
+    const listen = form.querySelector('.profiles-listen');
+    const status = form.querySelector('.profiles-audio-status');
+    const {gender} = form.elements;
+    gender.value = PlayerProfiles.genderOf(profile);
+    let request = 0;
+    for (const entry of AVATARS) {
+      const label = document.createElement('label');
+      label.className = 'profiles-avatar-choice';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'avatar';
+      radio.value = entry.id;
+      radio.checked = entry.id === preview.dataset.avatar;
+      const caption = document.createElement('span');
+      caption.textContent = entry.label;
+      label.append(radio, avatar(entry.id), caption);
+      options.append(label);
+    }
+    function fields() {
+      return {avatar:form.elements.avatar.value, gender:gender.value};
+    }
+    function refresh() {
+      if (listen.classList.contains('is-playing')) {
+        request++;
+        ActionVoice.stopPreview();
+        listen.classList.remove('is-playing');
+      }
+      const identity = fields();
+      PlayerProfiles.setPortrait(preview, identity);
+      for (const tile of options.querySelectorAll('.profile-avatar')) {
+        PlayerProfiles.setPortrait(tile, {avatar:tile.dataset.avatar, gender:gender.value});
+      }
+      const label = PlayerProfiles.voiceOf(identity) === 'female' ? '女声' : '男声';
+      listen.setAttribute('aria-label', '试听' + label);
+      listen.title = '试听' + label + ' Raise';
+      status.textContent = '';
+    }
+    form.addEventListener('change', event => {
+      if (['avatar','gender'].includes(event.target.name)) refresh();
+    });
+    listen.onclick = async () => {
+      const id = ++request;
+      status.textContent = '';
+      listen.classList.add('is-playing');
+      const played = await ActionVoice.preview(PlayerProfiles.voiceOf(fields()));
+      if (id !== request || !listen.isConnected || !dialog.open) return;
+      listen.classList.remove('is-playing');
+      if (!played && !document.hidden) status.textContent = ActionVoice.enabled ? '暂时无法试听，请稍后再试。' : '语音已静音，可在牌桌开启。';
+    };
+    refresh();
+    return fields;
+  }
+
   function showEditor(opponent, editingPlayer = false) {
     const profile = editingPlayer ? PlayerProfiles.read().player : opponent;
     const title = editingPlayer ? '玩家资料' : opponent ? '编辑牌手' : '新建牌手';
     show('editor', title, `<form class="profiles-form" novalidate>
       ${editingPlayer ? '<p class="profiles-hint">新开或重新开始对局后生效。</p>' : ''}
-      <div class="profiles-field">
-        <label for="profile-name">名称</label>
-        <input id="profile-name" name="name" placeholder="输入名称" autocomplete="off" aria-describedby="profile-name-hint" required>
-        <small id="profile-name-hint">最多 ${NAME_MAX} 个字符</small>
+      <div class="profiles-identity">
+        <div class="profiles-field">
+          <label for="profile-name">名称</label>
+          <input id="profile-name" name="name" placeholder="输入名称" autocomplete="off" aria-describedby="profile-name-hint" required>
+          <small id="profile-name-hint">最多 ${NAME_MAX} 个字符</small>
+          <div class="profiles-gender-row">
+            <div class="profiles-gender" role="radiogroup" aria-labelledby="profile-gender-title">
+              <strong id="profile-gender-title">性别</strong>
+              <label><input type="radio" name="gender" value="male">男</label>
+              <label><input type="radio" name="gender" value="female">女</label>
+            </div>
+            <button type="button" class="profiles-listen">
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7">
+                <path d="M2 9v2M6 6v8M10 3v14M14 7v6M18 9v2"/>
+              </svg>试听
+            </button>
+          </div>
+          <p class="profiles-audio-status" role="status"></p>
+        </div>
+        <div class="profiles-avatars">
+          <div class="profiles-avatar-heading">
+            <strong id="profile-avatar-title">头像</strong>
+            <small id="profile-avatar-hint">${AVATARS.length} 选 1</small>
+          </div>
+          <div class="profiles-avatar-options" role="radiogroup" aria-labelledby="profile-avatar-title" aria-describedby="profile-avatar-hint"></div>
+        </div>
       </div>
       <p class="profiles-error" role="alert" hidden></p>
-      <fieldset class="profiles-avatars">
-        <legend>头像</legend>
-        <div class="profiles-avatar-options"></div>
-      </fieldset>
       ${editingPlayer ? '' : `<div id="profile-adjustments" class="profiles-adjustments" role="group" aria-label="牌风参数">
         <div class="profiles-adjustment-title"><strong>牌风参数</strong>
           <button type="button" class="profiles-reset">全部设为 50</button>
@@ -316,23 +394,7 @@
     </form>`);
     const input = body.querySelector('#profile-name');
     input.value = profile?.name || '';
-    const options = body.querySelector('.profiles-avatar-options');
-    const preview = avatar(profile?.avatar || 'owl');
-    input.before(preview);
-    options.onchange = event => { preview.dataset.avatar = event.target.value; };
-    for (const entry of AVATARS) {
-      const label = document.createElement('label');
-      label.className = 'profiles-avatar-choice';
-      const radio = document.createElement('input');
-      radio.type = 'radio';
-      radio.name = 'avatar';
-      radio.value = entry.id;
-      radio.checked = entry.id === (profile?.avatar || 'owl');
-      const caption = document.createElement('span');
-      caption.textContent = entry.label;
-      label.append(radio, avatar(entry.id), caption);
-      options.append(label);
-    }
+    const readAppearance = bindAppearance(profile);
     const readStrategy = editingPlayer ? null : bindAdjustments(opponent);
     const remove = body.querySelector('.profiles-delete');
     if (opponent) {
@@ -360,13 +422,13 @@
         input.focus();
         return;
       }
-      const selected = options.querySelector(':checked').value;
+      const identity = {name, ...readAppearance()};
       if (editingPlayer) {
-        void submit(() => PlayerProfiles.savePlayer({name, avatar: selected}), close);
+        void submit(() => PlayerProfiles.savePlayer(identity), close);
       } else {
         void submit(
           () => PlayerProfiles.saveOpponent({
-            id: opponent?.id, name, avatar: selected, ...readStrategy()
+            id: opponent?.id, ...identity, ...readStrategy()
           }),
           saved => showList(saved.id, '已保存「' + saved.name + '」。')
         );

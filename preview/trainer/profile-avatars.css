@@ -20,3 +20,10 @@
 .profile-avatar[data-avatar="rabbit"] { background-position: 33.33333% 100%; }
 .profile-avatar[data-avatar="raven"] { background-position: 66.66667% 100%; }
 .profile-avatar[data-avatar="tiger"] { background-position: 100% 100%; }
+
+/* Both atlases use the same animal order. The original crane wears the
+   floral headpiece, so its companion portrait is the one in a suit. */
+.profile-avatar[data-gender="female"]:not([data-avatar="crane"]),
+.profile-avatar[data-gender="male"][data-avatar="crane"] {
+  background-image: url("brand/cast-alternate.webp");
+}

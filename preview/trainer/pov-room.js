@@ -46,8 +46,8 @@
       for(const row of stage.querySelectorAll(single?'.gto-opponent':opp)) {
         const id=single?1:Number(row.dataset.seat);
         const yaw=single?0:arc*(1-2*(id-1)/(n-1));
-        const avatar=row.querySelector('.oh-avatar').dataset.avatar;
-        const body=PlayerBody.create(avatar,id,AnimalModels.create(avatar));
+        const {avatar,gender}=row.querySelector('.oh-avatar').dataset;
+        const body=PlayerBody.create(avatar,id,AnimalModels.create(avatar),gender);
         body.position.set(-Math.sin(yaw)*R,0,-Math.cos(yaw)*R);
         body.rotation.y=yaw;
         scene.add(body);

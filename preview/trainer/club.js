@@ -77,11 +77,11 @@
   function spotlight(seat, amounts, label) {
     const portrait = byId('focus-player');
     const avatar = seat.avatar || PlayerProfiles.AVATARS[seat.id]?.id;
-    if (portrait.dataset.avatar !== avatar) {
-      portrait.dataset.avatar = avatar;
+    if (portrait.dataset.avatar !== avatar || portrait.dataset.gender !== seat.gender) {
+      PlayerProfiles.setPortrait(portrait, {avatar, gender:seat.gender});
       const picture = document.createElement('div');
       picture.className = 'profile-avatar';
-      picture.dataset.avatar = avatar;
+      PlayerProfiles.setPortrait(picture, {avatar, gender:seat.gender});
       portrait.replaceChildren(picture);
     }
     byId('focus-name').textContent = label + seat.name;
@@ -246,7 +246,9 @@
       toggle.setAttribute('aria-label', '本手净变化 ' + net + '，分池明细');
       byId('pot-count').textContent = outcome.pots.length > 1 ? '共 ' + outcome.pots.length + ' 池' : '';
       const stack = byId('payout-stack');
-      stack.querySelector('.profile-avatar').dataset.avatar = seats[hero].avatar || PlayerProfiles.AVATARS[hero]?.id;
+      PlayerProfiles.setPortrait(stack.querySelector('.profile-avatar'), {
+        avatar:seats[hero].avatar || PlayerProfiles.AVATARS[hero]?.id, gender:seats[hero].gender
+      });
       stack.querySelector('strong').textContent = amounts.format(seats[hero].stack);
     }
     if (TableMode.is3D()) return;

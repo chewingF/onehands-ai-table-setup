@@ -20,10 +20,22 @@
     raven:   [0xd8c69f,0x192634,0x248289,0x262439,.94,1],
     tiger:   [0x213f59,0x101d31,0xca4721,0xecc999,1.07,0,0x587598]
   };
-  // Optional cuts reuse the character's proportions and the same articulated hands.
+  // Custom portraits use the same articulated hands in both cuts. Pin anchors
+  // are measured on each animal's temple in millimetres. The crane and the
+  // snow leopard already have their own articulated headpieces.
   const eveningWear = {
-    rabbit:  {id:'garnet',fur:0xf9e5c9,silk:0x841632,fold:0xb92543,glove:0x721331,edge:0xc45360,metal:gold,gem:0xe1203d},
-    leopard: {id:'peacock',fur:0xefddc0,silk:0x054557,fold:0x087477,glove:0x093d4d,edge:0x40a69f,metal:0xc7e3e8,gem:0x00d3b3}
+    panther: {id:'ruby',    silk:0x99122b,fold:0xe43649,glove:0x701328,edge:0xe65665,metal:gold,gem:0xff4559,sash:true,pin:[-108,85,65]},
+    ram:     {id:'lagoon',  silk:0x065054,fold:0x129a99,glove:0x07383e,edge:0x52b6a9,metal:gold,gem:0x32edd4,pin:[-72,104,92]},
+    owl:     {id:'claret',  silk:0x681636,fold:0xae3151,glove:0x4f162b,edge:0xc85072,metal:gold,gem:0xff9242,pin:[-86,116,48]},
+    crane:   {id:'poppy',   silk:0xac1c19,fold:0xe8422c,glove:0x811a1b,edge:0xe26745,metal:gold,gem:0x56d7b6,sash:true},
+    fox:     {id:'emerald', silk:0x075138,fold:0x119363,glove:0x063d31,edge:0x36b88c,metal:gold,gem:0x35ecad,pin:[-95,88,68]},
+    wolf:    {id:'iris',    silk:0x48347a,fold:0x8063bd,glove:0x342454,edge:0xa184d7,metal:0xcbd8ee,gem:0x8cceff,sash:true,pin:[-114,79,70]},
+    leopard: {id:'peacock', silk:0x054557,fold:0x087477,glove:0x093d4d,edge:0x40a69f,metal:0xc7e3e8,gem:0x00d3b3,sash:true},
+    bear:    {id:'plum',    silk:0x662453,fold:0xb64781,glove:0x521b40,edge:0xeb86ae,metal:gold,gem:0xff7aa6,pin:[-128,96,57]},
+    deer:    {id:'jade',    silk:0x135e53,fold:0x409e88,glove:0x0b4b47,edge:0x70c0aa,metal:gold,gem:0x9bf1ba,sash:true,pin:[-86,87,81]},
+    rabbit:  {id:'garnet',  silk:0x841632,fold:0xb92543,glove:0x721331,edge:0xc45360,metal:gold,gem:0xe1203d,pin:[-95,78,76]},
+    raven:   {id:'ivory',   silk:0xe4c692,fold:0xffe5b8,glove:0x224354,edge:0x6394a8,metal:gold,gem:0x4cd6cb,pin:[-113,111,74]},
+    tiger:   {id:'indigo',  silk:0x163c76,fold:0x2d71c2,glove:0x132c58,edge:0x6b9de6,metal:gold,gem:0x52b7ff,sash:true,pin:[-118,92,63]}
   };
   const mix = (a,b,t) => a + (b-a)*t;
   const clamp = t => Math.min(1,Math.max(0,t));
@@ -235,8 +247,8 @@
   // Fit the fur, drape, piping and jewellery to the same elliptical sections.
   // Angle zero faces the table. A raised right seam carries the shoulder sash.
   function eveningGown(parent,width,dress,cloth,finish) {
-    const g=batch(), trim=batch(), sash=dress.id==='peacock';
-    const {fur,metal,gem}=dress;
+    const g=batch(), trim=batch();
+    const {fur,metal,gem,sash}=dress;
     const sections=[
       [-.33,.19,.119],[-.12,.169,.113],[0,.142,.103],[.07,.148,.108],
       [.135,.17,.127],[.168,.18,.132],[.21,.186,.115],[.248,.18,.096],
@@ -297,7 +309,7 @@
         if(i) g.join(start-7,7);
       }
       trim.seam(piping,.0018,metal);
-      for(const [a,y,r] of [[-.86,.242,.008],[-.73,.232,.005],[-.94,.221,.006],
+      if(dress.id==='peacock') for(const [a,y,r] of [[-.86,.242,.008],[-.73,.232,.005],[-.94,.221,.006],
         [-.74,.213,.007],[-.87,.199,.004],[-.57,.225,.005]]) {
         g.bead(...fit(a,y,-.001),r,r*.88,r*.8,0x35242a);
       }
@@ -331,6 +343,25 @@
     trim.build(gown,finish,'Evening jewellery');
     gown.scale.x=width;
     return gown;
+  }
+
+  // Folded silk leaves and a gilt gem fastened to the head, not the shoulder.
+  // One small rigid mesh follows the existing neck, including during a peek.
+  function hairpin(head,dress,finish) {
+    const g=batch(), {metal,gem,fold,silk}=dress;
+    for (const [x,y,width,c] of [[-54,27,12,silk],[-37,65,16,fold],[0,58,11,silk]]) {
+      g.form([[-6,1,1,0,0],[y*.38,width*.78,6,-1,x*.4],
+        [y*.67,width,5,-4,x*.81],[y,1,1,-8,x]],c,8);
+      g.seam([[0,0,6], [x*.45,y*.42,6], [x*.8,y*.72,1],[x,y,-7,.2]],1.8,metal);
+    }
+    g.bead(0,0,0,23,22,14,metal,10);
+    g.bead(0,0,8,17,17,12,gem,8,4);
+    g.bead(-5,6,19,4,4,2,pearl);
+    for(let i=0;i<4;i++) g.bead(-20-5*i,-8+4*i,8,5,5,5,pearl);
+    const pin=g.build(head,finish,'Headpiece');
+    pin.scale.setScalar(.001);
+    pin.position.fromArray(dress.pin).multiplyScalar(.001);
+    pin.rotation.y=-.52;
   }
 
   function operaGloves(upper,lower,dress) {
@@ -781,7 +812,11 @@
 
   function create(avatar,index=0,head,style='default') {
     const outfit=Object.hasOwn(wardrobe,avatar) ? wardrobe[avatar] : wardrobe.panther;
-    const dress=style!=='suit' && Object.hasOwn(eveningWear,avatar) ? eveningWear[avatar] : null;
+    // Unspecified seats retain the original cast, including the two evening
+    // dresses. Explicit choices are shared with the actor studio.
+    const gown=style==='female' || (style==='default' && (avatar==='rabbit' || avatar==='leopard'));
+    const dress=gown && Object.hasOwn(eveningWear,avatar)
+      ? {...eveningWear[avatar],fur:head.userData.fur??outfit[3]} : null;
     const actor=new THREE.Group(), neck=new THREE.Group();
     actor.name='Player '+avatar;
     actor.userData.wardrobe=dress?.id??'suit';
@@ -789,6 +824,9 @@
     neck.add(head);
     const cloth=new THREE.MeshPhongMaterial({vertexColors:true,shininess:23,specular:0x151213});
     const finish=new THREE.MeshPhongMaterial({vertexColors:true,shininess:53,specular:0x30211c});
+    const accessory=head.getObjectByName('Headpiece');
+    if (accessory) accessory.visible=style!=='male';
+    if (style==='female' && dress?.pin) hairpin(head,dress,finish);
     const leather=new THREE.MeshPhongMaterial({vertexColors:true,shininess:36,specular:0x3a2b25});
     const shadow=new THREE.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false});
     chair(actor,finish);

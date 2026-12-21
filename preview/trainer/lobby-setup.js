@@ -366,7 +366,7 @@
   function showIdentity(container, profile) {
     const avatar = document.createElement('span');
     avatar.className = 'profile-avatar';
-    avatar.dataset.avatar = profile.avatar;
+    PlayerProfiles.setPortrait(avatar, profile);
     avatar.setAttribute('aria-hidden', 'true');
     const name = document.createElement('span');
     name.className = 'setup-person-name';

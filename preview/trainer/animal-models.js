@@ -147,6 +147,16 @@
     pivot.position.set(x/1000,y/1000,z/1000);
     model.finish(pivot,pivot.position);
     head.add(pivot);
+    return pivot;
+  }
+
+  // Keep the original jewellery on its own joint so one instance can wear
+  // a different outfit without changing the cached head or its siblings.
+  function headpiece(parent, model, origin) {
+    const piece = new T.Group();
+    piece.name = 'Headpiece';
+    model.finish(piece,origin);
+    parent.add(piece);
   }
 
   const sideName = (s,name) => (s===1?'right-':'left-')+name;
@@ -235,10 +245,6 @@
         b.oval(id==='tiger'?ink:base,s*119,109,-22,u,u*.94,32,s*.6,s*.47);
         b.oval(id==='leopard'?ink:shadow,s*120,110,2,u*.73,u*.73,19,s*.6,s*.47);
         b.oval(id==='tiger'?ivory:highlight,s*126,129,10,u*.53,9,9,-s*.36,s*.47);
-        if (id==='leopard' && s===1) {
-          b.ring(brass,156,98,14,30,6,0,.65,.2,.87);
-          b.ring(brass,168,110,7,23,5,0,.65,.2,.87);
-        }
       } else {
         const cat = id==='panther', h = cat?162:id==='fox'?230:194;
         const center = cat ? 145 : id==='fox' ? 122 : 147;
@@ -251,7 +257,13 @@
           cat?0x342637:shadow,8);
       }
       const low = id==='ram' || id==='deer';
-      joint(head,b,sideName(s,'ear'),s*(low?93:80),low?29:80,-12);
+      const ear = joint(head,b,sideName(s,'ear'),s*(low?93:80),low?29:80,-12);
+      if (id==='leopard' && s===1) {
+        const cuffs = new Sculpture();
+        cuffs.ring(brass,156,98,14,30,6,0,.65,.2,.87);
+        cuffs.ring(brass,168,110,7,23,5,0,.65,.2,.87);
+        headpiece(ear,cuffs,ear.position);
+      }
     }
   }
 
@@ -522,17 +534,19 @@
     joint(head,bill,'bill',0,-22,121);
     if (crane) {
       b.oval(0xc91513,0,104,-2,104,54,119,-.1);
+      const flower = new Sculpture();
       for (let i=0;i<7;i++) {
         const a = i*2*PI/7;
-        b.oval(i%2?0xe1231a:0xa6171b,-111+sin(a)*29,73+cos(a)*29,72,20,32,16,-a,-.42);
+        flower.oval(i%2?0xe1231a:0xa6171b,-111+sin(a)*29,73+cos(a)*29,72,20,32,16,-a,-.42);
       }
-      b.oval(brass,-115,73,89,21,21,15,0,0,'gold');
+      flower.oval(brass,-115,73,89,21,21,15,0,0,'gold');
       for (const x of [-154,-171]) {
         const y = x===-154 ? -84 : -51;
-        b.stroke(brass,[[-125,77,71,3],[x,40,36,3],[x,y,32,2]],'gold');
-        b.oval(brass,x,y,33,10,10,10,0,0,'gold',8);
-        b.loft([[y-54,13,13,32,x],[y-28,10,9,32,x],[y-5,5,5,32,x]],0xe21a1d,8);
+        flower.stroke(brass,[[-125,77,71,3],[x,40,36,3],[x,y,32,2]],'gold');
+        flower.oval(brass,x,y,33,10,10,10,0,0,'gold',8);
+        flower.loft([[y-54,13,13,32,x],[y-28,10,9,32,x],[y-5,5,5,32,x]],0xe21a1d,8);
       }
+      headpiece(head,flower);
     } else {
       const hat = new Sculpture();
       hat.loft([[-4,180,164,0],[1,191,173,0],[10,181,169,0],
@@ -563,6 +577,7 @@
     if (!Object.hasOwn(coats,id)) id='panther';
     if (!library.has(id)) library.set(id,sculpt(id));
     const head = library.get(id).clone();
+    head.userData.fur = coats[id][0];
     // Resolve joints once per actor. Updating a pose doesn't allocate geometry
     // or touch the templates, even when two seats use the same character.
     const jaw = head.getObjectByName('jaw'), mouth = head.getObjectByName('mouth');

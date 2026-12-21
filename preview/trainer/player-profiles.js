@@ -13,6 +13,23 @@
   const STORAGE_KEY = 'onehands.player-profiles.v1';
   const avatarIds = AVATARS.map(avatar => avatar.id);
 
+  // Profiles saved before the wardrobe selector have no overrides. Match
+  // the original 3D cast without rewriting their portraits or hand records.
+  function genderOf(profile) {
+    if (profile?.gender) return profile.gender;
+    return ['rabbit','leopard'].includes(profile?.avatar) ? 'female' : 'male';
+  }
+
+  // Keep old voice fields round-trippable in saved hands. Playback always
+  // follows the seated character, even if an old record has an override.
+  const voiceOf = genderOf;
+
+  function setPortrait(node, profile) {
+    node.dataset.avatar = profile.avatar;
+    if (profile.gender) node.dataset.gender = profile.gender;
+    else delete node.dataset.gender;
+  }
+
   function isStorageKey(key) {
     return key === null || key === STORAGE_KEY;
   }
@@ -26,7 +43,14 @@
     if (!name) throw new Error('请输入名称。');
     if ([...name].length > NAME_MAX) throw new Error('名称最多支持 ' + NAME_MAX + ' 个字符。');
     if (!avatarIds.includes(raw.avatar)) throw new Error('请选择一个头像。');
-    return {name, avatar:raw.avatar};
+    const identity = {name, avatar:raw.avatar};
+    for (const key of ['gender','voice']) {
+      if (raw[key] === undefined) continue;
+      if (raw[key] !== 'male' && raw[key] !== 'female')
+        throw new Error(key === 'gender' ? '请选择牌手形象。' : '请选择行动语音。');
+      identity[key] = raw[key];
+    }
+    return identity;
   }
 
   function normalizeOpponent(raw) {
@@ -174,6 +198,7 @@
 
   globalThis.PlayerProfiles = Object.freeze({
     AVATARS, DEFAULT_PLAYER, MAX_CUSTOM, NAME_MAX, STORAGE_KEY, isStorageKey, isOpponentId, normalizeIdentity, lineup,
+    genderOf, voiceOf, setPortrait,
     ...createStore(globalThis)
   });
   if (typeof module === 'object' && module.exports) module.exports = {...globalThis.PlayerProfiles, createStore};

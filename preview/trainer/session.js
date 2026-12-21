@@ -237,15 +237,16 @@
     clearFeedback();
     save(next);
     if (timedOut) timeoutMessage = first.action === 'check' ? '超时，已自动过牌' : '超时，已自动弃牌';
-    if (atTable) playFeedback(first);
+    if (atTable) playFeedback(first, next.seats);
     render({previousState, events});
   }
-  function playFeedback(event) {
+  function playFeedback(event, seats) {
     if (!event || !decisions.has(event.action) || document.hidden) return;
     actionEvent = event;
     ActionAudio.play(event);
     const readyOnly = !TableMode.is3D() && !LanTable.active();
-    const completed = voiceFinished = ActionVoice.play(event, {readyOnly});
+    const voice = PlayerProfiles.voiceOf(seats[event.seat]);
+    const completed = voiceFinished = ActionVoice.play(event, {readyOnly, voice});
     actionTimeout = setTimeout(async () => {
       await completed;
       if (actionEvent === event) clearFeedback();

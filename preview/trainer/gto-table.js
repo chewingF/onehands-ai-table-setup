@@ -138,7 +138,7 @@
       (node.querySelector('.gto-pocket') ?? node).replaceChildren(details, hole);
     } else {
       const avatar = element('span', 'profile-avatar');
-      avatar.dataset.avatar = hero ? PlayerProfiles.read().player.avatar : 'owl';
+      PlayerProfiles.setPortrait(avatar, hero ? PlayerProfiles.read().player : {avatar:'owl'});
       avatar.setAttribute('aria-hidden', 'true');
       node.replaceChildren(avatar, details, hole);
     }

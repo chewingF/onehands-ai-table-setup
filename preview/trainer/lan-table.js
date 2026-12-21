@@ -123,7 +123,7 @@
     const resultInfo = PayoutView.describe(hand, amounts.format);
     if (events.length || !sameHand) {
       ui.clearFeedback();
-      ui.playFeedback(events.findLast(event => decisions.has(event.action)));
+      ui.playFeedback(events.findLast(event => decisions.has(event.action)), hand.seats);
     }
     if (!sameHand) {
       // Don't wait for a second opening deal when resuming the same two blinds.

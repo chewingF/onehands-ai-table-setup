@@ -86,8 +86,9 @@
   function seatArt(seat, hero, dealer, showdown, immersive) {
     if (immersive && hero) return '';
     const avatar = seat.avatar || (immersive ? PlayerProfiles.AVATARS[seat.id].id : avatars[seat.id]);
+    const gender = seat.gender ? ' data-gender="' + escape(seat.gender) + '"' : '';
     const portrait = avatar ?
-      '<div class="oh-avatar' + (immersive ? '' : ' profile-avatar') + '" data-avatar="' + escape(avatar) + '" aria-hidden="true"></div>' :
+      '<div class="oh-avatar' + (immersive ? '' : ' profile-avatar') + '" data-avatar="' + escape(avatar) + '"' + gender + ' aria-hidden="true"></div>' :
       '<div class="oh-avatar oh-monogram" aria-hidden="true">' + escape(seat.name.slice(-1)) + '</div>';
     const wrap = '<div class="oh-portrait-wrap" data-name="' + escape(seat.name) + '">' +
       portrait + (!immersive && !hero ? dealer : '') + '</div>';

@@ -402,9 +402,27 @@
     return b;
   }
 
+  // The non-WebGL cast has six painted jackets. The pearls follow the
+  // embroidered collar and stay behind the chin when a player looks down.
+  function pearls(c, width) {
+    c.save();
+    c.scale(width/280,width/280);
+    for (let i=-8;i<=8;i++) {
+      const angle=i*.17;
+      const x=59*Math.sin(angle), y=50*Math.cos(angle);
+      ellipse(c,x,y,6,6,'#f0cf9c','#381512',2);
+      ellipse(c,x-1,y-2,3,2,'#fff9df');
+    }
+    ellipse(c,0,66,11,14,'#ecbc64','#381512',2);
+    ellipse(c,0,66,8,11,'#167464','#542615',1.5);
+    ellipse(c,-2,63,3,4,'#99edc5');
+    c.restore();
+  }
+
   function paintRig(c, actor, p, scene, time, hand) {
     const [front,down,jackets]=actor.sheets;
-    const [coat,size,jaw,offset,span]=cast[actor.avatar];
+    const [original,size,jaw,offset,span]=cast[actor.avatar];
+    const coat=actor.gender==='female'?5:actor.gender==='male' && original===5?2:original;
     const {forward,headX,headY,gaze,roll,lw,rw,retired,breathe,peek}=p;
     const cx=200+headX*.34, drop=forward*14+breathe*3;
     const scale=1+forward*.055;
@@ -423,6 +441,7 @@
     c.translate(cx,y);c.rotate(-p.bank);
     c.drawImage(jackets,coat%3*384+2,Math.floor(coat/3)*384+50,380,309,
       -w/2,-52*scale,w,w*309/380);
+    if (actor.gender==='female') pearls(c,w);
     c.restore();
     c.save();
     const head=Math.min(size*scale,(jaw+headY+5)/.93);
@@ -498,7 +517,7 @@
   }
 
   function mount(host, {avatar, scene='idle', index=0, modeled=false}) {
-    const actor={avatar:files[avatar]?avatar:'owl',index,modeled,visible:true,disposed:false,step};
+    const actor={avatar:files[avatar]?avatar:'owl',gender:host.dataset.gender,index,modeled,visible:true,disposed:false,step};
     let canvas,context,observer,fallbackStarted=false,staticFallback=false;
     let last,previous,started=performance.now(),painted=-Infinity,hand=true,follow,pace=1;
     let handNumber=0, habits=PlayerHabits.create(actor.avatar,index,handNumber);

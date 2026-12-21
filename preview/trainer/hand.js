@@ -733,6 +733,15 @@
     return s;
   }
 
+  // Keep presentation choices on the hand, independent of later profile edits.
+  // Omit missing fields so pre-existing records still match on restoration.
+  function presentation({gender, voice}) {
+    return {
+      ...(gender !== undefined && {gender}),
+      ...(voice !== undefined && {voice})
+    };
+  }
+
   function next(s, options = {}) {
     if (s.phase !== 'result') throw new RangeError('本手尚未结束');
     if (!canNext(s)) throw new RangeError('对手筹码已用尽，本桌已结束');
@@ -741,9 +750,10 @@
     if (s.config.scenario?.seatCounts) {
       const nextHand = create({...setup, lineupVersion:s.version, player:s.version >= 6 ? s.seats[s.hero] : undefined});
       // Variable-size presets keep shared seats in place and add/remove seats at the end.
-      if (s.version === 7) {
-        for (const seat of nextHand.seats.slice(1, s.seats.length)) {
-          const prior = s.seats[seat.id];
+      for (const seat of nextHand.seats.slice(1, s.seats.length)) {
+        const prior = s.seats[seat.id];
+        if (prior.avatar === seat.avatar && prior.name === seat.name) Object.assign(seat, presentation(prior));
+        if (s.version === 7) {
           if (prior.policy === undefined) delete seat.policy;
           else seat.policy = opponentStyles.normalizePolicy(prior.policy);
         }
@@ -776,7 +786,7 @@
       outcome: s.outcome ? structuredClone(s.outcome) : null,
       lastEvent: last ? { ...last, cards: last.cards.slice() } : null,
       seats: s.seats.map(p => ({
-        id: p.id, name: p.name, ...(s.version >= 6 ? {avatar: p.avatar} : {}),
+        id: p.id, name: p.name, ...(s.version >= 6 ? {avatar: p.avatar, ...presentation(p)} : {}),
         style: p.style,
         position: p.position, stack: p.stack, inStreet: p.inStreet,
         totalIn: p.totalIn, folded: p.folded, sittingOut: p.startStack === 0, allIn: phase !== 'result' && !p.folded && p.stack === 0,
@@ -840,7 +850,7 @@
       actor: s.actor, board: s.board.slice(), pot: s.pot,
       seats: s.seats.map(p => ({
         id: p.id, name: p.name, position: p.position, startStack: p.startStack, topUp: p.topUp,
-        ...(s.version >= 6 ? {avatar: p.avatar, style: p.style} : table.counts ? {style: p.style} : {}),
+        ...(s.version >= 6 ? {avatar: p.avatar, ...presentation(p), style: p.style} : table.counts ? {style: p.style} : {}),
         ...(p.customId === undefined ? {} : {customId: p.customId}),
         ...(p.adjustments && {adjustments:{...p.adjustments}}),
         ...(p.component !== undefined && {component:p.component}),
