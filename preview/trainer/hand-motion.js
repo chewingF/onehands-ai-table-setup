@@ -19,20 +19,24 @@
     return node;
   }
 
-  function remember(hand, open = true) {
+  function remember(hand, open = true, automatic = false) {
     hand.open = open;
+    // Preserve the spread through a cover animation. The next manual flip
+    // uses the player's usual stacking preference again.
+    if (open) hand.autoOpened = automatic;
+    const value = hand.autoOpened ? 'auto:' + hand.id : hand.id;
     try {
-      if (open) localStorage.setItem(openKey, hand.id);
-      else if (localStorage.getItem(openKey) === hand.id) localStorage.removeItem(openKey);
+      if (open) localStorage.setItem(openKey, value);
+      else if (localStorage.getItem(openKey) === value) localStorage.removeItem(openKey);
       sessionOpen = undefined;
     }
-    catch { sessionOpen = open ? hand.id : null; }
+    catch { sessionOpen = open ? value : null; }
   }
 
-  function initialOpen(id) {
-    if (sessionOpen !== undefined) return sessionOpen === id;
-    try { return localStorage.getItem(openKey) === id; }
-    catch { return false; }
+  function rememberedHand() {
+    if (sessionOpen !== undefined) return sessionOpen;
+    try { return localStorage.getItem(openKey); }
+    catch { return null; }
   }
 
   function openBottom(hole) {
@@ -108,7 +112,7 @@
     }
 
     function syncOpenLayout({faceStyle, keepOpenStack, openPose}) {
-      button.dataset.spreadOpen = String(hand.open && (!keepOpenStack || faceStyle === 'closeup'));
+      button.dataset.spreadOpen = String(hand.open && (hand.autoOpened || !keepOpenStack || faceStyle === 'closeup'));
       button.dataset.openPose = openPose;
       projectFallback();
     }
@@ -156,9 +160,9 @@
       button.setAttribute('aria-label', peeking ? '你的底牌：' + names + '。松手扣回，继续上滑或按回车翻开。' : '你的底牌。轻点翻开，上滑捻牌。');
     }
 
-    function open() {
+    function open(automatic = false) {
       if (hand.open || button.disabled) return;
-      remember(hand);
+      remember(hand, true, automatic);
       clearTimeout(holdTimer);
       keyboardPeek = false;
       resting();
@@ -295,7 +299,7 @@
     observer.observe(hole.closest('.oh-stage'));
     observer.observe(hole.parentElement);
     resting();
-    return {button, resting, cancel, cardBounds, project:projectFallback, reveal:open, destroy() {
+    return {button, resting, cancel, cardBounds, project:projectFallback, autoOpen:() => open(true), reveal:open, destroy() {
       observer.disconnect();
       unsubscribe();
     }};
@@ -583,15 +587,25 @@
     return {duration,revealDuration:revealing ? duration : 0};
   }
 
+  function heroCardsReady(hand) {
+    const {button, autoOpen} = hand.dealing;
+    if (!button) return;
+    // Both cards can arrive before the rest of the table finishes dealing.
+    // Consume this once so finishing the deal respects a manual cover.
+    hand.dealing.button = null;
+    button.disabled = false;
+    if (autoOpen && !hand.open) hand.hero.autoOpen();
+  }
+
   function finishDeal(element, completed=false) {
     const hand = tables.get(element);
     if (!hand?.dealing) return;
-    const {flights, done, button} = hand.dealing;
-    hand.dealing = null;
+    const {flights, done} = hand.dealing;
     hand.stage.removeAttribute('data-waiting-cast');
     for (const flight of flights) flight.cancel();
     hand.hero?.finishDeal?.();
-    if (button) button.disabled = false;
+    heroCardsReady(hand);
+    hand.dealing = null;
     done?.(completed);
   }
 
@@ -640,11 +654,11 @@
   function startDeal(element, hand, state, deck, racks, {onDealComplete:done, onCard, castReady, motionScale=1}) {
     const button = hand.hero?.button;
     const flights = [];
-    hand.dealing = {button, flights, done};
+    hand.dealing = {button, flights, done, autoOpen:HandPreferences.current().autoOpenHand};
     if (reducedMotion()) return finishDeal(element);
     if (button) button.disabled = true;
     hand.hero?.startDeal?.();
-    if (!castReady) return dealFlights(element, hand, state, deck, racks, flights, button, onCard, motionScale);
+    if (!castReady) return dealFlights(element, hand, state, deck, racks, flights, onCard, motionScale);
     // Give the WebGL renderer a paint before starting wall-clock flights. On a
     // cold GPU the first frame alone can otherwise consume both dealing rounds.
     const deadline=performance.now()+1200;
@@ -655,13 +669,13 @@
       requestAnimationFrame(() => {
         if (hand.dealing?.flights !== flights) return;
         hand.stage.removeAttribute('data-waiting-cast');
-        dealFlights(element,hand,state,deck,racks,flights,button,onCard,motionScale);
+        dealFlights(element,hand,state,deck,racks,flights,onCard,motionScale);
       });
     }
     requestAnimationFrame(waitForCast);
   }
 
-  function dealFlights(element, hand, state, deck, racks, flights, button, onCard, motionScale) {
+  function dealFlights(element, hand, state, deck, racks, flights, onCard, motionScale) {
     const stage = deck.parentElement;
     const height = stage.getBoundingClientRect().height;
     const source = center(deck.firstElementChild);
@@ -671,33 +685,28 @@
       const seat = (state.dealer + 1 + index) % count;
       const round = Math.floor(index / count);
       if (seat === state.hero && hand.hero?.deal) {
-        moves.push({round});
+        moves.push({seat, round});
         continue;
       }
       const landing = racks[seat]?.querySelectorAll('.hm-unit')[round];
       if (!landing) continue;
       const target = globalThis.PlayerScene?.anchor(stage,seat,'deal',round) ?? center(landing.querySelector('.hm-back'));
       const flight = cardFlight('deal', target.width);
-      moves.push({round, flight, target, landing});
+      moves.push({seat, round, flight, target, landing});
     }
     mountFlights(stage, moves.filter(move => move.flight));
-    for (const {round, flight, stock, target, landing} of moves) {
+    for (const {seat, round, flight, stock, target, landing} of moves) {
       const timing = {duration:220*motionScale, delay:flights.length * 52*motionScale};
-      if (!flight) {
-        const heroFlight = hand.hero.deal(round, deck, timing);
-        flights.push(heroFlight);
-        if (round === 1) heroFlight.finished.then(() => {
-          if (hand.dealing?.flights === flights) button.disabled = false;
-        }, () => {});
-        continue;
-      }
-      const id = Number(landing.parentElement.dataset.seat);
-      const motion = animateFlight(flight, {height, stock, source, target, landing}, {...timing,yaw:round ? 12 : -13});
+      const motion = flight ?
+        animateFlight(flight, {height, stock, source, target, landing}, {...timing,yaw:round ? 12 : -13}) :
+        hand.hero.deal(round, deck, timing);
       flights.push(motion);
       // Follow the actual landing, including a slow frame. A cancelled
       // flight also settles, but its hand has already left the deal.
       motion.finished.then(() => {
-        if (hand.dealing?.flights === flights) onCard?.(id,round);
+        if (hand.dealing?.flights !== flights) return;
+        if (seat !== state.hero) onCard?.(seat,round);
+        else if (round === 1) heroCardsReady(hand);
       });
     }
     Promise.allSettled(flights.map(flight => flight.finished)).then(() => {
@@ -741,7 +750,9 @@
     let hand = tables.get(element);
     if (!hand || hand.id !== id) {
       release(element);
-      hand = {id, open:options.readOnly || initialOpen(id), readOnly:Boolean(options.readOnly)};
+      const saved = options.readOnly ? null : rememberedHand();
+      const autoOpened = saved === 'auto:' + id;
+      hand = {id, open:options.readOnly || saved === id || autoOpened, autoOpened, readOnly:Boolean(options.readOnly)};
       tables.set(element, hand);
     } else {
       finishDeal(element);
@@ -785,7 +796,7 @@
             projectFallback: () => projectPaper(hole),
             onCardsMove: bounds => options.onHeroCardsMove?.(seat, bounds)
           };
-          hand.hero = window.HeroHand3D?.attach(hole, hand, {...view, remember: open => remember(hand, open)}) ??
+          hand.hero = window.HeroHand3D?.attach(hole, hand, {...view, remember: (open, automatic) => remember(hand, open, automatic)}) ??
             setUpHero(hole, hand, view);
         }
         if (state.outcome?.showdown && !player.folded && !hand.open) {

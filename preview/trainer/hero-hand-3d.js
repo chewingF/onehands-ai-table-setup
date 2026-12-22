@@ -84,7 +84,7 @@
       let active = 0, grouped = true, slide = 1, slideTween;
       let keyboardPeek = false, mucked = false, deals = null, folding = null, showing = null;
       let contextLost = false, disposed = false;
-      const showOpenStack = () => preferences.keepOpenStack && preferences.faceStyle !== 'closeup';
+      const showOpenStack = () => !hand.autoOpened && preferences.keepOpenStack && preferences.faceStyle !== 'closeup';
       const spread = () => !grouped || !showOpenStack();
 
       function canCover(index) {
@@ -371,12 +371,12 @@
         return true;
       }
 
-      function open(index) {
+      function open(index, automatic = false) {
         if (button.disabled || mucked || slideTween || folding) return;
         if (poses[index].flip || poses[index].turn) return;
         active = index;
         for (const pose of affected(index)) pose.turn = tween(pose.flip,1,turnDuration);
-        if (poses.every(pose => pose.flip === 1 || pose.turn?.to === 1)) remember();
+        if (poses.every(pose => pose.flip === 1 || pose.turn?.to === 1)) remember(true, automatic);
         syncButton();
         repaint();
       }
@@ -747,7 +747,7 @@
         dirtySize = true;
         repaint();
       }
-      return {button,resting,cancel,destroy,fold,setMucked,startDeal,deal,finishDeal,cardBounds,reveal,project};
+      return {button,resting,cancel,destroy,fold,setMucked,startDeal,deal,finishDeal,cardBounds,autoOpen:() => open(0,true),reveal,project};
     }
   }
 

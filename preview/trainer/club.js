@@ -222,7 +222,8 @@
       config.gameMode === 'free' ? '自由模式' : '训练模式';
     caption.replaceChildren(text('span', kind), text('b', '#' + String(handNumber).padStart(2,'0')),
       text('small', seats.length + ' 人桌　/　盲注 ' + config.smallBlind + ' / ' + config.bigBlind));
-    guide.hidden = learned || presenting || !!outcome || seats[hero].folded;
+    guide.hidden = learned || presenting || !!outcome || seats[hero].folded ||
+      !!byId('table').querySelector('.hm-hand[data-open="true"]');
 
     if (TableMode.is3D()) {
       const me = seats[hero];

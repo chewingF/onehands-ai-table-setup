@@ -16,8 +16,11 @@
   let sending = false;
   let draftTurn = null;
   let dealing = false;
-  // Route changes close the view but may preserve the same seat at the table.
+  // A refresh can reconnect before the first action. Replaying the deal
+  // would also flip a pair the player has already covered.
+  const presentedKey = 'onehands.lan.last-presented-hand';
   let lastPresentedHand;
+  try { lastPresentedHand = sessionStorage.getItem(presentedKey); } catch {}
 
   const turnKey = hand => hand.handId + ':' + hand.events.length;
   const active = () => Boolean(handlers);
@@ -129,6 +132,7 @@
       // Don't wait for a second opening deal when resuming the same two blinds.
       dealing = hand.handId !== lastPresentedHand && !document.hidden && hand.events.length === 2 && !hand.outcome;
       lastPresentedHand = hand.handId;
+      try { sessionStorage.setItem(presentedKey, lastPresentedHand); } catch {}
     } else if (events.length) dealing = false;
     const afterMotion = () => queueMicrotask(() => {
       if (current()) renderPad();

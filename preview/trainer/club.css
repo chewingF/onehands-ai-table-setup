@@ -467,6 +467,7 @@ body #lobby {
 .hand-preference-options input:checked {background:var(--jade);}
 .hand-preference-options input:checked::after {translate:17px;background:#10211c;}
 #hand-preference-dialog .hand-preference-options label {min-height:56px;}
+.hand-preference-options small {display:block;margin-top:2px;color:var(--soft);font:12px/1.4 var(--sans);}
 #sizing {background:#112824;}
 #sizing button:not(.primary) {background:#1c3a33;border-color:#95b9a344;color:var(--paper);}
 #sizing::backdrop {background:#020a0840;backdrop-filter:none;}

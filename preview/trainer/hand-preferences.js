@@ -4,7 +4,7 @@
   const storageKey = 'onehands.table.hand-preferences';
   const defaults = Object.freeze({
     followCamera:true, tableEffects:true, allowSplit:false, keepOpenStack:true, allowClose:true, amountUnit:'bb', faceStyle:'closeup', openPose:'upright',
-    showAiStyle:false, showAiCards:false
+    autoOpenHand:false, showAiStyle:false, showAiCards:false
   });
   const keys = Object.keys(defaults);
   const dialog = document.getElementById('hand-preference-dialog');
@@ -22,7 +22,7 @@
         amountUnit:saved?.amountUnit === 'chips' ? 'chips' : defaults.amountUnit,
         faceStyle:saved?.faceStyle === 'real' ? 'real' : defaults.faceStyle,
         openPose:saved?.openPose === 'flat' ? 'flat' : defaults.openPose,
-        showAiStyle:toggle('showAiStyle'), showAiCards:toggle('showAiCards')
+        autoOpenHand:toggle('autoOpenHand'), showAiStyle:toggle('showAiStyle'), showAiCards:toggle('showAiCards')
       });
     } catch {
       return defaults;

@@ -5140,6 +5140,7 @@ body #lobby {
 .hand-preference-options input:checked {background:var(--jade);}
 .hand-preference-options input:checked::after {translate:17px;background:#10211c;}
 #hand-preference-dialog .hand-preference-options label {min-height:56px;}
+.hand-preference-options small {display:block;margin-top:2px;color:var(--soft);font:12px/1.4 var(--sans);}
 #sizing {background:#112824;}
 #sizing button:not(.primary) {background:#1c3a33;border-color:#95b9a344;color:var(--paper);}
 #sizing::backdrop {background:#020a0840;backdrop-filter:none;}
@@ -7031,6 +7032,10 @@ html[data-table-view=classic] :is(#street-feed,#bank-player,.wager-summary,.came
       <label class="camera-setting"><span>自动看公牌、鼠标跟随和悬停特写</span><input type="checkbox" name="followCamera" checked></label>
       <label><span>金额显示</span><select name="amountUnit"><option value="bb">BB</option><option value="chips">筹码值</option></select></label>
       <label><span>牌面样式</span><select name="faceStyle"><option value="real">普通牌面</option><option value="closeup">特写牌面</option></select></label>
+      <label>
+        <span><span id="auto-open-label">发牌后自动展开手牌</span><small id="auto-open-tip">从下一手起并排翻开，轻点盖回。</small></span>
+        <input type="checkbox" name="autoOpenHand" aria-labelledby="auto-open-label" aria-describedby="auto-open-tip">
+      </label>
       <label><span>翻面手牌姿态</span><select name="openPose"><option value="upright">直立</option><option value="flat">放倒</option></select></label>
       <label><span>翻面手牌叠放</span><input type="checkbox" name="keepOpenStack" checked></label>
       <label data-free-only hidden><span>显示 AI 牌手牌风</span><input type="checkbox" name="showAiStyle"></label>
@@ -13380,7 +13385,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
   const storageKey = 'onehands.table.hand-preferences';
   const defaults = Object.freeze({
     followCamera:true, tableEffects:true, allowSplit:false, keepOpenStack:true, allowClose:true, amountUnit:'bb', faceStyle:'closeup', openPose:'upright',
-    showAiStyle:false, showAiCards:false
+    autoOpenHand:false, showAiStyle:false, showAiCards:false
   });
   const keys = Object.keys(defaults);
   const dialog = document.getElementById('hand-preference-dialog');
@@ -13398,7 +13403,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
         amountUnit:saved?.amountUnit === 'chips' ? 'chips' : defaults.amountUnit,
         faceStyle:saved?.faceStyle === 'real' ? 'real' : defaults.faceStyle,
         openPose:saved?.openPose === 'flat' ? 'flat' : defaults.openPose,
-        showAiStyle:toggle('showAiStyle'), showAiCards:toggle('showAiCards')
+        autoOpenHand:toggle('autoOpenHand'), showAiStyle:toggle('showAiStyle'), showAiCards:toggle('showAiCards')
       });
     } catch {
       return defaults;
@@ -13557,7 +13562,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       let active = 0, grouped = true, slide = 1, slideTween;
       let keyboardPeek = false, mucked = false, deals = null, folding = null, showing = null;
       let contextLost = false, disposed = false;
-      const showOpenStack = () => preferences.keepOpenStack && preferences.faceStyle !== 'closeup';
+      const showOpenStack = () => !hand.autoOpened && preferences.keepOpenStack && preferences.faceStyle !== 'closeup';
       const spread = () => !grouped || !showOpenStack();
 
       function canCover(index) {
@@ -13844,12 +13849,12 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
         return true;
       }
 
-      function open(index) {
+      function open(index, automatic = false) {
         if (button.disabled || mucked || slideTween || folding) return;
         if (poses[index].flip || poses[index].turn) return;
         active = index;
         for (const pose of affected(index)) pose.turn = tween(pose.flip,1,turnDuration);
-        if (poses.every(pose => pose.flip === 1 || pose.turn?.to === 1)) remember();
+        if (poses.every(pose => pose.flip === 1 || pose.turn?.to === 1)) remember(true, automatic);
         syncButton();
         repaint();
       }
@@ -14220,7 +14225,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
         dirtySize = true;
         repaint();
       }
-      return {button,resting,cancel,destroy,fold,setMucked,startDeal,deal,finishDeal,cardBounds,reveal,project};
+      return {button,resting,cancel,destroy,fold,setMucked,startDeal,deal,finishDeal,cardBounds,autoOpen:() => open(0,true),reveal,project};
     }
   }
 
@@ -14248,20 +14253,24 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     return node;
   }
 
-  function remember(hand, open = true) {
+  function remember(hand, open = true, automatic = false) {
     hand.open = open;
+    // Preserve the spread through a cover animation. The next manual flip
+    // uses the player's usual stacking preference again.
+    if (open) hand.autoOpened = automatic;
+    const value = hand.autoOpened ? 'auto:' + hand.id : hand.id;
     try {
-      if (open) localStorage.setItem(openKey, hand.id);
-      else if (localStorage.getItem(openKey) === hand.id) localStorage.removeItem(openKey);
+      if (open) localStorage.setItem(openKey, value);
+      else if (localStorage.getItem(openKey) === value) localStorage.removeItem(openKey);
       sessionOpen = undefined;
     }
-    catch { sessionOpen = open ? hand.id : null; }
+    catch { sessionOpen = open ? value : null; }
   }
 
-  function initialOpen(id) {
-    if (sessionOpen !== undefined) return sessionOpen === id;
-    try { return localStorage.getItem(openKey) === id; }
-    catch { return false; }
+  function rememberedHand() {
+    if (sessionOpen !== undefined) return sessionOpen;
+    try { return localStorage.getItem(openKey); }
+    catch { return null; }
   }
 
   function openBottom(hole) {
@@ -14337,7 +14346,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     }
 
     function syncOpenLayout({faceStyle, keepOpenStack, openPose}) {
-      button.dataset.spreadOpen = String(hand.open && (!keepOpenStack || faceStyle === 'closeup'));
+      button.dataset.spreadOpen = String(hand.open && (hand.autoOpened || !keepOpenStack || faceStyle === 'closeup'));
       button.dataset.openPose = openPose;
       projectFallback();
     }
@@ -14385,9 +14394,9 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       button.setAttribute('aria-label', peeking ? '你的底牌：' + names + '。松手扣回，继续上滑或按回车翻开。' : '你的底牌。轻点翻开，上滑捻牌。');
     }
 
-    function open() {
+    function open(automatic = false) {
       if (hand.open || button.disabled) return;
-      remember(hand);
+      remember(hand, true, automatic);
       clearTimeout(holdTimer);
       keyboardPeek = false;
       resting();
@@ -14524,7 +14533,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     observer.observe(hole.closest('.oh-stage'));
     observer.observe(hole.parentElement);
     resting();
-    return {button, resting, cancel, cardBounds, project:projectFallback, reveal:open, destroy() {
+    return {button, resting, cancel, cardBounds, project:projectFallback, autoOpen:() => open(true), reveal:open, destroy() {
       observer.disconnect();
       unsubscribe();
     }};
@@ -14812,15 +14821,25 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     return {duration,revealDuration:revealing ? duration : 0};
   }
 
+  function heroCardsReady(hand) {
+    const {button, autoOpen} = hand.dealing;
+    if (!button) return;
+    // Both cards can arrive before the rest of the table finishes dealing.
+    // Consume this once so finishing the deal respects a manual cover.
+    hand.dealing.button = null;
+    button.disabled = false;
+    if (autoOpen && !hand.open) hand.hero.autoOpen();
+  }
+
   function finishDeal(element, completed=false) {
     const hand = tables.get(element);
     if (!hand?.dealing) return;
-    const {flights, done, button} = hand.dealing;
-    hand.dealing = null;
+    const {flights, done} = hand.dealing;
     hand.stage.removeAttribute('data-waiting-cast');
     for (const flight of flights) flight.cancel();
     hand.hero?.finishDeal?.();
-    if (button) button.disabled = false;
+    heroCardsReady(hand);
+    hand.dealing = null;
     done?.(completed);
   }
 
@@ -14869,11 +14888,11 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
   function startDeal(element, hand, state, deck, racks, {onDealComplete:done, onCard, castReady, motionScale=1}) {
     const button = hand.hero?.button;
     const flights = [];
-    hand.dealing = {button, flights, done};
+    hand.dealing = {button, flights, done, autoOpen:HandPreferences.current().autoOpenHand};
     if (reducedMotion()) return finishDeal(element);
     if (button) button.disabled = true;
     hand.hero?.startDeal?.();
-    if (!castReady) return dealFlights(element, hand, state, deck, racks, flights, button, onCard, motionScale);
+    if (!castReady) return dealFlights(element, hand, state, deck, racks, flights, onCard, motionScale);
     // Give the WebGL renderer a paint before starting wall-clock flights. On a
     // cold GPU the first frame alone can otherwise consume both dealing rounds.
     const deadline=performance.now()+1200;
@@ -14884,13 +14903,13 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       requestAnimationFrame(() => {
         if (hand.dealing?.flights !== flights) return;
         hand.stage.removeAttribute('data-waiting-cast');
-        dealFlights(element,hand,state,deck,racks,flights,button,onCard,motionScale);
+        dealFlights(element,hand,state,deck,racks,flights,onCard,motionScale);
       });
     }
     requestAnimationFrame(waitForCast);
   }
 
-  function dealFlights(element, hand, state, deck, racks, flights, button, onCard, motionScale) {
+  function dealFlights(element, hand, state, deck, racks, flights, onCard, motionScale) {
     const stage = deck.parentElement;
     const height = stage.getBoundingClientRect().height;
     const source = center(deck.firstElementChild);
@@ -14900,33 +14919,28 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       const seat = (state.dealer + 1 + index) % count;
       const round = Math.floor(index / count);
       if (seat === state.hero && hand.hero?.deal) {
-        moves.push({round});
+        moves.push({seat, round});
         continue;
       }
       const landing = racks[seat]?.querySelectorAll('.hm-unit')[round];
       if (!landing) continue;
       const target = globalThis.PlayerScene?.anchor(stage,seat,'deal',round) ?? center(landing.querySelector('.hm-back'));
       const flight = cardFlight('deal', target.width);
-      moves.push({round, flight, target, landing});
+      moves.push({seat, round, flight, target, landing});
     }
     mountFlights(stage, moves.filter(move => move.flight));
-    for (const {round, flight, stock, target, landing} of moves) {
+    for (const {seat, round, flight, stock, target, landing} of moves) {
       const timing = {duration:220*motionScale, delay:flights.length * 52*motionScale};
-      if (!flight) {
-        const heroFlight = hand.hero.deal(round, deck, timing);
-        flights.push(heroFlight);
-        if (round === 1) heroFlight.finished.then(() => {
-          if (hand.dealing?.flights === flights) button.disabled = false;
-        }, () => {});
-        continue;
-      }
-      const id = Number(landing.parentElement.dataset.seat);
-      const motion = animateFlight(flight, {height, stock, source, target, landing}, {...timing,yaw:round ? 12 : -13});
+      const motion = flight ?
+        animateFlight(flight, {height, stock, source, target, landing}, {...timing,yaw:round ? 12 : -13}) :
+        hand.hero.deal(round, deck, timing);
       flights.push(motion);
       // Follow the actual landing, including a slow frame. A cancelled
       // flight also settles, but its hand has already left the deal.
       motion.finished.then(() => {
-        if (hand.dealing?.flights === flights) onCard?.(id,round);
+        if (hand.dealing?.flights !== flights) return;
+        if (seat !== state.hero) onCard?.(seat,round);
+        else if (round === 1) heroCardsReady(hand);
       });
     }
     Promise.allSettled(flights.map(flight => flight.finished)).then(() => {
@@ -14970,7 +14984,9 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
     let hand = tables.get(element);
     if (!hand || hand.id !== id) {
       release(element);
-      hand = {id, open:options.readOnly || initialOpen(id), readOnly:Boolean(options.readOnly)};
+      const saved = options.readOnly ? null : rememberedHand();
+      const autoOpened = saved === 'auto:' + id;
+      hand = {id, open:options.readOnly || saved === id || autoOpened, autoOpened, readOnly:Boolean(options.readOnly)};
       tables.set(element, hand);
     } else {
       finishDeal(element);
@@ -15014,7 +15030,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
             projectFallback: () => projectPaper(hole),
             onCardsMove: bounds => options.onHeroCardsMove?.(seat, bounds)
           };
-          hand.hero = window.HeroHand3D?.attach(hole, hand, {...view, remember: open => remember(hand, open)}) ??
+          hand.hero = window.HeroHand3D?.attach(hole, hand, {...view, remember: (open, automatic) => remember(hand, open, automatic)}) ??
             setUpHero(hole, hand, view);
         }
         if (state.outcome?.showdown && !player.folded && !hand.open) {
@@ -33605,8 +33621,11 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
   let sending = false;
   let draftTurn = null;
   let dealing = false;
-  // Route changes close the view but may preserve the same seat at the table.
+  // A refresh can reconnect before the first action. Replaying the deal
+  // would also flip a pair the player has already covered.
+  const presentedKey = 'onehands.lan.last-presented-hand';
   let lastPresentedHand;
+  try { lastPresentedHand = sessionStorage.getItem(presentedKey); } catch {}
 
   const turnKey = hand => hand.handId + ':' + hand.events.length;
   const active = () => Boolean(handlers);
@@ -33718,6 +33737,7 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       // Don't wait for a second opening deal when resuming the same two blinds.
       dealing = hand.handId !== lastPresentedHand && !document.hidden && hand.events.length === 2 && !hand.outcome;
       lastPresentedHand = hand.handId;
+      try { sessionStorage.setItem(presentedKey, lastPresentedHand); } catch {}
     } else if (events.length) dealing = false;
     const afterMotion = () => queueMicrotask(() => {
       if (current()) renderPad();
@@ -34265,7 +34285,8 @@ if (typeof module === 'object' && module.exports) module.exports = globalThis.Fr
       config.gameMode === 'free' ? '自由模式' : '训练模式';
     caption.replaceChildren(text('span', kind), text('b', '#' + String(handNumber).padStart(2,'0')),
       text('small', seats.length + ' 人桌　/　盲注 ' + config.smallBlind + ' / ' + config.bigBlind));
-    guide.hidden = learned || presenting || !!outcome || seats[hero].folded;
+    guide.hidden = learned || presenting || !!outcome || seats[hero].folded ||
+      !!byId('table').querySelector('.hm-hand[data-open="true"]');
 
     if (TableMode.is3D()) {
       const me = seats[hero];

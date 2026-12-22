@@ -479,6 +479,10 @@
       <label class="camera-setting"><span>自动看公牌、鼠标跟随和悬停特写</span><input type="checkbox" name="followCamera" checked></label>
       <label><span>金额显示</span><select name="amountUnit"><option value="bb">BB</option><option value="chips">筹码值</option></select></label>
       <label><span>牌面样式</span><select name="faceStyle"><option value="real">普通牌面</option><option value="closeup">特写牌面</option></select></label>
+      <label>
+        <span><span id="auto-open-label">发牌后自动展开手牌</span><small id="auto-open-tip">从下一手起并排翻开，轻点盖回。</small></span>
+        <input type="checkbox" name="autoOpenHand" aria-labelledby="auto-open-label" aria-describedby="auto-open-tip">
+      </label>
       <label><span>翻面手牌姿态</span><select name="openPose"><option value="upright">直立</option><option value="flat">放倒</option></select></label>
       <label><span>翻面手牌叠放</span><input type="checkbox" name="keepOpenStack" checked></label>
       <label data-free-only hidden><span>显示 AI 牌手牌风</span><input type="checkbox" name="showAiStyle"></label>
