@@ -358,7 +358,7 @@
     }
   }
   function discardDraft() {
-    stopSlide();
+    cancelSlide();
     stopSizeHold();
     draft = null;
     if (sheet.open) sheet.close();
@@ -875,8 +875,7 @@
     const input = byId('amount');
     const range = byId('size-range');
     const confirm = byId('confirm-size');
-    const valid = Number.isFinite(value) && Number.isSafeInteger(value * 2) &&
-      value >= options.minTo && value <= options.maxTo;
+    const valid = validSize(value, options);
     draft.value = valid ? value : null;
     if (write) input.value = valid ? amounts.value(value) : '';
     input.setAttribute('aria-invalid', String(!valid));
@@ -927,27 +926,31 @@
     return (rank === 'T' ? '10' : rank) + suits[suit];
   }
 
-  // Both the slide gesture and the keyboard-accessible sheet use the same
-  // legal totals. The half-pot and full-pot increments follow the call.
+  function validSize(value, {minTo, maxTo}) {
+    return Number.isFinite(value) && Number.isSafeInteger(value * 2) && value >= minTo && value <= maxTo;
+  }
+
+  // Pot fractions are raise increments after matching the current bet.
   function sizeStops(state, options) {
     const {minTo, maxTo, callAmount} = options;
     const alreadyPaid = state.seats[state.hero].inStreet + callAmount;
     const afterCall = state.pot + callAmount;
-    const half = Math.round((alreadyPaid + afterCall / 2) * 2) / 2;
-    const full = Math.round((alreadyPaid + afterCall) * 2) / 2;
-    return [...new Set([minTo, half, full, maxTo])].filter(n => n >= minTo && n <= maxTo)
-      .sort((a,b) => a-b)
-      .map(n => ({value:n, label:n === maxTo ? '全下' : n === minTo ? '最低' : n === half ? '半池' : '满池'}));
+    const stops = new Map();
+    for (const [fraction, label] of [[1/3, '1/3 池'], [1/2, '半池'], [2/3, '2/3 池'], [1, '满池']]) {
+      const rounded = Math.round((alreadyPaid + afterCall * fraction) * 2) / 2;
+      const value = Math.max(minTo, Math.min(maxTo, rounded));
+      if (!stops.has(value)) stops.set(value, {value, label:value === maxTo ? '全下' : rounded < minTo ? '最低' : label});
+    }
+    return [...stops.values()];
   }
 
   function sizeCommand(state, options, amounts) {
     const label = options.raise ? '加注' : '下注';
     const button = command('size', label);
-    if (!TableMode.is3D()) return button;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', 'sizing');
-    button.title = '点按或上滑选择金额，再确认' + label;
+    button.title = '点按打开金额面板。上滑选择金额，松手直接' + label;
     button.dataset.levels = JSON.stringify(sizeStops(state, options).map(stop => ({
       ...stop, total:amounts.format(stop.value)
     })));
@@ -955,19 +958,31 @@
   }
 
   const ladder = byId('size-ladder');
-  let slide, swipedButton, selectedTotal;
+  let slide, ignoreSlideClick = false;
   function stopSlide() {
     slide = null;
     ladder.hidden = true;
   }
+  function cancelSlide() {
+    if (slide) ignoreSlideClick = true;
+    stopSlide();
+  }
   function slideTo(event) {
     if (!slide || slide.id !== event.pointerId) return;
     const dy = slide.y - event.clientY;
-    if (dy < 14 && ladder.hidden) return;
     if (ladder.hidden) {
-      swipedButton = slide.button;
+      const dx = Math.abs(slide.x - event.clientX);
+      if (dy <= -14 || (dx >= 14 && dx >= dy)) {
+        cancelSlide();
+        return;
+      }
+      if (dy < 14) return;
+      ignoreSlideClick = true;
+      slide.step = Math.min(44, Math.max(20, Math.floor((slide.y - 34) / slide.levels.length)));
+      ladder.style.setProperty('--size-ladder-step', slide.step + 'px');
       const rows = slide.levels.map(({label, total}) => {
         const row = document.createElement('div');
+        row.toggleAttribute('data-all-in', label === '全下');
         row.append(textNode('span', label), textNode('b', total));
         return row;
       });
@@ -978,47 +993,49 @@
       ladder.style.left = x + 'px';
       ladder.style.top = Math.max(4, slide.y - ladder.offsetHeight) + 'px';
     }
-    slide.index = dy < 14 ? -1 : Math.min(slide.levels.length - 1, Math.floor(dy / 44));
+    slide.index = dy < 14 ? -1 : Math.min(slide.levels.length - 1, Math.floor(dy / slide.step));
     ladder.dataset.cancel = slide.index < 0;
     for (const [i, row] of [...ladder.children].entries()) row.classList.toggle('selected', i === slide.index);
   }
   const commands = byId('commands');
   commands.addEventListener('pointerdown', event => {
+    if (slide) return;
     if (event.button !== 0 || !event.isPrimary) return;
-    swipedButton = null;
+    ignoreSlideClick = false;
     const button = event.target.closest('[data-action="size"][data-levels]:enabled');
     if (!button) return;
+    const source = LanTable.active() ? LanTable.sizeTurn() : game;
+    if (!source) return;
     button.setPointerCapture(event.pointerId);
-    slide = {button, id:event.pointerId, x:event.clientX, y:event.clientY, levels:JSON.parse(button.dataset.levels)};
+    slide = {button, source, id:event.pointerId, x:event.clientX, y:event.clientY, levels:JSON.parse(button.dataset.levels)};
+  });
+  document.addEventListener('pointerdown', event => {
+    if (slide && event.pointerId !== slide.id) cancelSlide();
   });
   commands.addEventListener('pointermove', slideTo);
   commands.addEventListener('pointerup', event => {
     if (!slide || slide.id !== event.pointerId) return;
     slideTo(event);
-    const {button, levels, index} = slide;
+    if (!slide) return;
+    const {button, source, levels, index} = slide;
     stopSlide();
     if (!levels[index] || !button.isConnected || button.disabled) return;
-    // Use the normal turn/timeout/connection checks. Only prefill the sheet.
-    selectedTotal = levels[index].value;
-    try { button.click(); }
-    finally { selectedTotal = null; }
+    submitSize(source, levels[index].value);
   });
   commands.addEventListener('contextmenu', event => {
     if (event.target.closest('[data-action="size"][data-levels]')) event.preventDefault();
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
     document.addEventListener(type, event => {
-      if (slide?.id === event.pointerId) stopSlide();
+      if (slide?.id === event.pointerId) cancelSlide();
     });
   }
-  window.addEventListener('blur', stopSlide);
-  window.addEventListener('resize', stopSlide);
-  document.addEventListener('visibilitychange', stopSlide);
+  window.addEventListener('blur', cancelSlide);
+  window.addEventListener('resize', cancelSlide);
+  window.addEventListener('pagehide', cancelSlide);
+  document.addEventListener('visibilitychange', cancelSlide);
   document.addEventListener('keydown', event => {
-    if (slide && event.key === 'Escape') {
-      swipedButton = slide.button;
-      stopSlide();
-    }
+    if (event.key === 'Escape') cancelSlide();
   });
 
   function openSize(state = Hand.view(game), options = Hand.legal(game), source = game) {
@@ -1026,8 +1043,7 @@
     const seat = state.seats[state.hero];
     const kind = options.raise ? 'raise' : 'bet';
     const stops = sizeStops(state, options);
-    const value = stops.find(stop => stop.value === selectedTotal)?.value ?? options.minTo;
-    draft = {source, state, options, seat, kind, value};
+    draft = {source, state, options, seat, kind, value:options.minTo};
     byId('size-title').textContent = (options.raise ? '加注至' : '下注至') + ' · 本轮总额';
     byId('size-board').textContent = state.board.map(formatCard).join(' ');
     byId('size-range').min = options.minTo;
@@ -1202,7 +1218,7 @@
   }
   commands.addEventListener('click', async event => {
     const button = event.target.closest('[data-action]');
-    if (!button || event.detail > 1 || (event.detail && button === swipedButton)) return;
+    if (!button || event.detail > 1 || (event.detail && ignoreSlideClick)) return;
     const action = button.dataset.action;
     if (LanTable.active()) {
       LanTable.command(action);
@@ -1274,17 +1290,24 @@
       error.hidden = false;
     }
   });
-  byId('size-form').addEventListener('submit', event => {
-    event.preventDefault();
+  function submitSize(source, value) {
     if (LanTable.active()) {
-      if (draft && draft.value !== null) LanTable.submit(draft);
+      LanTable.submitSize(source, value);
       return;
     }
-    if (newerTable() || expireDecision() || HandMotion.isRevealing(table) || !draft || draft.source !== game || draft.value === null) return;
-    const next = Hand.act(game, draft.kind, draft.value);
-    closeSize(false);
+    if (!atTable || document.hidden || newerTable() || game !== source || game?.phase !== 'hero' || expireDecision() ||
+        dealingGame || HandMotion.isRevealing(table) || ChipMotion.isAwarding(table)) return;
+    const options = Hand.legal(game);
+    const kind = options.raise ? 'raise' : 'bet';
+    if (!options[kind] || !validSize(value, options)) return;
+    const next = Hand.act(game, kind, value);
+    if (sheet.open) closeSize(false);
     commitStep(next);
     byId('turn').focus({preventScroll:true});
+  }
+  byId('size-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (draft && draft.value !== null) submitSize(draft.source, draft.value);
   });
   window.addEventListener('popstate', route);
   window.addEventListener('tableviewchange', () => {

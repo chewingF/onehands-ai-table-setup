@@ -28,6 +28,7 @@
   const busy = () => connection.busy || sending;
   const expired = () => deadline !== null && performance.now() >= deadline;
   const presenting = () => dealing || HandMotion.isRevealing(table) || ChipMotion.isAwarding(table);
+  const ready = () => room && connected() && !busy() && !expired() && !presenting();
 
   function syncClock() {
     clearTimeout(clockTimer);
@@ -226,25 +227,38 @@
     }
   }
 
+  function sizeTurn() {
+    const legal = room?.legal;
+    if (document.hidden || (!legal?.bet && !legal?.raise) || !ready()) return null;
+    return turnKey(room.hand);
+  }
+
   function command(action) {
-    if (!room || !connected() || busy() || expired() || presenting()) return;
+    if (action === 'size') {
+      const source = sizeTurn();
+      if (source === null) return;
+      draftTurn = source;
+      ui.openSize(room.hand, room.legal, source);
+      return;
+    }
+    if (!ready()) return;
     if (action === 'next' && room.canNext) {
       send(handlers.onNext);
       return;
     }
-    if (!room.legal) return;
-    if (action === 'size') {
-      draftTurn = turnKey(room.hand);
-      ui.openSize(room.hand, room.legal, draftTurn);
-    } else if (room.legal[action] && decisions.has(action)) {
+    if (room.legal?.[action] && decisions.has(action)) {
       send(handlers.onAction, action);
     }
   }
 
-  function submit(draft) {
-    if (!room?.legal || draft.source !== turnKey(room.hand) || !connected() || busy() || expired()) return;
+  function submitSize(source, value) {
+    const current = sizeTurn();
+    if (current === null || source !== current) return false;
+    const {raise, minTo, maxTo} = room.legal;
+    if (!Number.isFinite(value) || !Number.isSafeInteger(value * 2) || value < minTo || value > maxTo) return false;
     dismissSize();
-    send(handlers.onAction, draft.kind, draft.value);
+    send(handlers.onAction, raise ? 'raise' : 'bet', value);
+    return true;
   }
 
   HandPreferences.subscribe((next, previous) => {
@@ -267,7 +281,7 @@
 
   window.LanTable = Object.freeze({
     attach(controls) { ui = controls; },
-    active, open, update, close, command, submit,
+    active, open, update, close, command, sizeTurn, submitSize,
     leave() { if (active()) send(handlers.onLeave); }
   });
 })();

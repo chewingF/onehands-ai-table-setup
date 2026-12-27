@@ -342,6 +342,12 @@ body #lobby {
 #commands [data-action=fold] {background:linear-gradient(140deg,#793729,#59291f);border-color:#ff886448;color:#ffdcc7;}
 #commands :is([data-action=check],[data-action=call]) {background:linear-gradient(140deg,#20665d,#165449);border-color:#8effbc52;color:#deffeb;}
 #commands [data-action=size] {background:linear-gradient(140deg,#6e5528,#514122);border-color:#efc97c66;color:#ffe7ad;}
+#commands [data-action=size][data-levels] {
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#commands [data-action=size][data-levels]::after {
+  content:"↑ 上滑选额";margin-top:2px;font:600 12px/1.15 var(--sans);white-space:nowrap;
+}
 #commands [data-action=queue-fold] {font-size:16px;background:#213934;border:1px solid #b7decb45;color:#d3e2d4;box-shadow:none;}
 #commands [data-queued=true] {color:#ffba9d;background:#562d24;border-color:#db6847;}
 #commands [data-timeout-default]::before,#commands [data-timeout-default].primary::before {
@@ -349,6 +355,22 @@ body #lobby {
 }
 #commands .auto-progress {justify-content:center;}
 #commands .auto-progress i {background:var(--jade);}
+#size-ladder {
+  position:fixed;z-index:20;pointer-events:none;display:flex;flex-direction:column-reverse;
+  width:min(174px,calc(100vw - 16px));background:#0d1d1bfd;box-shadow:0 10px 40px #0009,0 0 0 1px #d2a86a99;
+  color:var(--paper);border-radius:9px;
+}
+#size-ladder::after {
+  content:"松手提交 · 下滑取消";font-size:12px;line-height:30px;text-align:center;color:#d8e1d9;
+}
+#size-ladder[data-cancel=true]::after {content:"松手取消";color:#ffaf93;}
+#size-ladder div {
+  display:flex;align-items:center;justify-content:space-between;height:var(--size-ladder-step,44px);padding:0 12px;gap:6px;
+  font-weight:600;font-size:14px;border-radius:6px;white-space:nowrap;
+}
+#size-ladder b {font:700 16px var(--figure);}
+#size-ladder .selected {background:#f5cd82;color:#27180c;}
+#size-ladder .selected[data-all-in] {background:#b83e24;color:#ffefd5;}
 #peek-guide {
   pointer-events:none;display:flex;align-items:center;justify-content:center;gap:6px;
   font-size:13px;color:#c3dec9;text-align:center;
@@ -375,7 +397,8 @@ body #lobby {
   #commands [data-action=queue-fold],#commands [data-action=review],#commands button.primary:not([data-action=call],[data-action=check]) {justify-content:center;}
   #commands [data-action=fold]::after {content:"×";font:400 23px/1 var(--sans);}
   #commands [data-action=check]::after {content:"✓";font-size:17px;}
-  #commands [data-action=size]::after {content:"＋";font-size:19px;}
+  #commands [data-action=size]:not([data-levels])::after {content:"＋";font-size:19px;}
+  #commands [data-action=size][data-levels]::after {margin:0;font-size:13px;}
   #commands small {font-size:18px;}
 }
 @media(orientation:landscape) and (min-width:960px) and (min-height:600px) {
